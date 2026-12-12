@@ -14,6 +14,7 @@ const server = await serve(0);
 const base = `http://localhost:${server.address().port}/`;
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const page = await browser.newPage({ viewport: { width: 400, height: 860 } });
+await page.addInitScript(() => { window.__kimFast = true; }); // short pause in Where did it go?
 const errors = [];
 const findings = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -49,6 +50,8 @@ async function playCards(prefix) {
     if (/Got it/.test(text)) { await shot('learn'); await click('Got it'); continue; }
     if (/Show me the answer/.test(text)) { await shot('recall'); await click('Give me a hint'); await click('Show me the answer'); continue; }
     if (/Did you remember it/.test(text)) { await shot('reveal'); await click(guard % 3 ? 'Yes, I remembered' : 'With the hint, or not quite'); continue; }
+    const hint = page.getByRole('button', { name: /(Show hint|Show the choices)$/ });
+    if (await hint.count()) { await shot('hidden-choices'); await hint.first().click(); continue; }
     const choice = page.locator('.tile-word:not([disabled]), .tile[data-word]:not([disabled]), .tile-meaning:not([disabled])');
     if (await choice.count()) { await shot((await page.locator('.tile-phrase').count()) ? 'ask-gap' : (await page.locator('.tile-meaning').count()) ? 'ask-meaning' : (await page.locator('.tile-word').count()) ? 'ask-english' : 'ask-picture'); await choice.nth(guard % 2).click(); await shot('answered'); }
     const nextBtn = page.getByRole('button', { name: NEXT });
@@ -100,42 +103,68 @@ try {
   await page.goto(base + '#/');
   await check('home');
 
-  // Today's session
-  await link('Start today’s session');
-  await check('session-intro');
-  await click('Start');
-  await playCards('practice');
-  await check('between');
-  await click('Carry on');
-  await playCards('pairs');
-  await click('Carry on');
-  for (let i = 0; i < 5; i++) {
-    await page.locator('.tile').nth(i % 2).click();
-    if (i === 0) await check('words');
-    await page.getByRole('button', { name: /(Next word|Finish)$/ }).click();
-  }
-  await click('Carry on');
-  await check('places-look');
-  for (let r = 0; r < 2; r++) {
-    await click('I’m ready');
-    for (;;) {
-      await page.locator('.room .spot').first().click();
-      if (r === 0) await check('places-answer');
-      const b = page.getByRole('button', { name: /(^|\s)(Next|Done)$/ });
-      const label = await b.innerText();
-      await b.click();
-      if (/Done/.test(label)) break;
+  // The day starts with choosing a game; each game comes back to the chooser.
+  const game = async (id) => { await page.locator(`[data-game="${id}"]`).click(); };
+  async function playWords(n, prefix) {
+    for (let i = 0; i < n; i++) {
+      const hint = page.getByRole('button', { name: /(Show hint|Show the choices)$/ });
+      while (await hint.count()) await hint.first().click();
+      await page.locator('.tile:not([disabled])').nth(i % 2).click();
+      if (i === 0) await check(`${prefix}-words`);
+      await page.getByRole('button', { name: /(Next word|Finish)$/ }).click();
     }
   }
-  await check('session-end');
-  await click('One more: Quick find');
+  async function playPlaces(rounds, prefix) {
+    for (let r = 0; r < rounds; r++) {
+      await click('I’m ready');
+      if (r === 0) await check(`${prefix}-places-wait`);
+      for (;;) {
+        await page.locator('.room .spot').first().waitFor();
+        if (r === 0) await check(`${prefix}-places-ask`);
+        await page.locator('.room .spot').first().click();
+        const b = page.getByRole('button', { name: /(^|\s)(Next|Done)$/ });
+        const label = await b.innerText();
+        await b.click();
+        if (/Done/.test(label)) break;
+      }
+    }
+  }
+
+  await link('Start: choose a game');
+  await check('choose');
+  await game('practice');
+  await playCards('practice');
+  await check('choose-after-one');
+  await game('pairs');
+  await playCards('pairs');
+  await game('words');
+  await playWords(6, 'easy');
+  await game('places');
+  await check('places-look');
+  await playPlaces(2, 'easy');
+  await game('speed');
   await check('quick-find');
   for (let i = 0; i < 8; i++) {
     const target = await page.locator('.target [data-target]').getAttribute('data-target');
     await page.locator(`.tile[data-find="${target}"]`).click();
     await page.waitForTimeout(1000);
   }
-  await check('quick-find-end');
+  await check('choose-all-played');
+
+  // Medium: choices hidden until "Show hint". Hard: a clue first.
+  await click('Medium');
+  await game('pairs');
+  await playCards('medium-pairs');
+  await game('words');
+  await playWords(6, 'medium');
+  await click('Hard');
+  await game('places');
+  await playPlaces(2, 'hard');
+  await game('pairs');
+  await playCards('hard-pairs');
+  await click('Easy');
+  await link('That’s enough for today');
+  await check('session-done');
   await page.goto(base + '#/pairs');
   await playCards('pairs-again');
   await page.goto(base + '#/things');

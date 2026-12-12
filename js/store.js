@@ -6,12 +6,13 @@ const KEY = 'keep-in-mind-v1';
 const DEFAULTS = {
   version: 1,
   profile: { name: '', goals: [], reason: '', playTime: '', onboarded: false },
-  settings: { textSize: 1, contrast: 'normal', sound: true, readAloud: false, showTimes: false, lang: 'fa', english: 'advanced' },
+  settings: { textSize: 1, contrast: 'normal', sound: true, readAloud: false, showTimes: false, lang: 'fa', english: 'advanced', difficulty: 'easy' },
   items: [],
   playedDays: [], // 'YYYY-MM-DD'
   places: { level: 0, history: [] },
   words: { level: 0, history: [] },
   speed: { level: 0, best: null, history: [] },
+  today: { day: '', games: [] }, // games played today, for the chooser
   vocab: { level: 0, history: [], cards: {} }, // English word deck: id -> schedule
   log: [], // { day, kind, remembered } for weekly progress
 };

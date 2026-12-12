@@ -1,6 +1,7 @@
 import * as store from '../store.js';
 import { h, button, render, screen, applySettings, announce, play } from '../ui.js';
 import { bi, tx } from '../i18n.js';
+import { difficultyPicker } from '../difficulty.js';
 import { GOALS, PLAY_TIMES, playTime, reasonText } from '../content.js';
 
 function toggle(label, key, help) {
@@ -155,6 +156,8 @@ export function showSettings() {
       bi('زبان', 'Language', { tag: 'h2' }),
       bi('همه چیز به هر دو زبان است. کدام اول بیاید؟', 'Everything is in both languages. Which comes first?', { tag: 'p' }),
       langRow,
+      bi('بازی', 'Games', { tag: 'h2' }),
+      difficultyPicker(showSettings),
       bi('سطح انگلیسی در «دو زبان»', 'English level in Two languages', { tag: 'p', attrs: { style: 'font-weight:700;margin-top:1rem' } }),
       levelRow,
 

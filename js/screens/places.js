@@ -6,6 +6,7 @@ import { bi, tx, PRAISE } from '../i18n.js';
 import { ROOMS, OBJECTS } from '../content.js';
 import { painting, praiseBlock } from '../art.js';
 import { adjustLevel } from '../scheduler.js';
+import { hidesChoices, level as difficulty } from '../difficulty.js';
 
 export const PLACE_LEVELS = [{ objects: 1 }, { objects: 2 }, { objects: 3 }, { objects: 4 }];
 
@@ -66,10 +67,40 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
         roomView(room, { contents }),
         h('ul', { class: 'look-lines' }, lines.map(([f, e]) => h('li', { class: 'prompt' }, bi(f, e)))),
         bi('هر قدر که دوست دارید نگاه کنید.', 'Take as long as you like.', { tag: 'p', cls: 'muted' }),
-        h('div', { class: 'stack' }, button(['آماده‌ام', 'I’m ready'], () => ask(room, shuffle(objects), where, 0, true), 'btn-primary btn-big', { 'data-autofocus': true }), speakButton(lines.map((l) => l[0]).join(' '), lines.map((l) => l[1]).join(' '))),
+        h('div', { class: 'stack' }, button(['آماده‌ام', 'I’m ready'], () => countdown(() => ask(room, shuffle(objects), where, 0, true)), 'btn-primary btn-big', { 'data-autofocus': true }), speakButton(lines.map((l) => l[0]).join(' '), lines.map((l) => l[1]).join(' '))),
       ),
     );
     speak(lines.map((l) => l[0]).join(' '), lines.map((l) => l[1]).join(' '));
+  }
+
+  // A quiet pause with nothing to look at, so the picture has time to fade
+  // before the question.
+  function countdown(then) {
+    const total = window.__kimFast ? 1 : 15;
+    let left = total;
+    const num = h('span', { class: 'count-num', 'aria-hidden': 'true' }, String(left));
+    const ring = h('div', { class: 'count-ring', style: { '--p': '1' } }, num);
+    const live = h('p', { class: 'sr-only', 'aria-live': 'polite' }, `${left} seconds`);
+    render(
+      screen(
+        { title: TITLE, bg: 'garden' },
+        bi('کمی صبر کنید…', 'Wait a moment…', { tag: 'h1' }),
+        bi('چیزی برای دیدن نیست. نفس بکشید؛ بعد می‌پرسیم هر چیز کجا بود.', 'Nothing to see here. Take a breath; then we’ll ask where each thing was.', { tag: 'p' }),
+        h('div', { class: 'countdown' }, ring),
+        live,
+      ),
+    );
+    const timer = setInterval(() => {
+      if (!document.body.contains(ring)) return clearInterval(timer);
+      left -= 1;
+      num.textContent = String(Math.max(left, 0));
+      ring.style.setProperty('--p', String(Math.max(left, 0) / total));
+      if (left === 10 || left === 5) live.textContent = `${left} seconds`;
+      if (left <= 0) {
+        clearInterval(timer);
+        then();
+      }
+    }, 1000);
   }
 
   function ask(room, order, where, k, perfect) {
@@ -96,6 +127,8 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
       spotEl.classList.add(cls);
       spotEl.prepend(token(obj, 'pop'));
       hintBtn.remove();
+      hintRow?.remove();
+      view.classList.remove('spots-hidden');
       nextBtn.hidden = false;
       nextBtn.focus();
       if (store.get().settings.sound) sayEnglish(sentence(obj, answer)[1]);
@@ -126,6 +159,25 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
     }
 
     view = roomView(room, { contents: found, onTap: choose });
+    // Medium and Hard: the places aren't marked until "Show hint".
+    let hintRow = null;
+    if (hidesChoices()) {
+      view.classList.add('spots-hidden');
+      let clued = false;
+      const hb = button(['راهنمایی', 'Show hint'], () => {
+        play('soft');
+        if (difficulty() === 'hard' && !clued) {
+          clued = true;
+          fb.className = 'feedback gentle';
+          fb.replaceChildren(bi(`${answer.faPrep} …`, `It’s ${answer.prep} …`));
+          hb.replaceChildren(bi('جاها را نشان بده', 'Show the places'));
+          return;
+        }
+        view.classList.remove('spots-hidden');
+        hb.remove();
+      }, 'btn');
+      hintRow = hb;
+    }
     const q = [`${obj.fa} کجا بود؟`, `Where ${obj.plural ? 'were' : 'was'} the ${obj.en}?`];
     render(
       screen(
@@ -134,7 +186,8 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
         h('div', { class: 'target' }, token(obj, 'big'), bi(q[0], q[1], { tag: 'h1', cls: 'target-q' })),
         view,
         fb,
-        h('div', { class: 'stack' }, nextBtn, hintBtn, speakButton(q[0], q[1])),
+        hidesChoices() ? bi('روی جایش در نقاشی بزنید.', 'Tap its place in the painting.', { tag: 'p', cls: 'muted' }) : null,
+        h('div', { class: 'stack' }, nextBtn, hintRow, hintBtn, speakButton(q[0], q[1])),
       ),
     );
     speak(q[0], q[1]);

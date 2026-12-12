@@ -7,6 +7,7 @@ import { bi, PRAISE } from '../i18n.js';
 import { WORD_GROUPS, CATEGORY_ART, CATEGORY_FA } from '../content.js';
 import { painting, praiseBlock } from '../art.js';
 import { adjustLevel } from '../scheduler.js';
+import { hiddenChoices } from '../difficulty.js';
 
 export const WORD_LEVELS = [
   { cats: 2, sameGroup: false },
@@ -117,7 +118,7 @@ export function runWords({ rounds = 8, onFinish, easeOff = false } = {}) {
         bi(`کلمهٔ ${i + 1} از ${deck.length}`, `Word ${i + 1} of ${deck.length}`, { tag: 'p', cls: 'progress-text' }),
         bi('این کلمه مال کدام گروه است؟', 'Which group does this word belong to?', { tag: 'p' }),
         h('div', { class: 'word word-pair', 'aria-live': 'polite' }, h('span', { class: 'w-en', lang: 'en', dir: 'ltr' }, cap(word)), faWord),
-        h('div', { class: `grid ${cats.length === 3 ? 'cols-3' : ''}` }, tiles),
+        hiddenChoices(h('div', { class: `grid ${cats.length === 3 ? 'cols-3' : ''}` }, tiles), { clue: [`گروهش با «${CATEGORY_FA[cat].charAt(0)}» شروع می‌شود.`, `Its group starts with “${cat.charAt(0)}”.`] }).el,
         fb,
         h('div', { class: 'stack' }, nextBtn, hintBtn, button(['گوش کنید', 'Listen'], () => sayEnglish(word), 'btn-quiet listen')),
       ),
