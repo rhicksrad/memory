@@ -1,0 +1,509 @@
+{
+ "style": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.",
+ "images": [
+  {
+   "id": "hero-spring",
+   "kind": "scene",
+   "path": "assets/art/scenes/hero-spring.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A cottage garden seen through an open window at morning, clumps of blue forget-me-nots and tulips, a wooden bench, dew and soft spring light. Wide landscape composition with calm open space in the upper left for a title."
+  },
+  {
+   "id": "hero-summer",
+   "kind": "scene",
+   "path": "assets/art/scenes/hero-summer.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A sunlit cottage garden in summer, roses on a trellis, a path to a little gate, a teapot and cup on a garden table, warm golden light. Wide landscape composition with calm open space in the upper left for a title."
+  },
+  {
+   "id": "hero-autumn",
+   "kind": "scene",
+   "path": "assets/art/scenes/hero-autumn.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A cottage garden in autumn, apple tree with ripe apples, golden and red leaves, a wicker basket of apples on the grass, low afternoon light. Wide landscape composition with calm open space in the upper left for a title."
+  },
+  {
+   "id": "hero-winter",
+   "kind": "scene",
+   "path": "assets/art/scenes/hero-winter.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A cozy window seat looking out on a snowy garden, a knitted blanket and a steaming cup of tea on the sill, soft snow light and warm lamp glow inside. Wide landscape composition with calm open space in the upper left for a title."
+  },
+  {
+   "id": "welcome",
+   "kind": "scene",
+   "path": "assets/art/scenes/welcome.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A sunny window seat with a cushion, an open photo album with blank-faced vintage photographs seen at an angle, a cup of tea and a small vase of forget-me-nots, morning light. Inviting and calm."
+  },
+  {
+   "id": "rest",
+   "kind": "scene",
+   "path": "assets/art/scenes/rest.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A quiet porch at golden evening with a lit lamp, an empty rocking chair with a folded blanket, a cup of tea on a side table, garden beyond. Peaceful end of day."
+  },
+  {
+   "id": "theme-garden",
+   "kind": "scene",
+   "path": "assets/art/scenes/theme-garden.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A vegetable and flower garden with a watering can and a wheelbarrow, morning."
+  },
+  {
+   "id": "theme-kitchen",
+   "kind": "scene",
+   "path": "assets/art/scenes/theme-kitchen.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A homely kitchen with a wooden table, a bowl of eggs, a loaf of bread and a teapot, sunlight from the window."
+  },
+  {
+   "id": "theme-seaside",
+   "kind": "scene",
+   "path": "assets/art/scenes/theme-seaside.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A calm seaside promenade with striped deckchairs, a lighthouse in the distance and gentle waves, summer afternoon."
+  },
+  {
+   "id": "theme-market",
+   "kind": "scene",
+   "path": "assets/art/scenes/theme-market.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A village market stall with crates of fruit and vegetables and buckets of flowers under a canvas awning, no signs."
+  },
+  {
+   "id": "theme-music",
+   "kind": "scene",
+   "path": "assets/art/scenes/theme-music.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A living room corner with an upright piano, a gramophone and a stack of records, warm lamp light."
+  },
+  {
+   "id": "theme-countryside",
+   "kind": "scene",
+   "path": "assets/art/scenes/theme-countryside.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A country lane between hedgerows and rolling green fields, a stone wall and a distant church spire, soft morning."
+  },
+  {
+   "id": "room-living",
+   "kind": "room",
+   "path": "assets/art/rooms/living.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A cozy living room, eye-level three-quarter view of one wall. These six places must each be clearly visible, well separated and similar in size: a chest of drawers; a tall bookshelf; a wicker basket on the floor; a fruit bowl on a low coffee table; a windowsill with a potted plant; an armchair with a cushion. Uncluttered surfaces. No keys, glasses, wallet, phone, watch, letter, pen or umbrella anywhere in the scene."
+  },
+  {
+   "id": "room-hallway",
+   "kind": "room",
+   "path": "assets/art/rooms/hallway.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A welcoming front hallway, eye-level three-quarter view of one wall. These six places must each be clearly visible, well separated and similar in size: a coat hanging on a wall hook; a small hall table; a shoe rack; a shelf under a round mirror; a letter tray on a wall shelf; a handbag on a wooden chair. Uncluttered surfaces. No keys, glasses, wallet, phone, watch, letter, pen or umbrella anywhere in the scene."
+  },
+  {
+   "id": "room-bedroom",
+   "kind": "room",
+   "path": "assets/art/rooms/bedroom.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A calm bedroom, eye-level three-quarter view of one wall. These six places must each be clearly visible, well separated and similar in size: a bedside table with a lamp; a wardrobe with closed doors; the top of a dresser; a small wooden jewelry box on the dresser; the bed with plump pillows; an upholstered chair. Uncluttered surfaces. No keys, glasses, wallet, phone, watch, letter, pen or umbrella anywhere in the scene."
+  },
+  {
+   "id": "room-kitchen",
+   "kind": "room",
+   "path": "assets/art/rooms/kitchen.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A homely kitchen, eye-level three-quarter view of one wall. These six places must each be clearly visible, well separated and similar in size: a kitchen drawer; a wall cupboard; a bread bin on the counter; a kitchen windowsill; the counter beside a kettle; a biscuit tin on a shelf. Uncluttered surfaces. No keys, glasses, wallet, phone, watch, letter, pen or umbrella anywhere in the scene."
+  },
+  {
+   "id": "obj-keys",
+   "kind": "item",
+   "path": "assets/art/objects/keys.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A small ring of brass house keys. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "obj-glasses",
+   "kind": "item",
+   "path": "assets/art/objects/glasses.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A pair of reading glasses with tortoiseshell frames, folded. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "obj-wallet",
+   "kind": "item",
+   "path": "assets/art/objects/wallet.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A worn brown leather wallet. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "obj-phone",
+   "kind": "item",
+   "path": "assets/art/objects/phone.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A simple modern mobile phone with a dark blank screen. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "obj-watch",
+   "kind": "item",
+   "path": "assets/art/objects/watch.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A wristwatch with a leather strap and a plain cream face with no numbers. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "obj-letter",
+   "kind": "item",
+   "path": "assets/art/objects/letter.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A sealed cream envelope with a red wax seal, no writing. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "obj-pen",
+   "kind": "item",
+   "path": "assets/art/objects/pen.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A classic fountain pen in deep blue. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "obj-umbrella",
+   "kind": "item",
+   "path": "assets/art/objects/umbrella.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A folded navy umbrella with a wooden handle. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "cat-fruit",
+   "kind": "item",
+   "path": "assets/art/categories/fruit.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A painted still life of apples, pears, a banana and grapes. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "cat-vegetables",
+   "kind": "item",
+   "path": "assets/art/categories/vegetables.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "Carrots, a cabbage, onions and peas in the pod. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "cat-herbs",
+   "kind": "item",
+   "path": "assets/art/categories/herbs.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "Bunches of fresh mint, basil, rosemary and a few cinnamon sticks. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "cat-trees",
+   "kind": "item",
+   "path": "assets/art/categories/trees.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A single oak tree in full leaf. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "cat-flowers",
+   "kind": "item",
+   "path": "assets/art/categories/flowers.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A loose bouquet of roses, daisies and tulips. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "cat-birds",
+   "kind": "item",
+   "path": "assets/art/categories/birds.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A robin perched on a twig. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "cat-furniture",
+   "kind": "item",
+   "path": "assets/art/categories/furniture.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "An armchair beside a small wooden side table. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "cat-kitchen",
+   "kind": "item",
+   "path": "assets/art/categories/kitchen.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A copper saucepan, a wooden spoon and a whisk. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "cat-tools",
+   "kind": "item",
+   "path": "assets/art/categories/tools.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A hammer, a wood saw and a screwdriver laid together. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "cat-transport",
+   "kind": "item",
+   "path": "assets/art/categories/transport.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A red double-decker style bus without any writing, side view. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "cat-sports",
+   "kind": "item",
+   "path": "assets/art/categories/sports.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A tennis racket, a golf ball and a cricket-style bat. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "cat-instruments",
+   "kind": "item",
+   "path": "assets/art/categories/instruments.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A violin and its bow. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "cat-clothing",
+   "kind": "item",
+   "path": "assets/art/categories/clothing.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A folded knitted cardigan and a wool scarf. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "cat-weather",
+   "kind": "item",
+   "path": "assets/art/categories/weather.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A small cloud with rain falling and a sun peeking out. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "cat-colors",
+   "kind": "item",
+   "path": "assets/art/categories/colors.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "An artist's palette with dabs of red, blue, yellow and green paint and a brush. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "find-apple",
+   "kind": "item",
+   "path": "assets/art/finds/apple.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A single shiny red apple, painted with a bold clear silhouette. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "find-teacup",
+   "kind": "item",
+   "path": "assets/art/finds/teacup.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A blue and white china teacup on its saucer, painted with a bold clear silhouette. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "find-lemon",
+   "kind": "item",
+   "path": "assets/art/finds/lemon.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A single bright yellow lemon with a leaf, painted with a bold clear silhouette. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "find-rose",
+   "kind": "item",
+   "path": "assets/art/finds/rose.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A single pink rose bloom with a short stem, painted with a bold clear silhouette. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "find-bell",
+   "kind": "item",
+   "path": "assets/art/finds/bell.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A small brass hand bell, painted with a bold clear silhouette. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "find-pear",
+   "kind": "item",
+   "path": "assets/art/finds/pear.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A single green pear, painted with a bold clear silhouette. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "find-goldfish",
+   "kind": "item",
+   "path": "assets/art/finds/goldfish.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A single orange goldfish, side view, painted with a bold clear silhouette. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "find-plum",
+   "kind": "item",
+   "path": "assets/art/finds/plum.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A single deep purple plum, painted with a bold clear silhouette. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "find-sunflower",
+   "kind": "item",
+   "path": "assets/art/finds/sunflower.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A single sunflower head, painted with a bold clear silhouette. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "find-kettle",
+   "kind": "item",
+   "path": "assets/art/finds/kettle.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A red enamel kettle, painted with a bold clear silhouette. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "find-butterfly",
+   "kind": "item",
+   "path": "assets/art/finds/butterfly.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A blue butterfly with open wings, top view, painted with a bold clear silhouette. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "find-acorn",
+   "kind": "item",
+   "path": "assets/art/finds/acorn.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A single acorn with its cap, painted with a bold clear silhouette. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "card-practice",
+   "kind": "card",
+   "path": "assets/art/cards/practice.webp",
+   "aspect": "4:3",
+   "size": "1200x900",
+   "prompt": "A few vintage photographs and a small framed photo of a family seen from behind in a garden, on a lace cloth, with a sprig of forget-me-nots. Soft vignette toward the edges."
+  },
+  {
+   "id": "card-words",
+   "kind": "card",
+   "path": "assets/art/cards/words.webp",
+   "aspect": "4:3",
+   "size": "1200x900",
+   "prompt": "Three wicker baskets, one with fruit, one with flowers and one with garden tools, on a wooden bench. Soft vignette toward the edges."
+  },
+  {
+   "id": "card-places",
+   "kind": "card",
+   "path": "assets/art/cards/places.webp",
+   "aspect": "4:3",
+   "size": "1200x900",
+   "prompt": "A cozy hall table with a ceramic key bowl, a pair of reading glasses and a small plant, by a front door with morning light. Soft vignette toward the edges."
+  },
+  {
+   "id": "card-find",
+   "kind": "card",
+   "path": "assets/art/cards/find.webp",
+   "aspect": "4:3",
+   "size": "1200x900",
+   "prompt": "A brass magnifying glass resting on a cheerful patchwork quilt. Soft vignette toward the edges."
+  },
+  {
+   "id": "vignette-teapot",
+   "kind": "item",
+   "path": "assets/art/vignettes/teapot.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A round teapot with a wisp of steam. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "vignette-songbird",
+   "kind": "item",
+   "path": "assets/art/vignettes/songbird.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A small songbird singing on a blossom branch. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "vignette-forgetmenots",
+   "kind": "item",
+   "path": "assets/art/vignettes/forgetmenots.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A small posy of blue forget-me-not flowers tied with a ribbon. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "vignette-sunrise",
+   "kind": "item",
+   "path": "assets/art/vignettes/sunrise.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A window with the first warm light of sunrise and a little plant on the sill. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "goal-person",
+   "kind": "item",
+   "path": "assets/art/goals/person.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A small framed portrait photograph on a mantel, the person in it seen from behind. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "goal-place",
+   "kind": "item",
+   "path": "assets/art/goals/place.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A ceramic bowl by a door, empty, with soft light. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "goal-routine",
+   "kind": "item",
+   "path": "assets/art/goals/routine.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A closed leather diary with a ribbon bookmark and a cup of tea. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  },
+  {
+   "id": "goal-fact",
+   "kind": "item",
+   "path": "assets/art/goals/fact.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A small notebook and a pencil beside a sprig of lavender. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame."
+  }
+ ]
+}
