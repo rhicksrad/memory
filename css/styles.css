@@ -470,3 +470,28 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: 
 .tile-phrase { font-size: 1.25rem; min-height: 4.2rem; }
 .tile-meaning { font-size: 1.15rem; font-weight: 700; min-height: 4.2rem; padding: 0.6rem 1rem; }
 .fb-ex { display: block; font-size: 1.05rem; font-weight: 400; color: var(--text); margin-top: 0.4rem; text-align: left; }
+
+/* Difficulty */
+.difficulty { background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); padding: 0.5rem 0.9rem 0.6rem; margin: 0 0 1rem; box-shadow: var(--shadow); }
+.difficulty-label { font-weight: 700; margin: 0.2rem 0 0.4rem; }
+.difficulty-row { gap: 0.5rem; }
+.difficulty-row > .btn { flex: 1 1 0; min-height: 60px; padding: 0.4rem 0.3rem; }
+.difficulty-help { margin: 0.5rem 0 0; }
+.hidden-choices .think { margin: 0.2rem 0 0.6rem; }
+.hint-btn { width: 100%; border-style: dashed; margin-bottom: 0.8rem; }
+
+/* Choose a game */
+button.game-card { font: inherit; padding: 0; cursor: pointer; text-align: inherit; width: 100%; }
+.choose-card.is-done { border-color: var(--good); }
+.game-done > span { color: var(--good) !important; font-weight: 700; }
+.game-grid > .choose-card:first-child .art { aspect-ratio: 16 / 7; }
+
+/* Rooms with hidden places */
+.room.spots-hidden .spot { border-color: transparent; background: transparent; box-shadow: none; }
+.room.spots-hidden .spot-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* The pause before the questions */
+.countdown { display: flex; justify-content: center; margin: 1.5rem 0 2rem; }
+.count-ring { --p: 1; width: 11rem; height: 11rem; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--primary) calc(var(--p) * 360deg), rgba(31, 59, 99, 0.12) 0); box-shadow: var(--shadow); transition: background 0.9s linear; }
+.count-num { width: 8.6rem; height: 8.6rem; border-radius: 50%; background: var(--surface); display: grid; place-items: center; font-size: 3.4rem; font-weight: 700; color: var(--primary); font-family: var(--display); }

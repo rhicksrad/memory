@@ -4,23 +4,12 @@ import { icon } from '../icons.js';
 import { bi, first, todayLine } from '../i18n.js';
 import { painting, seasonOf, themeOfDay } from '../art.js';
 import { thisWeek, daysSinceLastPlay, playedToday, goalLines } from '../progress.js';
-import { isDue, isNew } from '../scheduler.js';
 import { reasonText, playTime } from '../content.js';
-import { currentDeck } from './pairs.js';
 
 export function greeting(name) {
   const hr = new Date().getHours();
   const [fa, en] = hr < 12 ? ['صبح بخیر', 'Good morning'] : hr < 17 ? ['روز بخیر', 'Good afternoon'] : ['عصر بخیر', 'Good evening'];
   return name ? [`${fa}، ${name}.`, `${en}, ${name}.`] : [`${fa}.`, `${en}.`];
-}
-
-function gameTile(href, art, fa, en, subFa, subEn) {
-  return h(
-    'a',
-    { class: 'game-card', href },
-    painting(`cards/${art}`, { eager: true }),
-    h('span', { class: 'game-card-text' }, bi(fa, en, { cls: 'game-title' }), subEn ? bi(subFa, subEn, { cls: 'game-sub' }) : null),
-  );
 }
 
 function rowLink(href, ic, title, sub) {
@@ -40,10 +29,6 @@ export function showHome() {
   const week = thisWeek(s.playedDays, now);
   const playedCount = week.filter((d) => d.played).length;
   const ownItems = s.items.filter((it) => !it.deck);
-  const readyCount = s.items.filter((it) => isNew(it.schedule) || isDue(it.schedule, now)).length;
-  const deck = currentDeck(s.settings);
-  const fresh = deck.filter((v) => !s.vocab.cards[v.id]).length;
-  const wordsDue = deck.filter((v) => s.vocab.cards[v.id] && isDue(s.vocab.cards[v.id], now)).length + Math.min(3, fresh);
   const lines = goalLines(s, now);
   const reason = reasonText(s.profile.reason);
   const time = playTime(s.profile.playTime);
@@ -66,10 +51,10 @@ export function showHome() {
       ),
     ),
     h('div', { class: 'scene-hero-actions' },
-      linkBtn('#/session', doneToday ? ['دوباره جلسهٔ امروز', 'Play today’s session again'] : ['شروع جلسهٔ امروز', 'Start today’s session'], 'btn-primary btn-big hero-cta'),
+      linkBtn('#/session', doneToday ? ['یک بازی دیگر', 'Play another game'] : ['شروع: یک بازی انتخاب کنید', 'Start: choose a game'], 'btn-primary btn-big hero-cta'),
       h('div', { class: 'hero-sub' },
         bi(`امروز: ${theme.fa}`, `Today: ${theme.en}`),
-        bi(['حدود ۱۰ دقیقه', time?.fa].filter(Boolean).join(' · '), ['About 10 minutes', time?.en].filter(Boolean).join(' · ')),
+        bi(['هر بازی ۳ تا ۵ دقیقه', time?.fa].filter(Boolean).join(' · '), ['3 to 5 minutes a game', time?.en].filter(Boolean).join(' · ')),
       ),
     ),
   );
@@ -92,22 +77,13 @@ export function showHome() {
         lines.length ? h('ul', { class: 'goal-lines' }, lines.map((l) => h('li', {}, h('span', { class: 'goal-pic' }, painting(l.goal.art)), bi(l.fa, l.en)))) : null,
       ),
 
-      bi('یا یک بازی انتخاب کنید', 'Or choose a game', { tag: 'h2' }),
-      h('div', { class: 'game-grid' },
-        gameTile('#/pairs', 'pairs', 'دو زبان', 'Two languages', `امروز ${wordsDue} مورد`, `${wordsDue} for today`),
-        gameTile('#/practice', 'practice', 'آدم‌ها و چیزهای من', 'My people and things', ownItems.length ? `${readyCount} مورد آماده است` : 'عکس‌ها و یادداشت‌های خودتان', ownItems.length ? `${readyCount} ready` : 'Your own photos and notes'),
-        gameTile('#/words', 'words', 'دسته‌بندی کلمه‌ها', 'Word sort', 'هر کلمه را در گروهش بگذارید', 'Put words in groups'),
-        gameTile('#/places', 'places', 'کجا رفت؟', 'Where did it go?', 'جای وسایل را به یاد بیاورید', 'Remember where things are'),
-        gameTile('#/speed', 'find', 'پیدا کن', 'Quick find', 'جفتش را پیدا کنید', 'Spot the match'),
-      ),
-
       bi('چیزهای شما', 'Your things', { tag: 'h2' }),
       h('nav', { class: 'row-links', 'aria-label': 'Your things' },
         rowLink('#/add', 'plus', ['اضافه کردن آدم یا چیزی تازه', 'Add a person or thing'], ['یک عکس و یک نام، یک جا، یک برنامه، یا یک کلمه', 'A photo and a name, a place, a routine, or a word']),
         rowLink('#/things', 'list', ['چیزهایی که اضافه کرده‌ام', 'See what I’ve added'], [`تا حالا ${ownItems.length} مورد`, `${ownItems.length} so far`]),
         rowLink('#/settings', 'gear', ['تنظیمات', 'Settings'], ['زبان، اندازهٔ نوشته، صدا، یادآور، پشتیبان', 'Language, text size, sound, reminder, backup']),
       ),
-      speakButton(`${hello[0]} برای شروع، دکمهٔ شروع جلسهٔ امروز را بزنید.`, `${hello[1]} Press Start today's session to begin.`),
+      speakButton(`${hello[0]} برای شروع، یک بازی انتخاب کنید.`, `${hello[1]} Press Start to choose a game.`),
       h('footer', { class: 'wellness' },
         bi('«به خاطر بسپار» برای لذت و تمرین روزانه است. محصول پزشکی نیست و هیچ بیماری‌ای را تشخیص نمی‌دهد، درمان نمی‌کند، کند نمی‌کند و از آن پیشگیری نمی‌کند.',
           'Keep in Mind is for enjoyment and everyday practice. It is not a medical product and does not diagnose, treat, slow or prevent any condition.', { tag: 'p' }),

@@ -9,6 +9,7 @@ import { bi, en as enText, PRAISE } from '../i18n.js';
 import { painting, praiseBlock } from '../art.js';
 import { VOCAB, PAIR_LEVELS } from '../vocab.js';
 import { ADVANCED, KINDS, gapOf } from '../advanced.js';
+import { hiddenChoices, letterClue } from '../difficulty.js';
 import { pickSessionItems, SessionQueue, review, isNew, newSchedule, adjustLevel } from '../scheduler.js';
 
 const TITLE = ['دو زبان', 'Two languages'];
@@ -150,7 +151,7 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
         header(),
         cfg.picture ? wordCard(v, { showEn: false }) : h('div', { class: 'word' }, h('span', { lang: 'fa', dir: 'rtl' }, v.fa)),
         bi('به انگلیسی چه می‌شود؟', 'What is it in English?', { tag: 'p', cls: 'prompt' }),
-        h('div', { class: `grid ${options.length > 2 ? 'cols-2' : ''}` }, tiles),
+        hiddenChoices(h('div', { class: `grid ${options.length > 2 ? 'cols-2' : ''}` }, tiles), { clue: letterClue(v.en) }).el,
         fb,
         h('div', { class: 'stack' }, nextBtn),
       ),
@@ -194,7 +195,7 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
         h('div', { class: 'word' }, enText(v.en)),
         h('div', { class: 'stack' }, listenBtn(v.en)),
         bi('کدام است؟', 'Which one is it?', { tag: 'p', cls: 'prompt' }),
-        h('div', { class: `grid ${options.length > 2 ? 'cols-3' : ''}` }, tiles),
+        hiddenChoices(h('div', { class: `grid ${options.length > 2 ? 'cols-3' : ''}` }, tiles), { clue: [`با «${v.fa.charAt(0)}» شروع می‌شود.`, `In Farsi it starts with “${v.fa.charAt(0)}”.`] }).el,
         fb,
         h('div', { class: 'stack' }, nextBtn),
       ),
@@ -275,7 +276,7 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
           h('p', { class: 'x-gap', lang: 'en', dir: 'ltr' }, gapOf(v)),
         ),
         bi('کدام جای خالی را پر می‌کند؟', 'Which fills the gap?', { tag: 'p', cls: 'prompt' }),
-        h('div', { class: 'stack choices' }, tiles),
+        hiddenChoices(h('div', { class: 'stack choices' }, tiles), { clue: letterClue(v.ans) }).el,
         fb,
         h('div', { class: 'stack' }, nextBtn),
       ),
@@ -310,7 +311,7 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
         ),
         h('div', { class: 'stack' }, listenBtn(v.ex)),
         bi('یعنی چه؟', 'What does it mean?', { tag: 'p', cls: 'prompt' }),
-        h('div', { class: 'stack choices' }, tiles),
+        hiddenChoices(h('div', { class: 'stack choices' }, tiles), { clue: [`معنی‌اش با «${v.fa.split(/\s+/)[0]}» شروع می‌شود.`, `In Farsi, its meaning starts with “${v.fa.split(/\s+/)[0]}”.`] }).el,
         fb,
         h('div', { class: 'stack' }, nextBtn),
       ),
