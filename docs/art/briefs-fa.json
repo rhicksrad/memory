@@ -1,0 +1,365 @@
+{
+ "style": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of turquoise and Persian blue, cream, sage green, saffron and honey gold, pomegranate red, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, a warm Iranian home and garden, timeless, from the 1960s to today. No text, no letters, no numbers, no calligraphy, no script of any kind, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.",
+ "images": [
+  {
+   "id": "hero-spring",
+   "kind": "scene",
+   "path": "assets/art/scenes/hero-spring.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A Persian courtyard house in early spring at Nowruz time, a turquoise tiled pool (hoz) reflecting the sky, almond and cherry blossom, pots of red geraniums along the edge, morning light. Wide landscape composition with calm open space in the upper left for a title."
+  },
+  {
+   "id": "hero-summer",
+   "kind": "scene",
+   "path": "assets/art/scenes/hero-summer.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A shaded Persian courtyard in summer, a wooden takht bench covered with a red rug and cushions beside a pool with a little fountain, grapevine trellis overhead, tea glasses on a tray, warm golden light. Wide landscape composition with calm open space in the upper left for a title."
+  },
+  {
+   "id": "hero-autumn",
+   "kind": "scene",
+   "path": "assets/art/scenes/hero-autumn.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A Persian garden in autumn with a pomegranate tree heavy with ripe red fruit, golden plane-tree leaves on brick paving, a copper bowl of pomegranates on a low wall, low afternoon light. Wide landscape composition with calm open space in the upper left for a title."
+  },
+  {
+   "id": "hero-winter",
+   "kind": "scene",
+   "path": "assets/art/scenes/hero-winter.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A warm Persian sitting room in winter, a korsi table covered with a quilt, a bowl of pomegranates and a tea glass on top, snow on the courtyard seen through a tall window with colored glass panes, lamp glow. Wide landscape composition with calm open space in the upper left for a title."
+  },
+  {
+   "id": "welcome",
+   "kind": "scene",
+   "path": "assets/art/scenes/welcome.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A sunny window with colorful orosi stained-glass panes casting colored light, a cushion and a small Persian rug below, a tea glass on a saucer and a little vase of blue hyacinths, an old photo album seen closed. Inviting and calm."
+  },
+  {
+   "id": "rest",
+   "kind": "scene",
+   "path": "assets/art/scenes/rest.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A quiet evening on a Persian balcony, a brass samovar steaming softly on a tray, a tea glass, cushions on a rug, a lantern glowing, a garden with cypress trees beyond under a dusky sky. Peaceful end of day."
+  },
+  {
+   "id": "theme-nowruz",
+   "kind": "scene",
+   "path": "assets/art/scenes/theme-nowruz.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A Nowruz haft-sin table on a cloth: a dish of sprouted green sabzeh wheat grass, red apples, painted eggs, a goldfish in a glass bowl, hyacinths, a mirror and candles, spring light from a window."
+  },
+  {
+   "id": "theme-yalda",
+   "kind": "scene",
+   "path": "assets/art/scenes/theme-yalda.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A Yalda winter night table: a sliced watermelon, split pomegranates, bowls of nuts and dried fruit, a closed old book of poetry, candles and a lamp, deep blue night through the window, warm inside."
+  },
+  {
+   "id": "theme-bazaar",
+   "kind": "scene",
+   "path": "assets/art/scenes/theme-bazaar.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "Inside an old covered Persian bazaar, brick vaulted ceiling with light shafts from round skylights, open sacks of colorful spices, dried fruit and nuts in baskets, copper pots, no people close by, no signs."
+  },
+  {
+   "id": "theme-teahouse",
+   "kind": "scene",
+   "path": "assets/art/scenes/theme-teahouse.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A traditional Persian teahouse corner: wooden takht benches with red rugs and cushions, a large brass samovar, tea glasses on small saucers, warm lamplight."
+  },
+  {
+   "id": "theme-garden",
+   "kind": "scene",
+   "path": "assets/art/scenes/theme-garden.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A classical Persian garden: a long rectangular pool with small fountains, rows of tall cypress trees, beds of roses, a pavilion in the distance, morning."
+  },
+  {
+   "id": "theme-caspian",
+   "kind": "scene",
+   "path": "assets/art/scenes/theme-caspian.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "The green Caspian coast of northern Iran: terraced rice paddies and tea fields, misty forested hills, a wooden farmhouse with a tiled roof, the calm sea in the distance, soft morning."
+  },
+  {
+   "id": "bg-garden",
+   "kind": "bg",
+   "path": "assets/art/bg/garden.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A very soft, pale, low-contrast painted Persian garden: faint cypress trees, a long pool and rose bushes fading into cream mist. Mostly light cream and pale sage, like a faded watercolor wash, suitable as a page background behind text. No strong subject, no dark areas."
+  },
+  {
+   "id": "bg-tiles",
+   "kind": "bg",
+   "path": "assets/art/bg/tiles.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A soft, faded hand-painted Persian tile wall, turquoise, cobalt and cream arabesque flowers and vines, gently weathered, very light and low contrast like an old watercolor, suitable as a page background behind text. No dark areas."
+  },
+  {
+   "id": "bg-paper",
+   "kind": "bg",
+   "path": "assets/art/bg/paper.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "Warm cream parchment paper with a very faint, delicate painted border of gold and pale turquoise flowers and vines in the style of Persian manuscript illumination along the edges, the center left almost plain, suitable as a page background behind text."
+  },
+  {
+   "id": "bg-night",
+   "kind": "bg",
+   "path": "assets/art/bg/night.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A soft deep-blue night sky over the domes and cypress trees of a Persian garden, a crescent moon and a few stars, gentle painterly gradient, calm and dark enough for light text, no strong details."
+  },
+  {
+   "id": "room-sitting",
+   "kind": "room",
+   "path": "assets/art/rooms/sitting.webp",
+   "aspect": "16:9",
+   "size": "1920x1080",
+   "prompt": "A traditional Persian sitting room, eye-level three-quarter view of one wall. These six places must each be clearly visible, well separated and similar in size: an arched wall niche (taghcheh) with a small vase; a wooden chest with brass fittings; a large cushion (poshti) on the floor against the wall; a low round tray table with a samovar; a window ledge with a potted geranium; a small rug folded on a wooden stool. A red Persian carpet on the floor. No keys, glasses, wallet, phone, watch, letter, pen or umbrella anywhere."
+  },
+  {
+   "id": "card-pairs",
+   "kind": "card",
+   "path": "assets/art/cards/pairs.webp",
+   "aspect": "4:3",
+   "size": "1200x900",
+   "prompt": "Two cups side by side on a small Persian rug: a clear Persian tea glass on a saucer with amber tea, and an English china teacup with a saucer. Two cultures, one table. Soft vignette toward the edges."
+  },
+  {
+   "id": "card-words",
+   "kind": "card",
+   "path": "assets/art/cards/words.webp",
+   "aspect": "4:3",
+   "size": "1200x900",
+   "prompt": "Three woven baskets on a wooden takht bench: one of pomegranates and quinces, one of fresh herbs, one of roses. Soft vignette toward the edges."
+  },
+  {
+   "id": "cat-instruments",
+   "kind": "item",
+   "path": "assets/art/categories/instruments.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A tar lute, a santur dulcimer with its little hammers and a daf frame drum arranged together. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "cat-transport",
+   "kind": "item",
+   "path": "assets/art/categories/transport.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A blue bicycle and a small toy-like green train carriage beside it, simple and clear. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "pomegranate",
+   "kind": "item",
+   "path": "assets/art/words/pomegranate.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A whole ripe pomegranate with one half split open showing ruby seeds. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "tea",
+   "kind": "item",
+   "path": "assets/art/words/tea.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A clear Persian tea glass (estekan) of amber tea on a small saucer with two sugar cubes. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "samovar",
+   "kind": "item",
+   "path": "assets/art/words/samovar.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A polished brass samovar with a small teapot on top. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "bread",
+   "kind": "item",
+   "path": "assets/art/words/bread.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A long rustic flatbread, sangak, with dimpled crust and sesame seeds, folded once. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "pistachio",
+   "kind": "item",
+   "path": "assets/art/words/pistachio.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A small blue ceramic bowl heaped with pistachios in their shells. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "watermelon",
+   "kind": "item",
+   "path": "assets/art/words/watermelon.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A watermelon with one thick slice cut showing red flesh and black seeds. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "cucumber",
+   "kind": "item",
+   "path": "assets/art/words/cucumber.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "Two small fresh Persian cucumbers. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "grapes",
+   "kind": "item",
+   "path": "assets/art/words/grapes.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A bunch of green grapes. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "dates",
+   "kind": "item",
+   "path": "assets/art/words/dates.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A small dish of glossy brown dates. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "rug",
+   "kind": "item",
+   "path": "assets/art/words/rug.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A small rolled-out Persian rug with a red and blue medallion pattern, seen from above at an angle. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "cushion",
+   "kind": "item",
+   "path": "assets/art/words/cushion.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A firm Persian floor cushion (poshti) covered in red woven kilim fabric. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "tulip",
+   "kind": "item",
+   "path": "assets/art/words/tulip.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A single red tulip with green leaves. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "hyacinth",
+   "kind": "item",
+   "path": "assets/art/words/hyacinth.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A blue hyacinth flower growing in a small terracotta pot. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "nightingale",
+   "kind": "item",
+   "path": "assets/art/words/nightingale.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A small brown nightingale bird perched on a rose stem. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "cat",
+   "kind": "item",
+   "path": "assets/art/words/cat.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A calm tabby cat sitting, seen from the side. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "moon",
+   "kind": "item",
+   "path": "assets/art/words/moon.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A glowing crescent moon in a small patch of soft deep-blue night sky with a few stars, as a round vignette. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "candle",
+   "kind": "item",
+   "path": "assets/art/words/candle.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A lit cream candle in a brass candlestick. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "mirror",
+   "kind": "item",
+   "path": "assets/art/words/mirror.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A small round hand mirror with an ornate silver frame, reflecting only soft light. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "book",
+   "kind": "item",
+   "path": "assets/art/words/book.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A closed old book with a worn red cloth cover, no writing on it. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "clock",
+   "kind": "item",
+   "path": "assets/art/words/clock.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A round wooden wall clock with plain tick marks and no numerals. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "chair",
+   "kind": "item",
+   "path": "assets/art/words/chair.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A simple wooden chair with a woven seat. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "rice",
+   "kind": "item",
+   "path": "assets/art/words/rice.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "A white bowl of fluffy saffron-topped rice. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "walnut",
+   "kind": "item",
+   "path": "assets/art/words/walnut.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "Three walnuts, one cracked open. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  },
+  {
+   "id": "egg",
+   "kind": "item",
+   "path": "assets/art/words/egg.webp",
+   "aspect": "1:1",
+   "size": "1024x1024",
+   "prompt": "Three eggs painted in bright Nowruz colors with simple patterns. Centered on a plain flat warm cream background (#F6EFE2), filling about 70% of the frame."
+  }
+ ]
+}
