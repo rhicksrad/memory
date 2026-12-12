@@ -144,6 +144,213 @@
     "sha256": "ed29863e884e3288b1e11430177c3b44c22666e2c9e29ef2f232ed258d2c943e"
   },
   {
+    "id": "obj-keys",
+    "path": "assets/art/objects/keys.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA small ring of brass house keys. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "f65ec3d66196b3c9491515911f4d7b660ae5b7f8267f11cf5cdf5374f05e5308"
+  },
+  {
+    "id": "obj-glasses",
+    "path": "assets/art/objects/glasses.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA pair of reading glasses with tortoiseshell frames, folded. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "3ff34dd85186fd735697faa0ee8e3697678ae4c53dd64db9ca5956ea4bbd2a1f"
+  },
+  {
+    "id": "obj-wallet",
+    "path": "assets/art/objects/wallet.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA worn brown leather wallet. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "8ce7b3fe47c31546fdb7f08efad2cc0ad5416fdf57d071b5e014729eaf9e80e1"
+  },
+  {
+    "id": "obj-phone",
+    "path": "assets/art/objects/phone.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA simple modern mobile phone with a dark blank screen. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "fb29e45bc3b5f2e641635373888d28ac02b1c68d2cdf253526b7cdcadbc949c2"
+  },
+  {
+    "id": "obj-watch",
+    "path": "assets/art/objects/watch.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA wristwatch with a leather strap and a plain cream face with no numbers. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "c614148a4e154ac912ae572b10347fc419d35402fa6d10e8c3cc6531a6442bfe"
+  },
+  {
+    "id": "obj-letter",
+    "path": "assets/art/objects/letter.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA sealed cream envelope with a red wax seal, no writing. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "854985db8c178db34b16bf6c36dec8d1e010847505af35ef50ec5aeae861abb3"
+  },
+  {
+    "id": "obj-pen",
+    "path": "assets/art/objects/pen.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA classic fountain pen in deep blue. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "35feecda4a016b4357dc6f53a6edb580ee0fc01afa2c25502273af957de2d265"
+  },
+  {
+    "id": "obj-umbrella",
+    "path": "assets/art/objects/umbrella.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA folded navy umbrella with a wooden handle. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "2cb319eddaf746eecd8717ad370a6f4571a2c1643f4cd5bcc269898178c884d4"
+  },
+  {
+    "id": "cat-fruit",
+    "path": "assets/art/categories/fruit.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA painted still life of apples, pears, a banana and grapes. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "b55ef1072667c33c48e1b695f1fe2dc3d0fc2076e89a73b4a5173554167b67b0"
+  },
+  {
+    "id": "cat-vegetables",
+    "path": "assets/art/categories/vegetables.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nCarrots, a cabbage, onions and peas in the pod. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "2b177d2ad179435a9eca3a2ecd1a5b09f3c6116623697fbaa2dbdaf664030b61"
+  },
+  {
+    "id": "cat-herbs",
+    "path": "assets/art/categories/herbs.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nBunches of fresh mint, basil, rosemary and a few cinnamon sticks. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "b9e903461d8fa7a76aa4f946c97cd78085335e08e5451512789b4c437a5cca0c"
+  },
+  {
+    "id": "cat-trees",
+    "path": "assets/art/categories/trees.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA single oak tree in full leaf. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "c85e6be9389049a98e810de03bb320abecd43943ec6cb063dca3337eb4d24b0b"
+  },
+  {
+    "id": "cat-flowers",
+    "path": "assets/art/categories/flowers.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA loose bouquet of roses, daisies and tulips. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "34274957ad4002c705bea8ff51d2f19ae2b6706cedf04faf3513835c479748ed"
+  },
+  {
+    "id": "cat-birds",
+    "path": "assets/art/categories/birds.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA robin perched on a twig. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "daed42b9454535f265b98a4bf02e6d869d78a52ad4ae9abd5a0610da26fbf17b"
+  },
+  {
+    "id": "cat-furniture",
+    "path": "assets/art/categories/furniture.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nAn armchair beside a small wooden side table. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "3ef292e7bc8fd3bd1cd640ea8a1709b48713202e15cc0373ee5cda62443b5afc"
+  },
+  {
+    "id": "cat-kitchen",
+    "path": "assets/art/categories/kitchen.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA copper saucepan, a wooden spoon and a whisk. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "88ba74db7a8d2673f5320853a0a0a5c3023b361e393fd70f98f739cc14a31f25"
+  },
+  {
+    "id": "cat-tools",
+    "path": "assets/art/categories/tools.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA hammer, a wood saw and a screwdriver laid together. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "d3182a30a1b77762cda8dce9373a2fec3ac9d65ebc305ba0913a3b3b4d62a324"
+  },
+  {
+    "id": "cat-transport",
+    "path": "assets/art/categories/transport.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA red double-decker style bus without any writing, side view. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "992dd72be6be7415397096faec9d51a18daa611dd2be56eebeb57381df2cec4c"
+  },
+  {
+    "id": "cat-sports",
+    "path": "assets/art/categories/sports.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA tennis racket, a golf ball and a cricket-style bat. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "24a07f438c230520a091fa661335c55e4eea083f87f3f74f45b8790b1f21af7b"
+  },
+  {
+    "id": "cat-instruments",
+    "path": "assets/art/categories/instruments.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA violin and its bow. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "e6f2824e4e49c4ee2a1704f6b6da14439f49a83e404855598854aaab6712020c"
+  },
+  {
+    "id": "cat-clothing",
+    "path": "assets/art/categories/clothing.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA folded knitted cardigan and a wool scarf. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "1f70b7ad0e7f3e664582e4b281421aab5a66ebdfb9108623c02dc61d6caf108a"
+  },
+  {
+    "id": "cat-weather",
+    "path": "assets/art/categories/weather.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA small cloud with rain falling and a sun peeking out. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "0b3da3c37cb90d9ae0dcabf63d75757919c72c64b8e47025465e2df866357ed0"
+  },
+  {
+    "id": "find-bell",
+    "path": "assets/art/finds/bell.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA small brass hand bell, painted with a bold clear silhouette. Centered on a plain flat warm cream background, exact color #F6EFE2, edge to edge, no table, no shadow box, subject fills about 70% of the frame.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "7d930486328f2a2897ee4219730a6b909cd17f820c2dd425a3b0f8e6dfde6c91"
+  },
+  {
     "id": "card-practice",
     "path": "assets/art/cards/practice.webp",
     "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA few vintage photographs and a small framed photo of a family seen from behind in a garden, on a lace cloth, with a sprig of forget-me-nots. Soft vignette toward the edges.",
