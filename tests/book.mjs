@@ -23,7 +23,9 @@ const click = (name) => p.getByText(name, { exact: true }).first().click();
 async function checkControls() {
   const hidden = await p.evaluate(async () => {
     await document.fonts.ready;
-    const buttons = document.querySelectorAll('.playing .primary, .play-actions button, .board button');
+    const buttons = document.querySelectorAll(
+      '.playing .primary, .play-actions button, .board button, .picture-index button',
+    );
     return [...buttons]
       .filter((button) => {
         const { left, right, top, bottom } = button.getBoundingClientRect();
@@ -55,12 +57,28 @@ try {
   await p.goto(edition ? pathToFileURL(edition).href : base);
   await click('English');
   await check();
+  await click('Find a word');
+  await checkControls();
+  assert.equal(await p.locator('.picture-index button').count(), 16);
+  await check();
+  await p.locator('.picture-index button').first().click();
+  await checkControls();
+  await check();
+  await click('All pictures');
+  await click('Home');
+  await p.locator('header .icon').click();
   await click('10 min');
+  await click('Home');
   await primary();
   await check();
   await primary();
   await p.reload();
   await click('Continue playing');
+  const original = await p.locator('.tray').innerHTML();
+  await click('Look again');
+  assert.equal(await p.locator('.tray .tile').count(), 3);
+  await primary();
+  assert.equal(await p.locator('.tray').innerHTML(), original);
   await p.locator('.card').first().click();
   await primary();
   await click('Farsi hint');
@@ -84,6 +102,11 @@ try {
       break;
     }
     if (t.includes('Find the matching pairs')) {
+      await click('Show pairs');
+      assert.equal(await p.locator('.pairs .tile').count(), 6);
+      await checkControls();
+      await click('Keep playing');
+      assert.equal(await p.locator('.pairs .motif').count(), 6);
       const deck = await p.evaluate(
         () =>
           JSON.parse(
@@ -107,6 +130,7 @@ try {
   await click('High contrast');
   await click('Home');
   await check();
+  await click('More games');
   await p.locator('[data-place="2"]').click();
   await checkControls();
   await check();

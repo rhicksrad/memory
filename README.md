@@ -2,7 +2,9 @@
 
 ## Illustrated storybook
 
-The front door is a bilingual invitation to tea. Select 3, 5 or 10 minutes for an approximate tour length or open a single scene. There is no countdown. Home pauses a game, including the current hints, card order and album page. Choosing another place asks before replacing a pause. English recall offers a Persian cue, then a written sound cue and spoken examples on supported devices.
+The front door is a bilingual invitation to tea. Use Settings to select a 3, 5 or 10 minute tour, or open one scene from More games. There is no countdown. Home pauses a game, including the current hints, card order and album page. Choosing another place asks before replacing a pause. English recall offers a Persian cue, then a written sound cue and spoken examples on supported devices.
+
+Find a word opens all 16 illustrations. Choose one to see both words and an English example. On devices with speech support, Word plays the English word slowly and Sentence reads the example. Looking up words and browsing the album from Home leave practice history and the paused game untouched. During a game, Look again restores the same tray and Show pairs reveals the same board until the player chooses to continue.
 
 The public book uses the existing paintings. Settings → Classic games (or `?classic`) still opens the earlier experience described below, with its own data and backups.
 
