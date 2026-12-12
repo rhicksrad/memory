@@ -1,0 +1,56 @@
+[
+  {
+    "id": "hero-spring",
+    "path": "assets/art/scenes/hero-spring.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA cottage garden seen through an open window at morning, clumps of blue forget-me-nots and tulips, a wooden bench, dew and soft spring light. Wide landscape composition with calm open space in the upper left for a title.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "c557434052f5dd06d5932a6cfeb9e95b6b25ebf3e590f821ca837d97d35a66dd"
+  },
+  {
+    "id": "hero-summer",
+    "path": "assets/art/scenes/hero-summer.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA sunlit cottage garden in summer, roses on a trellis, a path to a little gate, a teapot and cup on a garden table, warm golden light. Wide landscape composition with calm open space in the upper left for a title.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "429784cca4389bb7c767ebd916d5457eac41b67d85a99eec839dd66627175fc9"
+  },
+  {
+    "id": "hero-autumn",
+    "path": "assets/art/scenes/hero-autumn.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA cottage garden in autumn, apple tree with ripe apples, golden and red leaves, a wicker basket of apples on the grass, low afternoon light. Wide landscape composition with calm open space in the upper left for a title.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "1788236bada475e8ce904ecaf89e320f3dab5e89be0d079f17d35dab1d88d7d4"
+  },
+  {
+    "id": "hero-winter",
+    "path": "assets/art/scenes/hero-winter.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA cozy window seat looking out on a snowy garden, a knitted blanket and a steaming cup of tea on the sill, soft snow light and warm lamp glow inside. Wide landscape composition with calm open space in the upper left for a title.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "fc5133d5995f5e366ab098e65cc9a1dc11a0bc30233aa6d4b8635c0645653100"
+  },
+  {
+    "id": "welcome",
+    "path": "assets/art/scenes/welcome.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA sunny window seat with a cushion, an open photo album with blank-faced vintage photographs seen at an angle, a cup of tea and a small vase of forget-me-nots, morning light. Inviting and calm.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "fa8e5b50a4b18c116a384a0e78297f9c7e6bc27dfac47fd1db6b6d139f5671ef"
+  },
+  {
+    "id": "room-living",
+    "path": "assets/art/rooms/living.webp",
+    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA cozy living room, eye-level three-quarter view of one wall. These six places must each be clearly visible, well separated and similar in size: a chest of drawers; a tall bookshelf; a wicker basket on the floor; a fruit bowl on a low coffee table; a windowsill with a potted plant; an armchair with a cushion. Uncluttered surfaces. No keys, glasses, wallet, phone, watch, letter, pen or umbrella anywhere in the scene.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
+    "tries": 1,
+    "date": "2026-12-11",
+    "sha256": "bf10df967be455cb92878f04c0c7d508d8b8d01068fdbe02b0a530cc2d6b6422"
+  }
+]
