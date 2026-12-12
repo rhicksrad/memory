@@ -9,7 +9,7 @@ const browser = process.env.WEBKIT
   ? await webkit.launch({ executablePath: webkit.executablePath() })
   : await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const context = await browser.newContext({
-  viewport: { width: 390, height: 844 },
+  viewport: { width: 375, height: 640 },
   reducedMotion: 'reduce',
 });
 const p = await context.newPage();
@@ -19,7 +19,27 @@ p.setDefaultTimeout(5000);
 const base = 'http://localhost:' + server.address().port + '/';
 const edition = process.env.BOOK;
 const click = (name) => p.getByText(name, { exact: true }).first().click();
-const primary = () => p.locator('.primary').click();
+// Playwright scrolls automatically before clicking. Check the initial layout first.
+async function checkControls() {
+  const hidden = await p.evaluate(async () => {
+    await document.fonts.ready;
+    const buttons = document.querySelectorAll('.playing .primary, .play-actions button, .board button');
+    return [...buttons]
+      .filter((button) => {
+        const { left, right, top, bottom } = button.getBoundingClientRect();
+        const center = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+        return (
+          top < 0 || bottom > innerHeight || left < 0 || right > innerWidth || !button.contains(center)
+        );
+      })
+      .map((button) => button.innerText || button.className);
+  });
+  assert.deepEqual(hidden, [], 'Controls must be reachable before any scrolling');
+}
+const primary = async () => {
+  await checkControls();
+  await p.locator('.primary').click();
+};
 const check = async () => {
   assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   if (!(await p.evaluate(() => !!window.axe)))
@@ -49,9 +69,13 @@ try {
   await check();
   await p.reload();
   await click('Continue playing');
-  await click('I remembered');
+  await p.setViewportSize({ width: 320, height: 568 });
+  await checkControls();
+  await click('Next');
+  await p.setViewportSize({ width: 375, height: 640 });
   let finished = false;
   for (let i = 0; i < 80; i++) {
+    await checkControls();
     const t = await p.locator('main').innerText();
     if (t.includes('Back home')) {
       await check();
@@ -70,7 +94,7 @@ try {
         await p.locator('.card').nth(deck.indexOf(id)).click();
         await p.locator('.card').nth(deck.lastIndexOf(id)).click();
       }
-    } else if (t.includes('Play the tune') && !t.includes('Continue')) {
+    } else if (t.includes('Play the tune') && !t.includes('Next')) {
       await primary();
       await click('Rises');
     } else if (await p.locator('.primary').count()) await primary();
@@ -84,6 +108,7 @@ try {
   await click('Home');
   await check();
   await p.locator('[data-place="2"]').click();
+  await checkControls();
   await check();
   if (edition) {
     await p.goto(base + '#family');

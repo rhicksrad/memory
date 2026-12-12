@@ -52,6 +52,7 @@ function icon(name) {
   path.setAttribute(
     'd',
     {
+      zoom: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6M7 10h6M10 7v6',
       home: 'M2 11 12 3 22 11 M5 9V21H10V14H14V21H19V9',
       settings:
         'M3 7H8 M13 7H21 M3 17H13 M18 17H21 M8 7a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0 M13 17a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0',
@@ -74,9 +75,16 @@ function stop() {
   playing?.disconnect();
   playing = null;
 }
+// Actions occupy a separate row so long translations never displace navigation.
+function actions(...buttons) {
+  return h('div', { class: 'play-actions' }, buttons);
+}
 function page(title, ...body) {
   stop();
   const main = view === home;
+  const inGame = view === run || view === finish || view === browse;
+  root.classList.toggle('playing', inGame);
+  const controls = body.at(-1)?.classList?.contains('play-actions') ? body.pop() : null;
   const html = document.documentElement;
   html.dir = state.lang ? 'ltr' : 'rtl';
   html.lang = state.lang ? 'en' : 'fa';
@@ -87,7 +95,7 @@ function page(title, ...body) {
     main
       ? symbol('settings', ['تنظیمات', 'Settings'], settings)
       : btn(h('span', { class: 'home' }, icon('home'), state.lang ? 'Home' : 'خانه'), home, 'plain'),
-    txt(book.title, 'brand'),
+    inGame ? txt(title, 'brand', 'h1') : txt(book.title, 'brand'),
     btn(
       state.lang ? 'فارسی' : 'English',
       () => {
@@ -99,25 +107,32 @@ function page(title, ...body) {
       { lang: state.lang ? 'fa' : 'en' },
     ),
   );
+  const content = [
+    warning
+      ? txt(
+          ['ذخیره‌سازی ممکن نیست. می‌توانید بازی کنید.', 'Saving unavailable. You can still play.'],
+          'notice',
+        )
+      : null,
+    ...body,
+  ];
   root.replaceChildren(
     top,
     h(
       'main',
       { id: 'main' },
-      warning
-        ? txt(
-            ['ذخیره‌سازی ممکن نیست. می‌توانید بازی کنید.', 'Saving unavailable. You can still play.'],
-            'notice',
-          )
-        : null,
-      title ? txt(title, 'heading', 'h1') : null,
-      ...body,
+      title && !inGame ? txt(title, 'heading', 'h1') : null,
+      inGame ? h('div', { class: 'play-body' }, content) : content,
+      controls,
     ),
   );
   scrollTo(0, 0);
   const focus = root.querySelector('h1') || root.querySelector('main');
   focus.tabIndex = -1;
   focus.focus({ preventScroll: true });
+}
+function banner(i) {
+  return h('div', { class: 'banner' }, art(i));
 }
 function art(i) {
   return book.scenes
@@ -144,6 +159,24 @@ function tile(i, alt = true) {
         },
       })
     : h('img', { class: 'tile', lang: 'fa', alt: a, src: 'assets/art/' + book.pictures[i] + '.webp' });
+}
+// Browsing family photos should never reset a game that is in progress.
+let photoPage;
+function browse() {
+  view = browse;
+  album(photoPage);
+}
+function albumLink() {
+  const prints = book.album.slice(-3).map((entry) => h('img', { src: entry[2], alt: '' }));
+  return btn(
+    h('span', { class: 'album-link' }, h('span', { class: 'prints' }, prints), txt(book.titles[5])),
+    () => {
+      photoPage = {};
+      browse();
+    },
+    'album-button',
+    { 'data-place': 5 },
+  );
 }
 function home() {
   view = home;
@@ -189,14 +222,17 @@ function home() {
   page(
     null,
     hero,
+    book !== sample ? albumLink() : null,
     book === sample ? btn(['باز کردن کتاب خانوادگی', 'Import family edition'], importPage) : null,
     txt(['یا جایی را انتخاب کنید', 'Or choose a place'], 'divider', 'h2'),
     h(
       'div',
       { class: 'places' },
-      book.titles.map((p, i) =>
-        btn(h('span', {}, art(i), txt(p)), () => begin(i, true), 'place', { 'data-place': i }),
-      ),
+      book.titles
+        .slice(0, book === sample ? 6 : 5)
+        .map((p, i) =>
+          btn(h('span', {}, art(i), txt(p)), () => begin(i, true), 'place', { 'data-place': i }),
+        ),
     ),
   );
 }
@@ -223,7 +259,7 @@ function run() {
   view = run;
   ({ word, tray, choice, match, music, album })[task.type](task);
 }
-const next = ['ادامه', 'Continue'];
+const next = ['بعدی', 'Next'];
 function advance(credit) {
   const t = state.trip,
     task = t.tasks[t.at];
@@ -246,7 +282,7 @@ function finish() {
     book.cover ? h('img', { class: 'photo', src: book.cover, alt: book.title[state.lang] }) : art(0),
     txt(book.closing, 'prompt'),
     recordings(['voice']),
-    btn(['بازگشت به خانه', 'Back home'], home, 'primary'),
+    actions(btn(['بازگشت به خانه', 'Back home'], home, 'primary')),
   );
 }
 function speak(text, rate = 0.84) {
@@ -258,6 +294,12 @@ function speak(text, rate = 0.84) {
   const voice = speechSynthesis.getVoices().find((v) => v.localService && v.lang.startsWith('en'));
   if (voice) u.voice = voice;
   speechSynthesis.speak(u);
+}
+function illustration(id) {
+  return h('div', { class: 'picture-space' }, h('div', { class: 'object' }, tile(id)));
+}
+function board(cards, layout = '') {
+  return h('div', { class: 'board ' + layout }, h('div', { class: 'grid' }, cards));
 }
 function word(task) {
   const { scene, id } = task,
@@ -276,42 +318,46 @@ function word(task) {
     : null;
   page(
     book.titles[scene],
-    h('div', { class: 'object' }, tile(id)),
+    illustration(id),
     ...(stage < 3
       ? [
           txt(['به انگلیسی چه می‌شود؟', 'What’s this in English?'], 'prompt'),
           stage ? txt([fa, stage === 2 ? en.slice(0, 2) + '…' : ''], 'answer') : null,
           stage === 2 ? txt([cue + '…', ''], 'prompt') : null,
-          btn(
-            ['دیدن پاسخ', 'Show the word'],
-            () => {
-              reveal(3);
-              if (state.sound) speak(en);
-            },
-            'primary',
+          actions(
+            btn(
+              ['دیدن پاسخ', 'Show the word'],
+              () => {
+                reveal(3);
+                if (state.sound) speak(en);
+              },
+              'primary',
+            ),
+            stage < 2
+              ? btn(stage ? ['صدای اول', 'First sound'] : ['راهنمای فارسی', 'Farsi hint'], () => {
+                  task.hint = true;
+                  reveal(stage + 1);
+                })
+              : null,
           ),
-          stage < 2
-            ? btn(stage ? ['صدای اول', 'First sound'] : ['راهنمای فارسی', 'Farsi hint'], () => {
-                task.hint = true;
-                reveal(stage + 1);
-              })
-            : null,
         ]
       : [
           txt([fa, en], 'answer'),
           txt(['', phrase], 'sentence'),
           listen,
-          btn(['یادم آمد', 'I remembered'], () => advance(task.hint ? 0 : 1), 'primary'),
-          btn(['دوباره تمرین کنیم', 'Practise again'], () => {
-            const t = state.trip;
-            if (!task.retry) {
-              // Leave at least two other turns between presentations.
-              if (t.tasks.length - t.at < 4)
-                t.tasks.push({ type: 'tray', scene, id }, { type: 'match', scene, id });
-              t.tasks.push({ type: 'word', scene, id, retry: true });
-            }
-            advance(-1);
-          }),
+          actions(
+            btn(next, () => advance(task.hint ? 0 : 1), 'primary'),
+            btn(['دوباره تمرین کنیم', 'Practise again'], () => {
+              const t = state.trip;
+              if (!task.retry) {
+                // Leave at least two other turns between presentations.
+                if (t.tasks.length - t.at < 4)
+                  t.tasks.push({ type: 'tray', scene, id }, { type: 'match', scene, id });
+                t.tasks.push({ type: 'word', scene, id, retry: true });
+              }
+              advance(-1);
+            }),
+          ),
         ]),
   );
 }
@@ -330,11 +376,10 @@ function choose(task, prompt, ids, target, lead) {
     };
     page(
       book.titles[scene],
-      lead,
       txt(ok ? ['همین است!', 'That’s the one!'] : ['با هم ببینیم', 'Here it is'], 'prompt'),
-      h('div', { class: 'object' }, tile(target)),
+      illustration(target),
       txt(book.words[target], 'answer'),
-      btn(next, proceed, 'primary'),
+      actions(btn(next, proceed, 'primary')),
     );
     return;
   }
@@ -345,9 +390,7 @@ function choose(task, prompt, ids, target, lead) {
     lead,
     task.type === 'choice' && !task.course && book.notes ? txt(book.notes[scene], 'sub') : null,
     txt(prompt, 'prompt'),
-    h(
-      'div',
-      { class: 'grid' },
+    board(
       task.order.map((i) =>
         btn(
           tile(i),
@@ -360,6 +403,7 @@ function choose(task, prompt, ids, target, lead) {
           'card',
         ),
       ),
+      ids.length === 2 ? 'two' : '',
     ),
   );
 }
@@ -382,18 +426,20 @@ function tray(task) {
     save();
     page(
       book.titles[task.scene],
-      art(task.scene),
+      banner(task.scene),
       book.notes ? txt(book.notes[task.scene], 'sub') : null,
       txt(['به این سه تصویر نگاه کنید.', 'Take a look at these three.'], 'prompt'),
       show(task.items),
-      btn(
-        ['آماده‌ام', 'I’m ready'],
-        () => {
-          task.hidden = true;
-          save();
-          run();
-        },
-        'primary',
+      actions(
+        btn(
+          ['آماده‌ام', 'I’m ready'],
+          () => {
+            task.hidden = true;
+            save();
+            run();
+          },
+          'primary',
+        ),
       ),
     );
   } else
@@ -432,9 +478,7 @@ function match(task) {
         : ['تصویرهای یکسان را پیدا کنید', 'Find the matching pairs'],
       'prompt',
     ),
-    h(
-      'div',
-      { class: 'grid three' },
+    board(
       task.deck.map((x, i) => {
         const found = task.found.includes(x),
           open = found || i === task.open || i === task.other;
@@ -452,21 +496,24 @@ function match(task) {
           },
         );
       }),
+      'pairs',
     ),
     complete
-      ? btn(next, () => advance(), 'primary')
+      ? actions(btn(next, () => advance(), 'primary'))
       : task.other !== undefined
-        ? btn(
-            ['یک بار دیگر', 'Try another pair'],
-            () => {
-              delete task.open;
-              delete task.other;
-              save();
-              run();
-            },
-            'primary',
+        ? actions(
+            btn(
+              ['یک بار دیگر', 'Try another pair'],
+              () => {
+                delete task.open;
+                delete task.other;
+                save();
+                run();
+              },
+              'primary',
+            ),
           )
-        : null,
+        : actions(),
   );
 }
 // Short original plucked phrases. A local song can also be played without uploading it.
@@ -550,68 +597,88 @@ function music(task) {
   const up = notes[0] < notes.at(-1);
   page(
     book.titles[4],
-    art(4),
-    book.notes ? txt(book.notes[4], 'sub') : null,
-    txt(['آهنگ بالا می‌رود یا پایین؟', 'Does the tune rise or fall?'], 'prompt'),
-    controls,
-    btn(['شنیدن ملودی', 'Play the tune'], play, task.pick === undefined ? 'primary' : ''),
+    banner(4),
+    task.pick === undefined && book.notes ? txt(book.notes[4], 'sub') : null,
     task.pick === undefined
-      ? row(
+      ? txt(['آهنگ بالا می‌رود یا پایین؟', 'Does the tune rise or fall?'], 'prompt')
+      : txt(
+          up ? ['نت‌ها بالا می‌روند.', 'The notes rise.'] : ['نت‌ها پایین می‌آیند.', 'The notes fall.'],
+          'prompt',
+        ),
+    controls,
+    btn(
+      h('span', { class: 'launch' }, icon('sound'), txt(['شنیدن ملودی', 'Play the tune'])),
+      play,
+      task.pick === undefined ? 'primary' : '',
+    ),
+    task.pick !== undefined ? txt(book.artists, 'sub') : null,
+    recordings(['song', 'second']),
+    task.pick === undefined
+      ? actions(
           btn(['بالا', 'Rises'], () => ask(true)),
           btn(['پایین', 'Falls'], () => ask(false)),
         )
-      : h(
-          'div',
-          { class: 'flow' },
-          task.pick === up ? txt(['درست است', 'That’s it!']) : null,
-          txt(
-            up ? ['نت‌ها بالا می‌روند.', 'The notes rise.'] : ['نت‌ها پایین می‌آیند.', 'The notes fall.'],
-            'prompt',
-          ),
-          btn(next, () => advance(), 'primary'),
-        ),
-    txt(book.artists, 'sub'),
-    recordings(['song', 'second']),
+      : actions(btn(next, () => advance(), 'primary')),
   );
+}
+function albumPhoto(entry) {
+  const title = entry[state.lang];
+  const image = () => h('img', { class: 'photo', src: entry[2], alt: title });
+  const expand = () => {
+    const dialog = h(
+      'dialog',
+      { class: 'viewer', 'aria-label': title },
+      image(),
+      btn(['بازگشت به آلبوم', 'Back to album'], () => dialog.close(), 'primary'),
+    );
+    dialog.querySelector('img').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    root.append(dialog);
+    dialog.showModal();
+  };
+  return btn(h('span', {}, image(), icon('zoom')), expand, 'snapshot', {
+    'aria-label': ['بزرگ کردن عکس', 'Enlarge photo'][state.lang] + ' · ' + title,
+  });
 }
 function album(task) {
   const index = task.pos || 0,
     entry = book.album[index];
+  const last = index === book.album.length - 1;
+  const turn = (pos, read = false) => {
+    task.pos = pos;
+    task.read = read;
+    if (view === run) save();
+    view();
+  };
   const caption = entry[3]
-    ? task.read
-      ? txt(entry[3], 'story')
-      : btn(['قصهٔ این عکس', 'The story behind it'], () => {
-          task.read = true;
-          save();
-          run();
-        })
+    ? btn(
+        task.read ? entry[3] : ['قصهٔ این عکس', 'The story behind it'],
+        () => turn(index, !task.read),
+        task.read ? 'story' : '',
+        { 'aria-expanded': String(!!task.read) },
+      )
     : null;
   page(
     book.titles[5],
-    entry[2] ? h('img', { class: 'photo', src: entry[2], alt: entry[state.lang] }) : art(5),
-    txt(entry, 'prompt'),
+    entry[2] ? albumPhoto(entry) : art(5),
+    !task.read ? txt(entry, 'prompt') : null,
     caption,
-    btn(
-      index + 1 < book.album.length ? ['صفحهٔ بعد', 'Next page'] : ['پایان آلبوم', 'Finish album'],
-      () => {
-        if (index + 1 === book.album.length) advance();
-        else {
-          task.read = false;
-          task.pos = index + 1;
-          save();
-          run();
-        }
-      },
-      'primary',
+    actions(
+      btn(
+        !last
+          ? ['صفحهٔ بعد', 'Next page']
+          : view === browse
+            ? ['بازگشت به خانه', 'Back home']
+            : ['پایان آلبوم', 'Finish album'],
+        () => {
+          if (!last) turn(index + 1);
+          else if (view === browse) home();
+          else advance();
+        },
+        'primary',
+      ),
+      index ? btn(['صفحهٔ قبل', 'Previous page'], () => turn(index - 1)) : null,
     ),
-    index
-      ? btn(['صفحهٔ قبل', 'Previous page'], () => {
-          task.read = false;
-          task.pos = index - 1;
-          save();
-          run();
-        })
-      : null,
   );
 }
 function importPage() {

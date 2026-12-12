@@ -49,7 +49,7 @@ for (const engine of [chromium, webkit]) {
   });
   try {
     const p = await browser.newPage({
-      viewport: { width: 375, height: 812 },
+      viewport: { width: 375, height: 640 },
       isMobile: true,
       hasTouch: true,
     });
@@ -71,6 +71,21 @@ for (const engine of [chromium, webkit]) {
     server.close();
     server.closeAllConnections();
     await p.reload();
+    // A visit to the album, including zoom, must preserve the paused game offline.
+    await p.locator('.album-button').click();
+    await p.locator('.snapshot').click();
+    await p.locator('.viewer[open] button').click();
+    await p.locator('.viewer').waitFor({ state: 'detached' });
+    for (const [width, height] of [
+      [320, 568],
+      [667, 320],
+      [375, 640],
+    ]) {
+      await p.setViewportSize({ width, height });
+      const box = await p.locator('.play-actions .primary').boundingBox();
+      assert(box && box.y >= 0 && box.y + box.height <= height, 'Album navigation out of view');
+    }
+    await p.locator('header .home').click();
     await p.getByText('Continue playing').click();
     await p.waitForSelector('.tray');
     assert.deepEqual(errors, []);
