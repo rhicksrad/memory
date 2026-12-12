@@ -9,6 +9,7 @@ import { runPractice } from './practice.js';
 import { runWords } from './words.js';
 import { runPlaces } from './places.js';
 import { runSpeed } from './speed.js';
+import { sceneBanner, themeOfDay } from '../art.js';
 
 export function runSession() {
   const s = store.get();
@@ -23,12 +24,13 @@ export function runSession() {
   ].filter(Boolean);
 
   let k = 0;
+  const theme = themeOfDay();
 
   function intro() {
     render(
       screen(
         { title: 'Today’s session' },
-        h('h1', {}, easeOff ? 'Welcome back. Let’s ease in.' : 'Today’s session'),
+        sceneBanner(`scenes/theme-${theme.id}`, theme.title, easeOff ? 'Welcome back. Let’s ease in.' : 'Today’s session'),
         h('p', {}, `${steps.length} short games, about 10 minutes in all:`),
         h('ol', { class: 'big-list' }, steps.map((st) => h('li', {}, st.name))),
         h('p', { class: 'muted' }, 'You can stop at any time with “Done for today”.'),
@@ -50,8 +52,8 @@ export function runSession() {
       screen(
         { title: 'Today’s session' },
         h('p', { class: 'progress-text' }, `${k} of ${steps.length} done`),
-        h('h1', {}, 'Nicely done.'),
-        h('p', {}, `Next: ${steps[k].name}.`),
+        sceneBanner(`scenes/theme-${theme.id}`, 'Nicely done.', theme.title),
+        h('p', { class: 'prompt' }, `Next: ${steps[k].name}.`),
         h('div', { class: 'stack' }, button('Carry on', runStep, 'btn-primary btn-big', { 'data-autofocus': true }), h('a', { class: 'btn btn-big', href: '#/done' }, 'That’s enough for today')),
       ),
     );
@@ -63,7 +65,7 @@ export function runSession() {
     render(
       screen(
         { title: 'Today’s session', showDone: false },
-        h('h1', {}, 'That’s today’s session done.'),
+        sceneBanner('scenes/rest', 'That’s today’s session done.', theme.title),
         h('p', {}, 'Thank you for taking the time.'),
         reason ? h('p', { class: 'note' }, `Every session is a step toward what you said matters: “${reason}”`) : null,
         h(

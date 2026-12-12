@@ -3,7 +3,8 @@
 // and only ever as a personal best.
 import * as store from '../store.js';
 import { h, button, render, screen, play, shuffle, pick, PRAISE } from '../ui.js';
-import { SHAPE_NAMES, shape } from '../icons.js';
+import { FINDS } from '../content.js';
+import { painting } from '../art.js';
 import { adjustLevel } from '../scheduler.js';
 
 export const SPEED_LEVELS = [4, 6, 9];
@@ -14,13 +15,13 @@ export function runSpeed({ rounds = 10, onFinish } = {}) {
 
   function showRound() {
     const size = SPEED_LEVELS[store.get().speed.level];
-    const pool = shuffle(SHAPE_NAMES).slice(0, size);
+    const pool = shuffle(FINDS).slice(0, size);
     const target = pick(pool);
     const fb = h('p', { class: 'feedback', role: 'status' });
     let start = 0;
     let missed = false;
     const tiles = pool.map((sym) =>
-      h('button', { type: 'button', class: 'tile', 'aria-label': sym, 'data-shape': sym, onClick: (e) => choose(sym, e.currentTarget) }, shape(sym, { size: '4rem' })),
+      h('button', { type: 'button', class: 'tile tile-art', 'aria-label': sym, 'data-find': sym, onClick: (e) => choose(sym, e.currentTarget) }, painting(`finds/${sym}`)),
     );
 
     function choose(sym, el) {
@@ -59,7 +60,7 @@ export function runSpeed({ rounds = 10, onFinish } = {}) {
       screen(
         { title: 'Quick find' },
         h('p', { class: 'progress-text' }, `${i + 1} of ${rounds}`),
-        h('div', { class: 'target' }, h('span', {}, 'Find this one:'), h('span', { class: 'target-pic' }, shape(target, { label: target, size: '4.4rem' }))),
+        h('div', { class: 'target' }, h('span', {}, 'Find this one:'), h('span', { class: 'target-pic', 'data-target': target }, painting(`finds/${target}`, { alt: `a ${target}` }))),
         h('div', { class: `grid ${size > 4 ? 'cols-3' : ''}` }, tiles),
         fb,
       ),

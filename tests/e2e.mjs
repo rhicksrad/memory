@@ -22,7 +22,10 @@ page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 let n = 0;
 async function check(name) {
   await page.waitForTimeout(260);
+  await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 4000 }).catch(() => {});
   n += 1;
+  const broken = await page.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.getAttribute('src')));
+  for (const src of broken) errors.push(`${name}: image failed to load: ${src}`);
   if (shots) await page.screenshot({ path: `${shots}/${String(n).padStart(2, "0")}-${name}.png`, fullPage: true });
   await page.addScriptTag({ content: axeSource });
   const res = await page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }));
@@ -92,7 +95,7 @@ try {
   for (let r = 0; r < 3; r++) {
     await click('I’m ready');
     for (;;) {
-      await page.locator('.tile').first().click();
+      await page.locator('.room .spot').first().click();
       if (r === 0) await check('places-answer');
       const b = page.getByRole('button', { name: /^(Next|Done)$/ });
       const label = await b.innerText();
@@ -104,8 +107,8 @@ try {
   await click('One more: Quick find');
   await check('quick-find');
   for (let i = 0; i < 8; i++) {
-    const target = await page.locator('.target [role=img]').getAttribute('aria-label');
-    await page.locator(`.tile[data-shape="${target}"]`).click();
+    const target = await page.locator('.target [data-target]').getAttribute('data-target');
+    await page.locator(`.tile[data-find="${target}"]`).click();
     await page.waitForTimeout(1000);
   }
   await check('quick-find-end');

@@ -1,6 +1,7 @@
 import * as store from '../store.js';
 import { h, render, speakButton } from '../ui.js';
 import { icon } from '../icons.js';
+import { painting, seasonOf, themeOfDay } from '../art.js';
 import { thisWeek, daysSinceLastPlay, playedToday, goalLines } from '../progress.js';
 import { isDue, isNew } from '../scheduler.js';
 
@@ -10,8 +11,8 @@ function greeting(name) {
   return name ? `${part}, ${name}.` : `${part}.`;
 }
 
-function gameTile(href, ic, title, sub) {
-  return h('a', { class: 'game-tile', href }, icon(ic, { size: '3.4rem' }), h('span', { class: 'game-title' }, title), sub ? h('span', { class: 'game-sub' }, sub) : null);
+function gameTile(href, art, title, sub) {
+  return h('a', { class: 'game-card', href }, painting(`cards/${art}`, { eager: true }), h('span', { class: 'game-card-text' }, h('span', { class: 'game-title' }, title), sub ? h('span', { class: 'game-sub' }, sub) : null));
 }
 
 function rowLink(href, ic, title, sub) {
@@ -37,40 +38,41 @@ export function showHome() {
   if (gap !== null && gap >= 3) note = 'Welcome back. It’s good to see you. We’ll start gently today.';
   else if (doneToday) note = 'You’ve done today’s session. Well done. You’re welcome to play more.';
 
+  const theme = themeOfDay();
   const hero = h(
-    'a',
-    { class: `hero ${doneToday ? 'is-done' : ''}`, href: '#/session' },
-    icon(doneToday ? 'check' : 'sun', { size: '3.2rem' }),
-    h(
-      'span',
-      { class: 'hero-text' },
-      h('span', { class: 'hero-title' }, doneToday ? 'Play today’s session again' : 'Start today’s session'),
-      h('span', { class: 'hero-sub' }, [s.profile.playTime, 'About 10 minutes'].filter(Boolean).join(' · ')),
+    'section',
+    { class: 'scene-hero' },
+    h('div', { class: 'scene-hero-pic' },
+      painting(`scenes/hero-${seasonOf()}`, { eager: true }),
+      h('div', { class: 'scene-hero-text' }, h('p', { class: 'eyebrow' }, `Today: ${theme.title.toLowerCase()}`), h('h1', {}, greeting(s.profile.name))),
+    ),
+    h('div', { class: 'scene-hero-actions' },
+      h('a', { class: 'btn btn-primary btn-big hero-cta', href: '#/session' }, doneToday ? 'Play today’s session again' : 'Start today’s session'),
+      h('p', { class: 'hero-sub' }, [s.profile.playTime, 'About 10 minutes'].filter(Boolean).join(' · ')),
     ),
   );
 
   render(
     brandBar(),
     h('main', { class: 'screen', id: 'main' },
-      h('h1', {}, greeting(s.profile.name)),
+      hero,
       note ? h('p', { class: 'note' }, note) : null,
       s.profile.reason && !note ? h('p', { class: 'reason' }, `Why you play: “${s.profile.reason}”`) : null,
-      hero,
 
       h('section', { class: 'panel', 'aria-labelledby': 'week-h' },
         h('h2', { id: 'week-h' }, 'Your week'),
         h('div', { class: 'week', role: 'img', 'aria-label': `You have played ${playedCount} ${playedCount === 1 ? 'day' : 'days'} this week.` },
           week.map((d) => h('div', { class: `day ${d.isToday ? 'today' : ''}` }, h('span', {}, d.name), h('span', { class: `dot ${d.played ? 'on' : ''}` })))),
         h('p', { class: 'week-text' }, playedCount === 0 ? 'A new week. Any day you play counts.' : `You’ve played ${playedCount} ${playedCount === 1 ? 'day' : 'days'} this week.`),
-        lines.length ? h('ul', { class: 'goal-lines' }, lines.map((l) => h('li', {}, icon(l.goal.icon, { size: '2rem' }), h('span', {}, l.text)))) : null,
+        lines.length ? h('ul', { class: 'goal-lines' }, lines.map((l) => h('li', {}, h('span', { class: 'goal-pic' }, painting(l.goal.art)), h('span', {}, l.text)))) : null,
       ),
 
       h('h2', {}, 'Or choose a game'),
       h('div', { class: 'game-grid' },
-        gameTile('#/practice', 'faces', 'My people and things', ownItems.length ? `${readyCount} ready` : 'Your own photos and notes'),
+        gameTile('#/practice', 'practice', 'My people and things', ownItems.length ? `${readyCount} ready` : 'Your own photos and notes'),
         gameTile('#/words', 'words', 'Word sort', 'Put words in groups'),
-        gameTile('#/places', 'house', 'Where did it go?', 'Remember where things are'),
-        gameTile('#/speed', 'search', 'Quick find', 'Spot the match'),
+        gameTile('#/places', 'places', 'Where did it go?', 'Remember where things are'),
+        gameTile('#/speed', 'find', 'Quick find', 'Spot the match'),
       ),
 
       h('h2', {}, 'Your things'),

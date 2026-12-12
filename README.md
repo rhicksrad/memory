@@ -24,7 +24,9 @@ The design follows the project's research doc, "Memory games that work and get p
 ## Look and feel
 
 - **Brand.** A forget-me-not mark, a warm cream and deep navy palette, and Atkinson Hyperlegible, a typeface designed by the Braille Institute for low-vision readers. The font is self-hosted.
-- **Icons.** A custom illustrated set in `js/icons.js`: places, everyday objects, menu items, and the Quick find shapes. Shapes differ in outline as well as color, so they work for color-blind players. No platform emoji are used.
+- **Painted art.** 63 paintings (scenes, four rooms, game cards, objects, word categories, Quick find items, vignettes) made with Gemini image generation from `docs/art/STYLE.md` and `docs/art/briefs.json`. Every image is recorded in `assets/art/PROVENANCE.json` with its prompt, model and sha256. PNG masters are kept outside the repo.
+- **Type.** Fraunces for display headings and Atkinson Hyperlegible for body text.
+- **Themed days.** Each day's session has its own painted theme (garden, kitchen, seaside, market, music, countryside), and the home painting follows the season.
 - **Landing page.** `about.html` covers how it works, the games, accessibility, privacy, and what the app is and isn't.
 - **Installable and offline.** A web app manifest with icons, and a service worker that caches the whole app after the first visit.
 
@@ -76,4 +78,6 @@ Out: anything saying it treats, slows, prevents or detects Alzheimer's, dementia
 ## Credits
 
 - Sounds: Kenney, "Interface Sounds" (CC0 1.0), https://kenney.nl. The license is in `assets/sounds/KENNEY-LICENSE.txt`.
+- Paintings: generated with Gemini and directed by the project; see `assets/art/PROVENANCE.json`.
+- Display typeface: Fraunces, © The Fraunces Project Authors, SIL Open Font License 1.1 (`assets/fonts/FRAUNCES-OFL.txt`).
 - Typeface: Atkinson Hyperlegible, © Braille Institute of America, SIL Open Font License 1.1 (`assets/fonts/OFL.txt`).

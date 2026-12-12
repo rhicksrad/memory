@@ -1,18 +1,40 @@
-// Where did it go? A gentle point-and-click place-memory game. Look at where
-// a few everyday things have been put (as long as you like), then find them.
+// Where did it go? A painted room. Look, for as long as you like, at where a
+// few everyday things have been put, then tap where each one is.
 import * as store from '../store.js';
 import { h, button, render, screen, play, speak, speakButton, shuffle, pick, PRAISE } from '../ui.js';
-import { PLACES, OBJECTS } from '../content.js';
-import { icon } from '../icons.js';
+import { ROOMS, OBJECTS } from '../content.js';
+import { painting } from '../art.js';
 import { adjustLevel } from '../scheduler.js';
 
-export const PLACE_LEVELS = [
-  { objects: 1, places: 4 },
-  { objects: 2, places: 4 },
-  { objects: 2, places: 6 },
-  { objects: 3, places: 6 },
-  { objects: 3, places: 8 },
-];
+export const PLACE_LEVELS = [{ objects: 1 }, { objects: 2 }, { objects: 3 }, { objects: 4 }];
+
+function at(place) {
+  return place.prep ? `${place.prep} ${place.name.toLowerCase()}` : place.name.toLowerCase();
+}
+function verb(o) {
+  return o.name.endsWith('s') ? 'are' : 'is';
+}
+function joinAnd(list) {
+  if (list.length <= 1) return list.join('');
+  return `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`;
+}
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function token(obj, extra = '') {
+  return h('span', { class: `token ${extra}`.trim() }, painting(obj.art, { alt: obj.name, eager: true }));
+}
+
+// The room with a hotspot over each place.
+function roomView(room, { contents = new Map(), onTap = null } = {}) {
+  const spots = room.places.filter((p) => onTap || contents.has(p.name)).map((p) => {
+    const inner = [contents.has(p.name) ? token(contents.get(p.name)) : null, h('span', { class: 'spot-label' }, p.name)];
+    const style = { left: `${p.x}%`, top: `${p.y}%`, width: `${p.w}%`, height: `${p.h}%` };
+    return onTap
+      ? h('button', { type: 'button', class: 'spot', style, 'aria-label': p.name, onClick: (e) => onTap(p, e.currentTarget) }, inner)
+      : h('div', { class: 'spot is-static', style }, inner);
+  });
+  return h('div', { class: 'room' }, painting(`rooms/${room.id}`, { alt: `A painting of ${room.name}`, eager: true }), spots);
+}
 
 export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
   let round = 0;
@@ -21,91 +43,72 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
   function startRound() {
     let level = store.get().places.level;
     if (easeOff) level = Math.max(0, level - 1);
-    const cfg = PLACE_LEVELS[level];
-    const places = shuffle(PLACES).slice(0, cfg.places);
+    const cfg = PLACE_LEVELS[Math.min(level, PLACE_LEVELS.length - 1)];
+    const room = pick(ROOMS);
     const objects = shuffle(OBJECTS).slice(0, cfg.objects);
-    const spots = shuffle(places).slice(0, cfg.objects);
-    const where = new Map(objects.map((o, k) => [o.name, spots[k].name]));
-    showLook(places, objects, where);
+    const spots = shuffle(room.places).slice(0, cfg.objects);
+    const where = new Map(objects.map((o, k) => [o.name, spots[k]]));
+    showLook(room, objects, where);
   }
 
-  function placeTile(p, contents, attrs = {}) {
-    return h(
-      'button',
-      { type: 'button', class: 'tile', ...attrs },
-      icon(p.icon, { size: '3.4rem' }),
-      h('span', { class: 'label' }, p.name),
-      h('span', { class: 'holds' }, contents ? icon(contents.icon, { label: contents.name, size: '2.6rem' }) : ''),
-    );
-  }
-
-  function showLook(places, objects, where) {
-    const list = objects.map((o) => `the ${o.name} ${verb(o)} ${at(places, where.get(o.name))}`);
-    const sentence = `${cap(joinAnd(list))}.`;
+  function showLook(room, objects, where) {
+    const contents = new Map(objects.map((o) => [where.get(o.name).name, o]));
+    const sentence = `${cap(joinAnd(objects.map((o) => `the ${o.name} ${verb(o)} ${at(where.get(o.name))}`)))}.`;
     render(
       screen(
         { title: 'Where did it go?' },
-        h('p', { class: 'progress-text' }, `Round ${round + 1} of ${rounds}`),
+        h('p', { class: 'progress-text' }, `Round ${round + 1} of ${rounds} · ${cap(room.name)}`),
         h('h1', {}, objects.length === 1 ? 'Look where this has been put.' : 'Look where these have been put.'),
+        roomView(room, { contents }),
         h('p', { class: 'prompt' }, sentence),
         h('p', { class: 'muted' }, 'Take as long as you like.'),
-        h(
-          'div',
-          { class: `grid ${places.length > 4 ? 'cols-3' : ''}` },
-          places.map((p) => placeTile(p, objects.find((o) => where.get(o.name) === p.name), { tabindex: '-1', 'aria-disabled': 'true' })),
-        ),
-        speakButton(sentence),
-        h('div', { class: 'stack' }, button('I’m ready', () => ask(places, shuffle(objects), where, 0, true), 'btn-primary btn-big', { 'data-autofocus': true })),
+        h('div', { class: 'stack' }, button('I’m ready', () => ask(room, shuffle(objects), where, 0, true), 'btn-primary btn-big', { 'data-autofocus': true }), speakButton(sentence)),
       ),
     );
     speak(sentence);
   }
 
-  function ask(places, order, where, k, perfect) {
+  function ask(room, order, where, k, perfect) {
     const obj = order[k];
     const answer = where.get(obj.name);
     let missed = false;
     const fb = h('p', { class: 'feedback', role: 'status' });
-    const tiles = places.map((p) => placeTile(p, null, { onClick: (e) => choose(p, e.currentTarget) }));
+    const found = new Map(order.slice(0, k).map((o) => [where.get(o.name).name, o]));
+    let view;
 
     const nextBtn = button(k + 1 < order.length ? 'Next' : 'Done', () => {
-      const ok = !missed;
-      const stillPerfect = perfect && ok;
-      if (k + 1 < order.length) ask(places, order, where, k + 1, stillPerfect);
-      else endRound(stillPerfect);
+      const still = perfect && !missed;
+      if (k + 1 < order.length) ask(room, order, where, k + 1, still);
+      else endRound(still);
     }, 'btn-primary btn-big', { hidden: true });
 
     const hintBtn = button('Show me', () => {
       missed = true;
       reveal();
-    }, 'btn-quiet');
+    }, 'btn');
 
-    function reveal() {
-      tiles.forEach((t, i) => {
-        t.disabled = true;
-        if (places[i].name === answer) {
-          t.classList.add('is-shown');
-          t.querySelector('.holds').replaceChildren(icon(obj.icon, { label: obj.name, size: '2.6rem' }));
-        }
-      });
-      fb.className = 'feedback gentle';
-      fb.textContent = `The ${obj.name} ${verb(obj)} ${at(places, answer)}.`;
+    function settle(spotEl, cls) {
+      view.querySelectorAll('.spot').forEach((s) => (s.disabled = true));
+      spotEl.classList.add(cls);
+      spotEl.prepend(token(obj, 'pop'));
       hintBtn.remove();
       nextBtn.hidden = false;
       nextBtn.focus();
     }
 
+    function reveal() {
+      const i = room.places.indexOf(answer);
+      settle(view.querySelectorAll('.spot')[i], 'is-shown');
+      fb.className = 'feedback gentle';
+      fb.textContent = `The ${obj.name} ${verb(obj)} ${at(answer)}.`;
+    }
+
     function choose(p, el) {
-      if (p.name === answer) {
-        tiles.forEach((t) => (t.disabled = true));
-        el.classList.add('is-right');
-        el.querySelector('.holds').replaceChildren(icon(obj.icon, { label: obj.name, size: '2.6rem' }));
+      if (p === answer) {
+        settle(el, 'is-right');
         fb.className = 'feedback good';
-        fb.textContent = `${pick(PRAISE)} The ${obj.name} ${obj.name.endsWith('s') ? 'were' : 'was'} there.`;
+        fb.textContent = `${pick(PRAISE)} The ${obj.name} ${verb(obj) === 'are' ? 'were' : 'was'} there.`;
         play('good');
-        hintBtn.remove();
-        nextBtn.hidden = false;
-        nextBtn.focus();
       } else {
         missed = true;
         el.classList.add('nudge');
@@ -114,13 +117,14 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
       }
     }
 
+    view = roomView(room, { contents: found, onTap: choose });
     const q = `Where did the ${obj.name} go?`;
     render(
       screen(
         { title: 'Where did it go?' },
-        h('p', { class: 'progress-text' }, `Round ${round + 1} of ${rounds}`),
-        h('div', { class: 'target' }, h('span', { class: 'target-pic' }, icon(obj.icon, { size: '4rem' })), h('span', {}, q)),
-        h('div', { class: `grid ${places.length > 4 ? 'cols-3' : ''}` }, tiles),
+        h('p', { class: 'progress-text' }, `Round ${round + 1} of ${rounds} · ${cap(room.name)}`),
+        h('div', { class: 'target' }, token(obj, 'big'), h('h1', { class: 'target-q' }, q)),
+        view,
         fb,
         h('div', { class: 'stack' }, nextBtn, hintBtn, speakButton(q)),
       ),
@@ -157,22 +161,4 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
   }
 
   startRound();
-}
-
-function at(places, name) {
-  const p = places.find((x) => x.name === name);
-  return `${p?.prep || 'in'} the ${name.toLowerCase()}`;
-}
-
-function verb(o) {
-  return o.name.endsWith('s') ? 'are' : 'is';
-}
-
-function joinAnd(list) {
-  if (list.length <= 1) return list.join('');
-  return `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`;
-}
-
-function cap(s) {
-  return s.charAt(0).toUpperCase() + s.slice(1);
 }
