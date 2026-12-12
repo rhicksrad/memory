@@ -71,6 +71,22 @@ for (const engine of [chromium, webkit]) {
     server.close();
     server.closeAllConnections();
     await p.reload();
+    // A picture lookup works offline without disturbing a paused game.
+    const progress = () =>
+      p.evaluate(() =>
+        localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('story-v1-'))),
+      );
+    const saved = await progress();
+    await p.locator('.word-link').click();
+    const pictures = p.locator('.picture-index button');
+    assert.equal(await pictures.count(), 16);
+    for (const i of [0, 4, 15]) {
+      await pictures.nth(i).click();
+      await p.locator('.answer [lang=en]').waitFor();
+      await p.locator('.play-actions .primary').click();
+    }
+    await p.locator('header .home').click();
+    assert.equal(await progress(), saved);
     // A visit to the album, including zoom, must preserve the paused game offline.
     await p.locator('.album-button').click();
     await p.locator('.snapshot').click();
