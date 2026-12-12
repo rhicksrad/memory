@@ -24,7 +24,7 @@ async function checkControls() {
   const hidden = await p.evaluate(async () => {
     await document.fonts.ready;
     const buttons = document.querySelectorAll(
-      '.playing .primary, .play-actions button, .board button, .picture-index button, .shelves button',
+      '.playing .primary, .play-actions button, .board button, .picture-index button, .shelves button, .recent-grid button, .missing-choices button',
     );
     return [...buttons]
       .filter((button) => {
@@ -65,6 +65,12 @@ try {
   await checkControls();
   await check();
   await click('All pictures');
+  await click('Recent words');
+  await checkControls();
+  assert.equal(await p.locator('.recent-grid button').count(), 1);
+  await p.locator('.recent-grid button').first().click();
+  await p.locator('.play-actions').getByText('Recent words').click();
+  await click('Find a word');
   const search = p.getByRole('searchbox');
   await search.fill('كفش');
   await p.locator('.result').first().waitFor();
@@ -99,10 +105,25 @@ try {
     .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
   assert.equal(sizes.length, 3);
   assert(sizes.every((w) => w >= 60));
+  const positions = () =>
+    p.locator('.preview > *').evaluateAll((rows) =>
+      rows.map((row) => {
+        const { x, y, width, height } = row.getBoundingClientRect();
+        return [x, y, width, height].map(Math.round);
+      }),
+    );
+  const before = await positions();
   await p.locator('.preview button').first().click();
   await primary();
   await p.reload();
   await click('Continue playing');
+  await checkControls();
+  assert.deepEqual(await positions(), before);
+  const choices = await p
+    .locator('.missing-choices .tile')
+    .evaluateAll((tiles) => tiles.map((tile) => tile.getBoundingClientRect().width));
+  assert.equal(choices.length, 2);
+  assert(choices.every((w) => w >= 60));
   const original = await p.locator('.tray').innerHTML();
   await click('Look again');
   assert.equal(await p.locator('.tray .tile').count(), 3);
@@ -110,6 +131,9 @@ try {
   assert.equal(await p.locator('.tray').innerHTML(), original);
   await click('Show me');
   await p.getByText('Here it is', { exact: true }).waitFor();
+  await click('Look again');
+  assert.equal(await p.locator('.tray').innerHTML(), original);
+  await click('Show me');
   await primary();
   await click('Farsi hint');
   await click('First sound');

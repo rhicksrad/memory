@@ -1,5 +1,5 @@
 import { topics } from './catalog.js';
-import { first, sets, vocabulary, painting, daily, lesson, wordMatches } from './everyday.js';
+import { first, sets, vocabulary, painting, daily, lesson, roundSet, wordMatches } from './everyday.js';
 import { sample, groups, schedule, plan, validate } from './chapters.js';
 import { localMedia } from './book-storage.js';
 import { h, shuffle } from './ui.js';
@@ -56,6 +56,7 @@ function icon(name) {
   path.setAttribute(
     'd',
     {
+      clock: 'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12 M12 6V12L16 15',
       search: 'M16 16L22 22 M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10',
       letter: 'M2 5H22V19H2Z M2 5L12 13L22 5',
       grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -94,6 +95,7 @@ function page(title, ...body) {
     finish,
     browse,
     pictures,
+    recentWords,
     lookup,
     places,
     library,
@@ -268,8 +270,16 @@ function duration() {
 }
 function home() {
   view = home;
-  const trip = state.trip,
-    s = trip?.tasks[trip.at]?.scene ?? 0;
+  const trip = state.trip;
+  const current = trip?.tasks[trip.at];
+  // These six panoramas come from the edition. Choose the same one on resume.
+  const set = current?.set ?? roundSet(state.round);
+  const s =
+    current && current.set == null
+      ? current.scene
+      : book.greetings
+        ? [0, 1, 3, 5, 5, 2, 2, 4][Math.floor(set / 6)]
+        : 0;
 
   const hero = h(
     'section',
@@ -278,7 +288,7 @@ function home() {
     h(
       'div',
       { class: 'invitation' },
-      txt(trip ? titleFor(trip.tasks[trip.at]) : book.greeting, 'heading', 'h1'),
+      txt(current ? titleFor(current) : (book.greetings?.[s] ?? book.greeting), 'heading', 'h1'),
       btn(
         h(
           'span',
@@ -361,7 +371,7 @@ function advance(credit) {
   const t = state.trip,
     task = t.tasks[t.at];
   if (task.type === 'word' || (task.set != null && task.chosen !== undefined)) {
-    const grade = credit ?? Number(task.chosen === task.id);
+    const grade = credit ?? Number(!task.assisted && task.chosen === task.id);
     state.history[task.id] = {
       ...schedule(state.history[task.id], task.retry && grade < 0 ? 0 : grade),
       help: grade <= 0,
@@ -488,7 +498,37 @@ let selectedWord,
   query = '',
   wordList,
   returnGrid;
+// The lookup shelf stores local IDs only. Searching never writes a query or awards credit.
+const recentKey = () => 'recent-v1-' + book.id;
+const recentTitle = ['واژه‌های اخیر', 'Recent words'];
+let recent = [];
+function rememberWord(id) {
+  if (id === recent[0]) return;
+  recent = [id, ...recent.filter((other) => other !== id)].slice(0, 12);
+  try {
+    localStorage.setItem(recentKey(), JSON.stringify(recent));
+  } catch {
+    warning = true;
+  }
+}
+function recentWords() {
+  view = recentWords;
+  const entries =
+    recent.length <= 3
+      ? recent.map((id) =>
+          btn(h('span', { class: 'preview-word' }, tile(id, false), txt(wordAt(id))), () =>
+            selectWord(id, recent, recentWords),
+          ),
+        )
+      : recent.map(pictureButton);
+  page(
+    recentTitle,
+    h('div', { class: recent.length <= 3 ? 'recent-grid compact-list' : 'recent-grid' }, entries),
+    actions(btn(wordTitle, pictures, 'primary')),
+  );
+}
 function selectWord(id, list, origin) {
+  if (origin !== recentWords) rememberWord(id);
   selectedWord = id;
   wordList = list;
   returnGrid = origin;
@@ -577,7 +617,17 @@ function pictures() {
     );
   }
   update();
-  page(wordTitle, field, holder, actions(btn(['مرور موضوع‌ها', 'Browse by topic'], library, 'primary')));
+  page(
+    wordTitle,
+    field,
+    holder,
+    actions(
+      btn(['مرور موضوع‌ها', 'Browse by topic'], library, 'primary'),
+      recent.length
+        ? btn(h('span', { class: 'listen' }, icon('clock'), txt(recentTitle)), recentWords, 'recent-link')
+        : null,
+    ),
+  );
 }
 function shelfButton(title, id, open) {
   return btn(h('span', { class: 'shelf' }, tile(id, false), txt(title)), open, 'topic');
@@ -640,12 +690,16 @@ function lookup() {
   const pos = wordList.indexOf(selectedWord),
     hasNext = pos < wordList.length - 1;
   const grid = btn(
-    query && returnGrid === pictures ? ['نتایج جستجو', 'Results'] : ['همهٔ تصویرها', 'All pictures'],
+    returnGrid === recentWords
+      ? recentTitle
+      : query && returnGrid === pictures
+        ? ['نتایج جستجو', 'Results']
+        : ['همهٔ تصویرها', 'All pictures'],
     returnGrid,
     hasNext ? '' : 'primary',
   );
   page(
-    returnGrid === spread ? sets[selectedSet].title : wordTitle,
+    returnGrid === spread ? sets[selectedSet].title : returnGrid === recentWords ? recentTitle : wordTitle,
     illustration(selectedWord),
     ...translation(selectedWord),
     actions(
@@ -677,6 +731,7 @@ function word(task) {
     [fa, en, cue] = wordAt(id);
   const stage = task.stage || 0;
   const reveal = (n) => {
+    if (n === 3) rememberWord(id);
     task.stage = n;
     save();
     run();
@@ -747,11 +802,22 @@ function choose(task, prompt, ids, target, lead) {
       task.set == null ? txt(feedback, 'prompt') : null,
       illustration(target),
       ...(task.set == null ? [txt(wordAt(target), 'answer')] : translation(target)),
-      actions(btn(next, proceed, 'primary')),
+      actions(
+        btn(next, proceed, 'primary'),
+        !ok
+          ? btn(['دوباره ببینیم', 'Look again'], () => {
+              delete task.chosen;
+              task.assisted = true;
+              save();
+              run();
+            })
+          : null,
+      ),
     );
     return;
   }
   const select = (i) => {
+    rememberWord(target);
     task.chosen = i;
     save();
     run();
@@ -761,17 +827,29 @@ function choose(task, prompt, ids, target, lead) {
   save();
   page(
     titleFor(task),
-    lead,
-    task.type === 'choice' && !task.course && book.notes ? txt(book.notes[scene], 'sub') : null,
-    txt(prompt, 'prompt'),
-    board(
-      task.order.map((i) => btn(tile(i), () => select(i), 'card')),
-      ids.length === 2 ? 'two' : '',
-    ),
+    ...(task.type === 'tray' && task.set != null
+      ? [
+          txt(prompt, 'prompt'),
+          previewTray(
+            task.items,
+            task.missing,
+            task.order.map((i) => btn(tile(i), () => select(i), 'card')),
+          ),
+        ]
+      : [
+          lead,
+          task.type === 'choice' && !task.course && book.notes ? txt(book.notes[scene], 'sub') : null,
+          txt(prompt, 'prompt'),
+          board(
+            task.order.map((i) => btn(tile(i), () => select(i), 'card')),
+            ids.length === 2 ? 'two' : '',
+          ),
+        ]),
     actions(
       task.type === 'tray'
         ? btn(['دوباره ببینیم', 'Look again'], () => {
             task.hidden = false;
+            task.assisted = true;
             save();
             run();
           })
@@ -793,12 +871,22 @@ function choice(task) {
     task.scene === 1 && book.supper?.length ? book.supper[task.course || 0] : book.questions[task.scene];
   choose(task, q, groups[task.scene], q[2], art(task.scene));
 }
-function previewTray(items) {
+function previewTray(items, missing, options) {
   const sound = window.speechSynthesis;
   return h(
     'div',
     { class: 'tray preview' },
-    items.map((id) => {
+    items.map((id, index) => {
+      if (index === missing)
+        return h(
+          'div',
+          {
+            class: 'missing-choices',
+            role: 'group',
+            'aria-label': ['یکی را انتخاب کنید', 'Choose a picture'][state.lang],
+          },
+          options,
+        );
       const pair = wordAt(id);
       const content = h(
         'span',
@@ -837,7 +925,7 @@ function tray(task) {
       task.set == null && book.notes ? txt(book.notes[task.scene], 'sub') : null,
       txt(
         task.set != null && window.speechSynthesis
-          ? ['برای شنیدن، روی عکس بزنید.', 'Tap a picture to hear it.']
+          ? ['بزنید و گوش کنید.', 'Tap a picture to hear it.']
           : ['به این سه تصویر نگاه کنید.', 'Take a look at these three.'],
         'prompt',
       ),
@@ -857,10 +945,10 @@ function tray(task) {
   } else
     choose(
       task,
-      ['کدام تصویر را برداشتیم؟', 'Which picture is missing?'],
+      ['کدام تصویر کم است؟', 'Which picture is missing?'],
       [task.items[task.missing], ids.find((i) => !task.items.includes(i))],
       task.items[task.missing],
-      show(),
+      task.set == null ? show() : null,
     );
 }
 // Eight petals around a central star, like the decoration on a tea saucer.
@@ -954,7 +1042,10 @@ function match(task) {
                 'primary',
               ),
             )
-          : actions(btn(['دیدن جفت‌ها', 'Show pairs'], peek)),
+          : actions(
+              btn(['دیدن جفت‌ها', 'Show pairs'], peek),
+              btn(['رد شدن', 'Skip'], () => advance()),
+            ),
   );
 }
 // Short original plucked phrases. A local song can also be played without uploading it.
@@ -1280,6 +1371,7 @@ function settings() {
             await localMedia('book', null);
             await Promise.all(slots.map((name) => localMedia(book.id + '-' + name, null)));
             localStorage.removeItem(key());
+            localStorage.removeItem(recentKey());
             openBook(sample);
           } catch {
             status.textContent = 'Storage unavailable';
@@ -1293,10 +1385,18 @@ function settings() {
 function openBook(b) {
   book = b;
   state = initial();
+  recent = [];
   try {
     const raw = JSON.parse(localStorage.getItem(key()));
     if (raw && raw.history && raw.visits && (!raw.trip || raw.trip.tasks?.[raw.trip.at]))
       Object.assign(state, raw);
+    const saved = JSON.parse(localStorage.getItem(recentKey()));
+    const previous = Object.keys(state.history)
+      .map(Number)
+      .sort((a, b) => state.history[b].last - state.history[a].last);
+    recent = (Array.isArray(saved) ? saved : previous)
+      .filter((id) => Number.isInteger(id) && id >= 0 && id < first + vocabulary.length)
+      .slice(0, 12);
   } catch {
     warning = true;
   }

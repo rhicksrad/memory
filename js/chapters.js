@@ -72,6 +72,7 @@ export function validate(b) {
     ![b.title, b.greeting, b.closing, b.artists].every(pair) ||
     !list(b.titles, 6) ||
     !b.titles.every(pair) ||
+    (b.greetings != null && (!list(b.greetings, 6) || !b.greetings.every(pair))) ||
     !list(b.words, 16) ||
     !b.words.every((w) => list(w, 4) && w.every((v) => typeof v === 'string')) ||
     !list(b.questions, 4) ||
