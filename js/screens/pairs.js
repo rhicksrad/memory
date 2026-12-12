@@ -7,13 +7,20 @@ import * as store from '../store.js';
 import { h, button, render, screen, play, sayEnglish, shuffle, pick } from '../ui.js';
 import { bi, en as enText, PRAISE } from '../i18n.js';
 import { painting, praiseBlock } from '../art.js';
-import { VOCAB, vocabById, PAIR_LEVELS } from '../vocab.js';
+import { VOCAB, PAIR_LEVELS } from '../vocab.js';
+import { ADVANCED, KINDS, gapOf } from '../advanced.js';
 import { pickSessionItems, SessionQueue, review, isNew, newSchedule, adjustLevel } from '../scheduler.js';
 
 const TITLE = ['دو زبان', 'Two languages'];
 
-export function deckItems(cards) {
-  return VOCAB.map((v, i) => ({ id: v.id, created: i, schedule: cards[v.id] || newSchedule(0) }));
+// The deck depends on the English level: idioms, phrasal verbs and harder
+// words by default, or everyday picture words.
+export function currentDeck(settings) {
+  return settings.english === 'basic' ? VOCAB : ADVANCED;
+}
+
+export function deckItems(cards, deck = ADVANCED) {
+  return deck.map((v, i) => ({ id: v.id, created: i, schedule: cards[v.id] || newSchedule(0) }));
 }
 
 function soundOn() {
@@ -27,7 +34,9 @@ function listenBtn(word) {
 export function runPairs({ onFinish, maxItems = 6 } = {}) {
   const now = Date.now();
   const s = store.get();
-  const ids = pickSessionItems(deckItems(s.vocab.cards), now, { maxItems, maxNew: 3 });
+  const deck = currentDeck(s.settings);
+  const byId = new Map(deck.map((v) => [v.id, v]));
+  const ids = pickSessionItems(deckItems(s.vocab.cards, deck), now, { maxItems, maxNew: 3 });
 
   if (!ids.length) {
     render(
@@ -48,13 +57,19 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
   function header() {
     const seen = total - new Set(queue.cards.map((c) => c.id)).size;
     const n = Math.min(seen + 1, total);
-    return bi(`کلمهٔ ${n} از ${total}`, `Word ${n} of ${total}`, { tag: 'p', cls: 'progress-text' });
+    return bi(`${n} از ${total}`, `${n} of ${total}`, { tag: 'p', cls: 'progress-text' });
   }
 
   function next() {
     if (queue.done) return finish();
     const card = queue.current;
-    const v = vocabById(card.id);
+    const v = byId.get(card.id);
+    if (v.ex) {
+      if (card.mode === 'learn') showLearnX(v);
+      else if (turn++ % 2 === 0) askGap(v);
+      else askMeaning(v);
+      return;
+    }
     if (card.mode === 'learn') showLearn(v);
     else if (turn++ % 2 === 0) askEnglish(v);
     else askPicture(v);
@@ -92,7 +107,7 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
   }
 
   function others(v, n) {
-    return shuffle(VOCAB.filter((x) => x.id !== v.id && x.en !== v.en)).slice(0, n);
+    return shuffle(deck.filter((x) => x.id !== v.id && x.en !== v.en)).slice(0, n);
   }
 
   // Farsi to English: pick the English word.
@@ -185,6 +200,121 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
       ),
     );
     if (soundOn()) sayEnglish(v.en);
+  }
+
+  // ---- Advanced items: phrasal verbs, idioms and harder words ----------
+  function kindTag(v) {
+    const [kf, ke] = KINDS[v.kind];
+    return bi(kf, ke, { tag: 'p', cls: 'kind-tag' });
+  }
+
+  function example(v) {
+    return h('div', { class: 'example' }, h('p', { class: 'ex-en', lang: 'en', dir: 'ltr' }, v.ex), h('p', { class: 'ex-fa', lang: 'fa', dir: 'rtl' }, v.exFa));
+  }
+
+  function showLearnX(v) {
+    render(
+      screen(
+        { title: TITLE },
+        header(),
+        h('div', { class: 'x-card' },
+          kindTag(v),
+          h('p', { class: 'x-en', lang: 'en', dir: 'ltr' }, v.en),
+          h('p', { class: 'x-fa', lang: 'fa', dir: 'rtl' }, v.fa),
+          example(v),
+        ),
+        bi('جمله را یک بار بلند بخوانید. کمی بعد دوباره می‌آید.', 'Read the sentence out loud once. It will come back in a little while.', { tag: 'p', cls: 'muted' }),
+        h('div', { class: 'stack' }, listenBtn(v.ex), button(['یاد گرفتم', 'Got it'], () => { play('tap'); queue.learned(); next(); }, 'btn-primary btn-big', { 'data-autofocus': true })),
+      ),
+    );
+    if (soundOn()) sayEnglish(v.ex);
+  }
+
+  function choicesFor(n) {
+    return Math.max(3, Math.min(4, n));
+  }
+
+  function reply(fb, ok, v) {
+    if (ok) {
+      const p = pick(PRAISE);
+      fb.className = 'feedback good';
+      fb.replaceChildren(bi(p[0], p[1]));
+      play('good');
+    } else {
+      fb.className = 'feedback gentle';
+      fb.replaceChildren(bi(`جواب: «${v.en}»، یعنی ${v.fa}.`, `The answer is “${v.en}”.`));
+      play('soft');
+    }
+    fb.append(h('span', { class: 'fb-ex', lang: 'en', dir: 'ltr' }, v.ex));
+    if (soundOn()) sayEnglish(v.ex);
+  }
+
+  // Fill the gap: the Farsi meaning and the sentence; pick the English.
+  function askGap(v) {
+    const n = choicesFor(level().choices);
+    const options = shuffle([v.ans, ...shuffle(v.wrong).slice(0, n - 1)]);
+    const fb = h('div', { class: 'feedback', role: 'status' });
+    let missed = false;
+    const nextBtn = button(['بعدی', 'Next'], () => done(v, !missed), 'btn-primary btn-big', { hidden: true });
+    const tiles = options.map((o) => h('button', { type: 'button', class: 'tile tile-word tile-phrase', lang: 'en', dir: 'ltr', onClick: (e) => choose(o, e.currentTarget) }, o));
+    function choose(o, el) {
+      const ok = o === v.ans;
+      if (!ok) { missed = true; el.classList.add('nudge'); }
+      tiles.forEach((t, k) => { t.disabled = true; if (options[k] === v.ans) t.classList.add(ok ? 'is-right' : 'is-shown'); });
+      reply(fb, ok, v);
+      nextBtn.hidden = false;
+      nextBtn.focus();
+    }
+    render(
+      screen(
+        { title: TITLE },
+        header(),
+        kindTag(v),
+        h('div', { class: 'x-card' },
+          bi(`معنی: ${v.fa}`, '', { tag: 'p', cls: 'x-hint' }),
+          h('p', { class: 'x-gap', lang: 'en', dir: 'ltr' }, gapOf(v)),
+        ),
+        bi('کدام جای خالی را پر می‌کند؟', 'Which fills the gap?', { tag: 'p', cls: 'prompt' }),
+        h('div', { class: 'stack choices' }, tiles),
+        fb,
+        h('div', { class: 'stack' }, nextBtn),
+      ),
+    );
+  }
+
+  // Meaning: the English and its sentence; pick the Farsi meaning.
+  function askMeaning(v) {
+    const n = choicesFor(level().choices);
+    const same = deck.filter((x) => x.ex && x.id !== v.id && x.kind === v.kind);
+    const options = shuffle([v, ...shuffle(same).slice(0, n - 1)]);
+    const fb = h('div', { class: 'feedback', role: 'status' });
+    let missed = false;
+    const nextBtn = button(['بعدی', 'Next'], () => done(v, !missed), 'btn-primary btn-big', { hidden: true });
+    const tiles = options.map((o) => h('button', { type: 'button', class: 'tile tile-meaning', lang: 'fa', dir: 'rtl', onClick: (e) => choose(o, e.currentTarget) }, o.fa));
+    function choose(o, el) {
+      const ok = o === v;
+      if (!ok) { missed = true; el.classList.add('nudge'); }
+      tiles.forEach((t, k) => { t.disabled = true; if (options[k] === v) t.classList.add(ok ? 'is-right' : 'is-shown'); });
+      reply(fb, ok, v);
+      nextBtn.hidden = false;
+      nextBtn.focus();
+    }
+    render(
+      screen(
+        { title: TITLE },
+        header(),
+        kindTag(v),
+        h('div', { class: 'x-card' },
+          h('p', { class: 'x-en', lang: 'en', dir: 'ltr' }, v.en),
+          h('p', { class: 'ex-en', lang: 'en', dir: 'ltr' }, v.ex),
+        ),
+        h('div', { class: 'stack' }, listenBtn(v.ex)),
+        bi('یعنی چه؟', 'What does it mean?', { tag: 'p', cls: 'prompt' }),
+        h('div', { class: 'stack choices' }, tiles),
+        fb,
+        h('div', { class: 'stack' }, nextBtn),
+      ),
+    );
   }
 
   function done(v, remembered) {

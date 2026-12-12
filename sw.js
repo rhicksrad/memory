@@ -1,6 +1,6 @@
 // Offline support: cache the app shell, serve it cache-first, and refresh
 // the cache in the background so updates arrive on the next visit.
-const VERSION = 'kim-v5';
+const VERSION = 'kim-v6';
 const SHELL = [
   './',
   'index.html',
@@ -14,6 +14,7 @@ const SHELL = [
   'js/art.js',
   'js/i18n.js',
   'js/vocab.js',
+  'js/advanced.js',
   'js/screens/pairs.js',
   'js/store.js',
   'js/scheduler.js',

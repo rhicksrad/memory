@@ -70,3 +70,18 @@ test('every word in the English deck has its painting', () => {
   }
   assert.ok(VOCAB.length >= 20);
 });
+
+test('advanced deck: every gap fits its sentence and the wrong answers differ', async () => {
+  const { ADVANCED, KINDS, gapOf } = await import('../js/advanced.js');
+  const ids = new Set();
+  assert.ok(ADVANCED.length >= 50);
+  for (const x of ADVANCED) {
+    assert.ok(!ids.has(x.id), `${x.id} twice`);
+    ids.add(x.id);
+    assert.ok(KINDS[x.kind], x.id);
+    assert.ok(x.ex.includes(x.ans) && gapOf(x).includes('_____'), `${x.id}: answer not in sentence`);
+    assert.equal(x.wrong.length, 3, x.id);
+    assert.ok(!x.wrong.includes(x.ans) && new Set(x.wrong).size === 3, `${x.id}: wrong answers`);
+    assert.ok(hasFa(x.fa) && hasFa(x.exFa) && !hasFa(x.ex), x.id);
+  }
+});

@@ -49,8 +49,8 @@ async function playCards(prefix) {
     if (/Got it/.test(text)) { await shot('learn'); await click('Got it'); continue; }
     if (/Show me the answer/.test(text)) { await shot('recall'); await click('Give me a hint'); await click('Show me the answer'); continue; }
     if (/Did you remember it/.test(text)) { await shot('reveal'); await click(guard % 3 ? 'Yes, I remembered' : 'With the hint, or not quite'); continue; }
-    const choice = page.locator('.tile-word:not([disabled]), .tile[data-word]:not([disabled])');
-    if (await choice.count()) { await shot((await page.locator('.tile-word').count()) ? 'ask-english' : 'ask-picture'); await choice.nth(guard % 2).click(); await shot('answered'); }
+    const choice = page.locator('.tile-word:not([disabled]), .tile[data-word]:not([disabled]), .tile-meaning:not([disabled])');
+    if (await choice.count()) { await shot((await page.locator('.tile-phrase').count()) ? 'ask-gap' : (await page.locator('.tile-meaning').count()) ? 'ask-meaning' : (await page.locator('.tile-word').count()) ? 'ask-english' : 'ask-picture'); await choice.nth(guard % 2).click(); await shot('answered'); }
     const nextBtn = page.getByRole('button', { name: NEXT });
     if (await nextBtn.count()) { await nextBtn.first().click(); continue; }
     break;
@@ -148,6 +148,10 @@ try {
   await check('done');
   await page.goto(base + '#/settings');
   await check('settings');
+  await click('Everyday words with pictures');
+  await page.goto(base + '#/pairs');
+  await playCards('pairs-basic');
+  await page.goto(base + '#/settings');
   await click('English first');
   await page.goto(base + '#/');
   await check('home-english-first');

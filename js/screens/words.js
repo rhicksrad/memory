@@ -55,6 +55,10 @@ export function runWords({ rounds = 8, onFinish, easeOff = false } = {}) {
     const { word, fa, cat } = deck[i];
     let missed = false;
     const fb = h('p', { class: 'feedback', role: 'status' });
+    // At the advanced level the Farsi only shows once the word is placed.
+    const hideFa = store.get().settings.english !== 'basic';
+    const faWord = h('span', { class: 'w-fa', lang: 'fa', dir: 'rtl', hidden: hideFa }, fa);
+    const showFa = () => (faWord.hidden = false);
     const tiles = cats.map((c) =>
       h('button', { type: 'button', class: 'tile tile-art tile-cat', onClick: (e) => choose(c.name, e.currentTarget) }, painting(`categories/${CATEGORY_ART[c.name]}`), bi(CATEGORY_FA[c.name], c.name, { cls: 'label' })),
     );
@@ -64,6 +68,7 @@ export function runWords({ rounds = 8, onFinish, easeOff = false } = {}) {
     }, 'btn-quiet');
 
     function showAnswer() {
+      showFa();
       tiles.forEach((t, k) => {
         t.disabled = true;
         if (cats[k].name === cat) t.classList.add('is-right');
@@ -80,6 +85,7 @@ export function runWords({ rounds = 8, onFinish, easeOff = false } = {}) {
       if (name === cat) {
         tiles.forEach((t) => (t.disabled = true));
         el.classList.add('is-right');
+        showFa();
         if (!missed) firstTry += 1;
         fb.className = 'feedback good';
         const p = pick(PRAISE);
@@ -110,7 +116,7 @@ export function runWords({ rounds = 8, onFinish, easeOff = false } = {}) {
         { title: TITLE },
         bi(`کلمهٔ ${i + 1} از ${deck.length}`, `Word ${i + 1} of ${deck.length}`, { tag: 'p', cls: 'progress-text' }),
         bi('این کلمه مال کدام گروه است؟', 'Which group does this word belong to?', { tag: 'p' }),
-        h('div', { class: 'word word-pair', 'aria-live': 'polite' }, h('span', { class: 'w-en', lang: 'en', dir: 'ltr' }, cap(word)), h('span', { class: 'w-fa', lang: 'fa', dir: 'rtl' }, fa)),
+        h('div', { class: 'word word-pair', 'aria-live': 'polite' }, h('span', { class: 'w-en', lang: 'en', dir: 'ltr' }, cap(word)), faWord),
         h('div', { class: `grid ${cats.length === 3 ? 'cols-3' : ''}` }, tiles),
         fb,
         h('div', { class: 'stack' }, nextBtn, hintBtn, button(['گوش کنید', 'Listen'], () => sayEnglish(word), 'btn-quiet listen')),
