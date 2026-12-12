@@ -88,6 +88,10 @@ for (const engine of [chromium, webkit]) {
     await p.locator('header .home').click();
     assert.equal(await progress(), saved);
     await p.locator('.word-link').click();
+    await p.locator('.recent-link').click();
+    await p.locator('.recent-grid button').first().click();
+    await p.locator('.play-actions').getByText('Recent words').click();
+    await p.getByText('Find a word', { exact: true }).click();
     await p.getByText('Browse by topic').click();
     assert.equal(await p.locator('.topic').count(), 8);
     await p.evaluate(async () => {
