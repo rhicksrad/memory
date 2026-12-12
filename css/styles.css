@@ -453,3 +453,4 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: 
 @media (min-width: 30rem) { .topbar .bi.topbar-title { display: flex; } }
 /* Room labels: first language only; the sentence underneath carries both. */
 .spot-label > .l2 { display: none; }
+:root[data-bg='night']:not([data-contrast='high']) .topbar { background: #13233a; border-radius: 0 0 16px 16px; margin: -0.6rem -1rem 0.6rem; padding: 0.4rem 1rem 0.3rem; border-bottom: 0; }
