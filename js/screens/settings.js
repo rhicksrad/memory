@@ -137,6 +137,16 @@ export function showSettings() {
     }),
   );
 
+  const levelRow = h('div', { class: 'stack' },
+    [['advanced', ['اصطلاح‌ها، فعل‌های دوکلمه‌ای و کلمه‌های سخت‌تر', 'Idioms, phrasal verbs and harder words']], ['basic', ['کلمه‌های روزمره با تصویر', 'Everyday words with pictures']]].map(([v, label]) => {
+      const on = (s.settings.english === 'basic' ? 'basic' : 'advanced') === v;
+      return button(label, () => {
+        store.update((st) => (st.settings.english = v));
+        showSettings();
+      }, on ? 'btn-primary' : '', { 'aria-pressed': String(on) });
+    }),
+  );
+
   render(
     screen(
       { title: ['تنظیمات', 'Settings'], bg: 'paper' },
@@ -145,6 +155,8 @@ export function showSettings() {
       bi('زبان', 'Language', { tag: 'h2' }),
       bi('همه چیز به هر دو زبان است. کدام اول بیاید؟', 'Everything is in both languages. Which comes first?', { tag: 'p' }),
       langRow,
+      bi('سطح انگلیسی در «دو زبان»', 'English level in Two languages', { tag: 'p', attrs: { style: 'font-weight:700;margin-top:1rem' } }),
+      levelRow,
 
       bi('خواندن', 'Reading', { tag: 'h2' }),
       bi('اندازهٔ نوشته', 'Text size', { tag: 'p' }),

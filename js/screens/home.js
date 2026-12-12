@@ -6,7 +6,7 @@ import { painting, seasonOf, themeOfDay } from '../art.js';
 import { thisWeek, daysSinceLastPlay, playedToday, goalLines } from '../progress.js';
 import { isDue, isNew } from '../scheduler.js';
 import { reasonText, playTime } from '../content.js';
-import { VOCAB } from '../vocab.js';
+import { currentDeck } from './pairs.js';
 
 export function greeting(name) {
   const hr = new Date().getHours();
@@ -41,7 +41,9 @@ export function showHome() {
   const playedCount = week.filter((d) => d.played).length;
   const ownItems = s.items.filter((it) => !it.deck);
   const readyCount = s.items.filter((it) => isNew(it.schedule) || isDue(it.schedule, now)).length;
-  const wordsDue = VOCAB.filter((v) => !s.vocab.cards[v.id] || isDue(s.vocab.cards[v.id], now)).length;
+  const deck = currentDeck(s.settings);
+  const fresh = deck.filter((v) => !s.vocab.cards[v.id]).length;
+  const wordsDue = deck.filter((v) => s.vocab.cards[v.id] && isDue(s.vocab.cards[v.id], now)).length + Math.min(3, fresh);
   const lines = goalLines(s, now);
   const reason = reasonText(s.profile.reason);
   const time = playTime(s.profile.playTime);
@@ -92,7 +94,7 @@ export function showHome() {
 
       bi('یا یک بازی انتخاب کنید', 'Or choose a game', { tag: 'h2' }),
       h('div', { class: 'game-grid' },
-        gameTile('#/pairs', 'pairs', 'دو زبان', 'Two languages', `${wordsDue} کلمه آماده است`, `${wordsDue} words ready`),
+        gameTile('#/pairs', 'pairs', 'دو زبان', 'Two languages', `امروز ${wordsDue} مورد`, `${wordsDue} for today`),
         gameTile('#/practice', 'practice', 'آدم‌ها و چیزهای من', 'My people and things', ownItems.length ? `${readyCount} مورد آماده است` : 'عکس‌ها و یادداشت‌های خودتان', ownItems.length ? `${readyCount} ready` : 'Your own photos and notes'),
         gameTile('#/words', 'words', 'دسته‌بندی کلمه‌ها', 'Word sort', 'هر کلمه را در گروهش بگذارید', 'Put words in groups'),
         gameTile('#/places', 'places', 'کجا رفت؟', 'Where did it go?', 'جای وسایل را به یاد بیاورید', 'Remember where things are'),
