@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { topics } from '../js/catalog.js';
-import { daily, first, lesson, painting, roundSet, sets, vocabulary } from '../js/everyday.js';
+import { daily, first, lesson, painting, roundSet, sets, vocabulary, wordMatches } from '../js/everyday.js';
 import { schedule } from '../js/chapters.js';
 
 test('every new word has two names, a cue, a sentence and an illustration within its sheet', () => {
@@ -72,4 +72,22 @@ test('only due words can return for review, with help requests first', () => {
   assert.equal(daily(0, 3, history, 5).at(-1).id, 1);
   assert.equal(daily(0, 3, history, 4).at(-1).id, 0);
   assert(!daily(0, 3, history, 2).some((t) => t.review));
+});
+
+test('lookup understands spacing, keyboard variants, equivalent names and partial matches', () => {
+  const words = [
+    ['شاه‌میگو', 'Lobster'],
+    ['میگو', 'Shrimp'],
+    ['کفش ورزشی', 'Running shoes'],
+    ['سیب', 'Apple'],
+    ['پای سیب', 'Apple pie'],
+  ];
+  for (const term of ['شاه ميگو', 'شَاه‌مِیگو', 'LobST', 'خرچنگ دریایی'])
+    assert.deepEqual(wordMatches(words, term), [0]);
+  assert.deepEqual(wordMatches(words, 'میگو'), [1, 0]);
+  assert.deepEqual(wordMatches(words, 'كفش'), [2]);
+  assert.deepEqual(wordMatches(words, 'sneakers'), [2]);
+  assert.deepEqual(wordMatches(words, 'apple'), [3, 4]);
+  assert.deepEqual(wordMatches(words, 'crane'), []);
+  assert.deepEqual(wordMatches(words, '  '), []);
 });

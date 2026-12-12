@@ -65,7 +65,16 @@ try {
   await checkControls();
   await check();
   await click('All pictures');
-  await click('More words');
+  const search = p.getByRole('searchbox');
+  await search.fill('كفش');
+  await p.locator('.result').first().waitFor();
+  await search.fill('sTeTh');
+  await p.locator('.result').first().click();
+  await p.getByText('Stethoscope', { exact: true }).waitFor();
+  await click('Results');
+  assert.equal(await search.inputValue(), 'sTeTh');
+  await search.fill('');
+  await click('Browse by topic');
   await checkControls();
   await check();
   assert.equal(await p.locator('.topic').count(), 8);
@@ -85,6 +94,12 @@ try {
   await click('Home');
   await primary();
   await check();
+  const sizes = await p
+    .locator('.preview .tile')
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+  assert.equal(sizes.length, 3);
+  assert(sizes.every((w) => w >= 60));
+  await p.locator('.preview button').first().click();
   await primary();
   await p.reload();
   await click('Continue playing');
@@ -93,7 +108,8 @@ try {
   assert.equal(await p.locator('.tray .tile').count(), 3);
   await primary();
   assert.equal(await p.locator('.tray').innerHTML(), original);
-  await p.locator('.card').first().click();
+  await click('Show me');
+  await p.getByText('Here it is', { exact: true }).waitFor();
   await primary();
   await click('Farsi hint');
   await click('First sound');

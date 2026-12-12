@@ -83,12 +83,12 @@ for (const engine of [chromium, webkit]) {
     for (const i of [0, 4, 15]) {
       await pictures.nth(i).click();
       await p.locator('.answer [lang=en]').waitFor();
-      await p.locator('.play-actions .primary').click();
+      await p.getByText('All pictures', { exact: true }).click();
     }
     await p.locator('header .home').click();
     assert.equal(await progress(), saved);
     await p.locator('.word-link').click();
-    await p.locator('.play-actions .primary').click();
+    await p.getByText('Browse by topic').click();
     assert.equal(await p.locator('.topic').count(), 8);
     await p.evaluate(async () => {
       await Promise.all(
@@ -107,6 +107,12 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await progress(), saved);
     // A visit to the album, including zoom, must preserve the paused game offline.
     await p.locator('.album-button').click();
+    if (await p.getByText('Photo words', { exact: true }).count()) {
+      await p.getByText('Photo words', { exact: true }).click();
+      await p.locator('.photo-line .answer').waitFor();
+      await p.getByText('Back', { exact: true }).click();
+      assert.equal(await progress(), saved);
+    }
     await p.locator('.snapshot').click();
     await p.locator('.viewer[open] button').click();
     await p.locator('.viewer').waitFor({ state: 'detached' });
