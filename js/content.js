@@ -3,10 +3,10 @@
 // What the player can say they want to practice. Each goal maps to a kind of
 // card they can add.
 export const GOALS = [
-  { id: 'person', label: 'Names and faces', icon: '🧑', unit: ['person', 'people'] },
-  { id: 'place', label: 'Where I keep things', icon: '🔑', unit: ['place', 'places'] },
-  { id: 'routine', label: 'My week and routines', icon: '🗓️', unit: ['routine', 'routines'] },
-  { id: 'fact', label: 'Other things I want to remember', icon: '📝', unit: ['thing', 'things'] },
+  { id: 'person', label: 'Names and faces', icon: 'faces', unit: ['person', 'people'] },
+  { id: 'place', label: 'Where I keep things', icon: 'keys', unit: ['place', 'places'] },
+  { id: 'routine', label: 'My week and routines', icon: 'calendar', unit: ['routine', 'routines'] },
+  { id: 'fact', label: 'Other things I want to remember', icon: 'note', unit: ['thing', 'things'] },
 ];
 
 export function goalById(id) {
@@ -75,26 +75,24 @@ export const WORD_GROUPS = {
 
 // Places game: places around a home and everyday things to put in them.
 export const PLACES = [
-  { name: 'Drawer', prep: 'in', icon: '🗄️' },
-  { name: 'Bookshelf', prep: 'on', icon: '📚' },
-  { name: 'Basket', prep: 'in', icon: '🧺' },
-  { name: 'Coat pocket', prep: 'in', icon: '🧥' },
-  { name: 'Fruit bowl', prep: 'in', icon: '🥣' },
-  { name: 'Bedside table', prep: 'on', icon: '🛏️' },
-  { name: 'Handbag', prep: 'in', icon: '👜' },
-  { name: 'Windowsill', prep: 'on', icon: '🪟' },
+  { name: 'Drawer', prep: 'in', icon: 'drawer' },
+  { name: 'Bookshelf', prep: 'on', icon: 'bookshelf' },
+  { name: 'Basket', prep: 'in', icon: 'basket' },
+  { name: 'Coat pocket', prep: 'in', icon: 'coat' },
+  { name: 'Fruit bowl', prep: 'in', icon: 'bowl' },
+  { name: 'Bedside table', prep: 'on', icon: 'nightstand' },
+  { name: 'Handbag', prep: 'in', icon: 'handbag' },
+  { name: 'Windowsill', prep: 'on', icon: 'window' },
 ];
 
 export const OBJECTS = [
-  { name: 'keys', icon: '🔑' },
-  { name: 'glasses', icon: '👓' },
-  { name: 'wallet', icon: '👛' },
-  { name: 'phone', icon: '📱' },
-  { name: 'watch', icon: '⌚' },
-  { name: 'letter', icon: '✉️' },
-  { name: 'pen', icon: '🖊️' },
-  { name: 'umbrella', icon: '☂️' },
+  { name: 'keys', icon: 'keys' },
+  { name: 'glasses', icon: 'glasses' },
+  { name: 'wallet', icon: 'wallet' },
+  { name: 'phone', icon: 'phone' },
+  { name: 'watch', icon: 'watch' },
+  { name: 'letter', icon: 'letter' },
+  { name: 'pen', icon: 'pen' },
+  { name: 'umbrella', icon: 'umbrella' },
 ];
 
-// Quick find: clear, distinct everyday symbols.
-export const SYMBOLS = ['🍎', '🌼', '⚓', '🔔', '🎈', '🐟', '☕', '🔑', '🌙', '⭐', '🍋', '🎩', '🚲', '🏠', '🌲', '✂️'];

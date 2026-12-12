@@ -1,0 +1,134 @@
+// End-to-end walk-through plus an axe accessibility check on every main
+// screen, at phone size. Fails on any page error or on serious/critical axe
+// findings. Run with: npm run test:e2e
+import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import { serve } from '../tools/serve.mjs';
+
+const require = createRequire(import.meta.url);
+const axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const shots = process.env.SHOTS; // optional folder for screenshots
+
+const server = await serve(0);
+const base = `http://localhost:${server.address().port}/`;
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const page = await browser.newPage({ viewport: { width: 400, height: 860 } });
+const errors = [];
+const findings = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+
+let n = 0;
+async function check(name) {
+  await page.waitForTimeout(260);
+  n += 1;
+  if (shots) await page.screenshot({ path: `${shots}/${String(n).padStart(2, "0")}-${name}.png`, fullPage: true });
+  await page.addScriptTag({ content: axeSource });
+  const res = await page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }));
+  for (const v of res.violations) {
+    if (v.impact === 'serious' || v.impact === 'critical') findings.push(`${name}: ${v.id} (${v.impact}) ${v.nodes.map((x) => x.target.join(' ')).slice(0, 3).join(', ')}`);
+  }
+}
+const click = (name) => page.getByRole('button', { name, exact: true }).first().click();
+const link = (name) => page.getByRole('link', { name }).first().click();
+
+try {
+  await page.goto(base);
+  await check('welcome');
+  await click('Let’s begin');
+  await page.fill('#name', 'Margaret');
+  await click('Next');
+  await page.getByText('Names and faces').click();
+  await page.getByText('Where I keep things').click();
+  await check('goals');
+  await click('Next');
+  await page.getByText('To keep up with my family').click();
+  await click('Next');
+  await page.getByText('After breakfast').click();
+  await click('Next');
+  await click('Bigger');
+  await click('This is good');
+  await check('all-set');
+  await link('Add my first one');
+  await page.setInputFiles('input[type=file]', new URL('./fixtures/photo.png', import.meta.url).pathname);
+  await page.waitForTimeout(300);
+  await page.fill('#a', 'Anna');
+  await page.fill('#b', 'my granddaughter');
+  await check('add-person');
+  await click('Save');
+  await page.goto(base + '#/add/place');
+  await page.fill('#a', 'my keys');
+  await page.fill('#b', 'in the bowl by the front door');
+  await click('Save and add another');
+  await page.fill('#a', 'my glasses');
+  await page.fill('#b', 'on the bedside table');
+  await click('Save');
+  await page.goto(base + '#/');
+  await check('home');
+
+  // Today's session
+  await link('Start today’s session');
+  await check('session-intro');
+  await click('Start');
+  for (let guard = 0; guard < 40; guard++) {
+    const text = await page.locator('main').innerText();
+    if (/Got it/.test(text)) { if (guard === 0) await check('learn'); await click('Got it'); continue; }
+    if (/Show me the answer/.test(text)) { await check('recall'); await click('Give me a hint'); await click('Show me the answer'); continue; }
+    if (/Did you remember it/.test(text)) { await check('reveal'); await click(guard % 3 ? 'Yes, I remembered' : 'With the hint, or not quite'); continue; }
+    const nextBtn = page.getByRole('button', { name: /^(Next|Finish)$/ });
+    if (await nextBtn.count()) { await nextBtn.first().click(); continue; }
+    break;
+  }
+  await check('between');
+  await click('Carry on');
+  for (let i = 0; i < 6; i++) {
+    await page.locator('.tile').nth(i % 2).click();
+    if (i === 0) await check('words');
+    await page.getByRole('button', { name: /Next word|Finish/ }).click();
+  }
+  await click('Carry on');
+  await check('places-look');
+  for (let r = 0; r < 3; r++) {
+    await click('I’m ready');
+    for (;;) {
+      await page.locator('.tile').first().click();
+      if (r === 0) await check('places-answer');
+      const b = page.getByRole('button', { name: /^(Next|Done)$/ });
+      const label = await b.innerText();
+      await b.click();
+      if (label === 'Done') break;
+    }
+  }
+  await check('session-end');
+  await click('One more: Quick find');
+  await check('quick-find');
+  for (let i = 0; i < 8; i++) {
+    const target = await page.locator('.target [role=img]').getAttribute('aria-label');
+    await page.locator(`.tile[data-shape="${target}"]`).click();
+    await page.waitForTimeout(1000);
+  }
+  await check('quick-find-end');
+  await page.goto(base + '#/things');
+  await check('things');
+  await page.getByRole('link', { name: 'Change' }).first().click();
+  await page.fill('#d', 'lives in Leeds');
+  await check('edit');
+  await click('Save changes');
+  await page.goto(base + '#/settings');
+  await check('settings');
+  await page.getByText('Extra-high contrast').click();
+  await page.goto(base + '#/');
+  await check('home-high-contrast');
+  await page.goto(base + 'about.html');
+  await check('about');
+} catch (e) {
+  errors.push(`Walk-through stopped: ${e.message.split('\n')[0]}`);
+}
+
+await browser.close();
+server.close();
+console.log(`Checked ${n} screens.`);
+if (findings.length) console.log('Accessibility findings:\n  ' + findings.join('\n  '));
+if (errors.length) console.log('Errors:\n  ' + errors.join('\n  '));
+process.exit(findings.length || errors.length ? 1 : 0);

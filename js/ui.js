@@ -1,4 +1,5 @@
 import * as store from './store.js';
+import { icon } from './icons.js';
 
 // Build DOM without innerHTML, so text the player types is always safe.
 export function h(tag, attrs = {}, ...children) {
@@ -53,7 +54,7 @@ export function speak(text, force = false) {
 
 export function speakButton(text) {
   if (!('speechSynthesis' in window)) return null;
-  return h('button', { type: 'button', class: 'btn btn-quiet speak', onClick: () => speak(text, true), 'aria-label': 'Read this out loud' }, '🔊 Read aloud');
+  return h('button', { type: 'button', class: 'btn btn-quiet speak', onClick: () => speak(text, true) }, icon('speaker', { size: '1.6rem' }), 'Read this out loud');
 }
 
 // ---- Screen frame --------------------------------------------------------
@@ -112,6 +113,11 @@ export function shuffle(arr) {
 
 export function pick(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
+}
+
+// A calm, centered moment between cards.
+export function praiseBlock(title, ic = 'check') {
+  return h('div', { class: 'praise' }, icon(ic, { size: '4rem' }), h('h1', {}, title));
 }
 
 export const PRAISE = ['Well done.', 'Lovely.', 'That’s it.', 'Nicely remembered.', 'Good.'];

@@ -3,6 +3,7 @@
 import * as store from '../store.js';
 import { h, button, render, screen, play, speak, speakButton, shuffle, pick, PRAISE } from '../ui.js';
 import { PLACES, OBJECTS } from '../content.js';
+import { icon } from '../icons.js';
 import { adjustLevel } from '../scheduler.js';
 
 export const PLACE_LEVELS = [
@@ -32,9 +33,9 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
     return h(
       'button',
       { type: 'button', class: 'tile', ...attrs },
-      h('span', { class: 'big', 'aria-hidden': 'true' }, p.icon),
+      icon(p.icon, { size: '3.4rem' }),
       h('span', { class: 'label' }, p.name),
-      h('span', { class: 'holds' }, contents ? h('span', { role: 'img', 'aria-label': contents.name }, contents.icon) : ''),
+      h('span', { class: 'holds' }, contents ? icon(contents.icon, { label: contents.name, size: '2.6rem' }) : ''),
     );
   }
 
@@ -84,7 +85,7 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
         t.disabled = true;
         if (places[i].name === answer) {
           t.classList.add('is-shown');
-          t.querySelector('.holds').textContent = obj.icon;
+          t.querySelector('.holds').replaceChildren(icon(obj.icon, { label: obj.name, size: '2.6rem' }));
         }
       });
       fb.className = 'feedback gentle';
@@ -98,7 +99,7 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
       if (p.name === answer) {
         tiles.forEach((t) => (t.disabled = true));
         el.classList.add('is-right');
-        el.querySelector('.holds').textContent = obj.icon;
+        el.querySelector('.holds').replaceChildren(icon(obj.icon, { label: obj.name, size: '2.6rem' }));
         fb.className = 'feedback good';
         fb.textContent = `${pick(PRAISE)} The ${obj.name} ${obj.name.endsWith('s') ? 'were' : 'was'} there.`;
         play('good');
@@ -118,7 +119,7 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
       screen(
         { title: 'Where did it go?' },
         h('p', { class: 'progress-text' }, `Round ${round + 1} of ${rounds}`),
-        h('div', { class: 'target' }, h('span', { class: 'big', 'aria-hidden': 'true' }, obj.icon), h('span', {}, q)),
+        h('div', { class: 'target' }, h('span', { class: 'target-pic' }, icon(obj.icon, { size: '4rem' })), h('span', {}, q)),
         h('div', { class: `grid ${places.length > 4 ? 'cols-3' : ''}` }, tiles),
         fb,
         h('div', { class: 'stack' }, nextBtn, hintBtn, speakButton(q)),

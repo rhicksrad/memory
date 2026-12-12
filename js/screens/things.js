@@ -2,6 +2,7 @@
 import * as store from '../store.js';
 import { h, button, render, screen, play, announce } from '../ui.js';
 import { GOALS, goalById, SAYINGS } from '../content.js';
+import { icon } from '../icons.js';
 
 // Shrink a photo so many fit in the browser's storage.
 function resizePhoto(file, max = 480) {
@@ -34,7 +35,7 @@ export function showAddChooser() {
         'div',
         { class: 'stack home-menu' },
         GOALS.map((g) =>
-          h('a', { class: 'btn btn-block btn-big', href: `#/add/${g.id}` }, h('span', { class: 'icon', 'aria-hidden': 'true' }, g.icon), h('span', {}, ADD_TITLES[g.id])),
+          h('a', { class: 'btn btn-block btn-big', href: `#/add/${g.id}` }, icon(g.icon), h('span', {}, ADD_TITLES[g.id])),
         ),
       ),
       h('h2', {}, 'Nothing to add today?'),
@@ -92,12 +93,12 @@ export function showAddForm(kind) {
         photo = await resizePhoto(f);
         preview.src = photo;
         preview.hidden = false;
-        pickLabel.textContent = '📷 Choose a different photo';
+        pickLabel.textContent = 'Choose a different photo';
       } catch {
         msg.textContent = 'That picture could not be opened. Please try another one.';
       }
     });
-    const pickLabel = h('span', {}, '📷 Choose a photo');
+    const pickLabel = h('span', {}, 'Choose a photo');
     body = [
       preview,
       h('label', { class: 'btn btn-block btn-big' }, pickLabel, fileInput),
@@ -208,8 +209,9 @@ export function showThings() {
     return h(
       'li',
       { class: 'card thing' },
-      it.photo ? h('img', { src: it.photo, alt: '' }) : h('span', { class: 'thing-icon', 'aria-hidden': 'true' }, goalById(it.kind)?.icon || '📝'),
-      h('div', { class: 'text' }, h('div', { class: 'muted small' }, it.prompt), h('strong', {}, it.answer), it.detail ? h('div', { class: 'small' }, it.detail) : null, del),
+      it.photo ? h('img', { src: it.photo, alt: '' }) : icon(goalById(it.kind)?.icon || 'note', { size: '3.2rem' }),
+      h('div', { class: 'text' }, h('div', { class: 'muted small' }, it.prompt), h('strong', {}, it.answer), it.detail ? h('div', { class: 'small' }, it.detail) : null,
+        h('div', { class: 'actions' }, h('a', { class: 'btn btn-quiet', href: `#/edit/${it.id}` }, 'Change'), del)),
     );
   };
 
@@ -218,7 +220,7 @@ export function showThings() {
       { title: 'My things' },
       h('h1', {}, 'Everything you’ve added'),
       own.length ? h('ul', { class: 'list' }, own.map(row)) : h('p', {}, 'Nothing yet.'),
-      h('div', { class: 'stack', style: { marginTop: '1rem' } }, h('a', { class: 'btn btn-primary btn-big', href: '#/add' }, '➕ Add a person or thing')),
+      h('div', { class: 'stack', style: { marginTop: '1rem' } }, h('a', { class: 'btn btn-primary btn-big', href: '#/add' }, 'Add a person or thing')),
       sayings.length
         ? [
             h('h2', {}, 'Familiar sayings'),
@@ -231,6 +233,71 @@ export function showThings() {
             }, 'btn-block'),
           ]
         : null,
+    ),
+  );
+}
+
+// Change something already added. The schedule is kept, so practice carries on.
+export function showEdit(id) {
+  const item = store.get().items.find((it) => it.id === id);
+  if (!item) {
+    location.hash = '#/things';
+    return;
+  }
+  let photo = item.photo;
+  const msg = h('p', { class: 'feedback gentle', role: 'status' });
+  const q = h('input', { type: 'text', id: 'q', value: item.prompt });
+  const a = h('input', { type: 'text', id: 'a', value: item.answer, 'data-autofocus': true });
+  const d = h('input', { type: 'text', id: 'd', value: item.detail || '' });
+  const preview = h('img', { class: 'photo', alt: '', src: photo || '', hidden: !photo });
+  const fileInput = h('input', { type: 'file', accept: 'image/*', class: 'sr-only' });
+  fileInput.addEventListener('change', async () => {
+    const f = fileInput.files[0];
+    if (!f) return;
+    try {
+      photo = await resizePhoto(f);
+      preview.src = photo;
+      preview.hidden = false;
+    } catch {
+      msg.textContent = 'That picture could not be opened. Please try another one.';
+    }
+  });
+
+  function save() {
+    if (!q.value.trim() || !a.value.trim()) {
+      msg.textContent = 'Please fill in the question and the answer.';
+      return;
+    }
+    const ok = store.update((s) => {
+      const it = s.items.find((x) => x.id === id);
+      if (!it) return;
+      it.prompt = q.value.trim();
+      it.answer = a.value.trim();
+      it.detail = d.value.trim();
+      it.photo = photo;
+    });
+    if (!ok) {
+      msg.textContent = 'This device is out of space. Try a smaller photo.';
+      return;
+    }
+    play('good');
+    location.hash = '#/things';
+    announce('Saved.');
+  }
+
+  render(
+    screen(
+      { title: 'Change' },
+      h('h1', {}, 'Change this'),
+      item.kind === 'person' || photo ? [preview, h('label', { class: 'btn btn-block' }, photo ? 'Choose a different photo' : 'Add a photo', fileInput)] : null,
+      h('label', { for: 'q' }, 'The question'),
+      q,
+      h('label', { for: 'a' }, 'The answer'),
+      a,
+      h('label', { for: 'd' }, 'A note to go with the answer (optional)'),
+      d,
+      msg,
+      h('div', { class: 'stack', style: { marginTop: '1rem' } }, button('Save changes', save, 'btn-primary btn-big'), h('a', { class: 'btn btn-big', href: '#/things' }, 'Cancel')),
     ),
   );
 }

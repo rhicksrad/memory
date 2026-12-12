@@ -6,7 +6,7 @@ Keep in Mind is a general wellness product for enjoyment and everyday practice. 
 
 The design follows the project's research doc, "Memory games that work and get played".
 
-## What's in the MVP
+## What it does
 
 - **First-run setup, one question per screen.** Name, what they want to remember better (names and faces, where things go, their week, anything else), why they play, when they like to play, and a text-size check. Every step can be skipped.
 - **My people and things (the core).** Spaced retrieval with errorless learning on the player's own content: a photo and a name, where something is kept, a weekly routine, or any question and answer. New items are shown with the answer first, then asked again after a short gap and a longer one. The player thinks of the answer, can ask for a hint, then looks and says whether they knew it, so a wrong answer is never shown or marked. Across days, items come back after 1, 3, 7, 14, 30 and 60 days. If they're not sure, the item steps back one interval. Items never retire. There's an optional ready-made deck of familiar sayings for days they don't want to add anything.
@@ -18,33 +18,48 @@ The design follows the project's research doc, "Memory games that work and get p
 - **Never fail harshly.** No buzzers, red crosses, lives or falling scores. A wrong tap gets a soft nudge and the answer is shown kindly.
 - **Easy to use alone.** Text starts at 22px and has three sizes. There's an extra-high-contrast mode, 64px or larger tap targets, the same top bar on every screen ("← Start" and "Done for today"), optional read-aloud using the device's voice, and soft sounds that can be turned off. It respects reduced motion.
 - **Reminders tied to their reason.** "Add a reminder to my calendar" downloads a daily calendar event at their chosen play time, with their own reason in the note.
+- **Edit anything.** Change the question, answer, note or photo of anything already added. Its practice schedule is kept.
 - **Private by default.** Everything stays in the browser's local storage on this device. A backup file moves it to another device, or lets a family member add photos for them.
+
+## Look and feel
+
+- **Brand.** A forget-me-not mark, a warm cream and deep navy palette, and Atkinson Hyperlegible, a typeface designed by the Braille Institute for low-vision readers. The font is self-hosted.
+- **Icons.** A custom illustrated set in `js/icons.js`: places, everyday objects, menu items, and the Quick find shapes. Shapes differ in outline as well as color, so they work for color-blind players. No platform emoji are used.
+- **Landing page.** `about.html` covers how it works, the games, accessibility, privacy, and what the app is and isn't.
+- **Installable and offline.** A web app manifest with icons, and a service worker that caches the whole app after the first visit.
 
 ## Run it
 
-It's a static site with no build step and no dependencies.
+It's a static site with no build step and no runtime dependencies.
 
 ```sh
-npm start         # serves on http://localhost:8080 (uses python3)
-npm test          # scheduler and content tests (Node 20+)
+npm start            # http://localhost:8080
+npm test             # unit tests: scheduler, content
+npm ci && npm run test:e2e   # full walk-through at phone size, with an axe accessibility check on 31 screens
 ```
 
-Opening `index.html` straight from disk won't work, because browsers block ES modules on `file://`. Use any static server. To host it, any static host works (GitHub Pages, Cloudflare Pages, Netlify), and no backend is needed.
+Opening `index.html` straight from disk won't work, because browsers block ES modules on `file://`.
+
+## Deploy
+
+Every push to `main` deploys to GitHub Pages through `.github/workflows/pages.yml`, at https://rhicksrad.github.io/memory/. CI (`ci.yml`) runs the unit tests and the end-to-end and accessibility check on every pull request. The site is fully static, so any static host works too, Cloudflare Pages included.
 
 ## Layout
 
 ```
-index.html, manifest.webmanifest
-css/styles.css          design tokens, large type, high-contrast theme
-js/app.js               hash router
+index.html, about.html, manifest.webmanifest, sw.js
+css/styles.css, css/about.css
+js/app.js               hash router, service worker registration
 js/store.js             localStorage state, backup and restore
 js/scheduler.js         spaced retrieval, session queue, adaptive difficulty (pure, tested)
 js/progress.js          weekly and goal progress
-js/content.js           goals, sayings deck, word groups, places, symbols
+js/content.js           goals, sayings deck, word groups, places
+js/icons.js             illustrated icon set and brand mark
 js/ui.js                DOM helper, sounds, read-aloud, shared frame
-js/screens/*.js         welcome, home, add and manage, practice, words, places, speed, session, settings
-assets/sounds/          Kenney Interface Sounds (CC0)
-tests/                  node --test
+js/screens/*.js         welcome, home, add/edit/manage, practice, words, places, speed, session, settings
+assets/                 fonts (OFL), icons, sounds (CC0)
+tests/                  unit tests and the end-to-end check
+tools/serve.mjs         dependency-free static server
 ```
 
 ## Claims
@@ -52,14 +67,13 @@ tests/                  node --test
 Fine: "Practice remembering the people and things that matter to you", "keep your mind active".
 Out: anything saying it treats, slows, prevents or detects Alzheimer's, dementia or decline; "clinically proven"; "boost your brain". No score may be presented as a measure of decline.
 
-## Not in the MVP yet
+## Not built yet
 
 - Push notifications (calendar reminders cover this for now)
 - Opt-in family sharing and a family view (the backup file is the stopgap)
-- A photo or music reminiscence round
-- Illustrated places and rooms (the games use emoji for now)
-- Offline install (service worker)
+- Photo-based reminiscence and music rounds
 
 ## Credits
 
-Sounds: Kenney, "Interface Sounds" (CC0 1.0), https://kenney.nl. The license is in `assets/sounds/KENNEY-LICENSE.txt`.
+- Sounds: Kenney, "Interface Sounds" (CC0 1.0), https://kenney.nl. The license is in `assets/sounds/KENNEY-LICENSE.txt`.
+- Typeface: Atkinson Hyperlegible, © Braille Institute of America, SIL Open Font License 1.1 (`assets/fonts/OFL.txt`).

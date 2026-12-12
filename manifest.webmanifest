@@ -1,9 +1,17 @@
 {
   "name": "Keep in Mind",
   "short_name": "Keep in Mind",
-  "description": "Calm games to practice remembering the people and things that matter to you.",
+  "description": "Calm, simple games to practice remembering the people and things that matter to you.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#fbf8f3",
-  "theme_color": "#1f4e79"
+  "orientation": "any",
+  "background_color": "#faf6ef",
+  "theme_color": "#faf6ef",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
 }

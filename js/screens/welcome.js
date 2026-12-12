@@ -2,6 +2,7 @@
 import * as store from '../store.js';
 import { h, button, render, applySettings, speakButton, play } from '../ui.js';
 import { GOALS, REASONS, PLAY_TIMES } from '../content.js';
+import { icon } from '../icons.js';
 
 export function showWelcome() {
   const draft = { ...store.get().profile };
@@ -9,6 +10,7 @@ export function showWelcome() {
 
   const steps = [
     () => [
+      h('div', { class: 'praise', style: { paddingTop: '0.6rem' } }, icon('logo', { size: '5.5rem' })),
       h('h1', {}, 'Welcome to Keep in Mind'),
       h('p', {}, 'A few calm games to practice remembering the people and things that matter to you.'),
       h('p', {}, 'There are no timers and nothing to lose. You can stop whenever you like.'),
@@ -33,7 +35,7 @@ export function showWelcome() {
     () => {
       const boxes = GOALS.map((g) => {
         const cb = h('input', { type: 'checkbox', value: g.id, checked: draft.goals.includes(g.id) });
-        return { g, cb, el: h('label', { class: 'choice' }, cb, h('span', { 'aria-hidden': 'true' }, g.icon), g.label) };
+        return { g, cb, el: h('label', { class: 'choice' }, cb, icon(g.icon, { size: '2.4rem' }), g.label) };
       });
       return [
         h('h1', {}, 'What would you like to remember better?'),
@@ -143,7 +145,12 @@ export function showWelcome() {
   }
 
   function draw() {
-    render(h('p', { class: 'progress-text' }, `Step ${step + 1} of ${steps.length}`), steps[step]());
+    render(
+      h('main', { class: 'screen', id: 'main' },
+        h('div', { class: 'steps', role: 'img', 'aria-label': `Step ${step + 1} of ${steps.length}` }, steps.map((_, i) => h('span', { class: i <= step ? 'on' : '' }))),
+        steps[step](),
+      ),
+    );
   }
 
   draw();

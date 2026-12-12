@@ -1,8 +1,8 @@
 import * as store from './store.js';
-import { h, render, applySettings, screen } from './ui.js';
+import { h, render, applySettings, screen, praiseBlock } from './ui.js';
 import { showWelcome } from './screens/welcome.js';
 import { showHome } from './screens/home.js';
-import { showAddChooser, showAddForm, showThings } from './screens/things.js';
+import { showAddChooser, showAddForm, showThings, showEdit } from './screens/things.js';
 import { runPractice } from './screens/practice.js';
 import { runWords } from './screens/words.js';
 import { runPlaces } from './screens/places.js';
@@ -15,7 +15,7 @@ function showDone() {
   render(
     screen(
       { showDone: false },
-      h('h1', {}, name ? `Thank you, ${name}.` : 'Thank you.'),
+      praiseBlock(name ? `Thank you, ${name}.` : 'Thank you.', 'logo'),
       h('p', {}, 'That’s all for today. Everything is saved.'),
       h('p', {}, 'Come back whenever you like. Any day you play counts, and missing a day is fine.'),
       h('div', { class: 'stack' }, h('a', { class: 'btn btn-primary btn-big', href: '#/' }, 'Back to the start')),
@@ -33,6 +33,7 @@ const routes = {
   speed: () => runSpeed(),
   add: (arg) => (arg ? showAddForm(arg) : showAddChooser()),
   things: showThings,
+  edit: (arg) => showEdit(arg),
   settings: showSettings,
   done: showDone,
 };
@@ -51,3 +52,8 @@ function route() {
 applySettings();
 window.addEventListener('hashchange', route);
 route();
+
+// Works offline once loaded, and can be added to the home screen.
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
