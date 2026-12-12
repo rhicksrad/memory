@@ -1,5 +1,15 @@
 import { topics } from './catalog.js';
-import { first, sets, vocabulary, painting, daily, lesson, roundSet, wordMatches } from './everyday.js';
+import {
+  first,
+  sets,
+  vocabulary,
+  painting,
+  daily,
+  lesson,
+  roundSet,
+  exampleParts,
+  wordMatches,
+} from './everyday.js';
 import { sample, groups, schedule, plan, validate } from './chapters.js';
 import { localMedia } from './book-storage.js';
 import { h, shuffle } from './ui.js';
@@ -714,17 +724,46 @@ function lookup() {
     ),
   );
 }
+const exampleFor = (id) => (id < first ? book.examples?.[id] : wordAt(id)[4]);
+function englishLine(id, blank = false) {
+  const [, en, , phrase] = wordAt(id);
+  const parts = exampleParts(en, phrase);
+  const text = parts
+    ? [
+        parts[0],
+        blank
+          ? h('span', { class: 'blank', role: 'img', 'aria-label': 'missing word' })
+          : h('strong', {}, parts[1]),
+        parts[2],
+      ]
+    : phrase;
+  return h('span', { class: 'english-line', dir: 'ltr', lang: 'en' }, text);
+}
 function translation(id) {
   const [fa, en, , phrase] = wordAt(id);
-  const listen = (label, text, rate) =>
-    btn(h('span', { class: 'listen' }, icon('sound'), txt(label)), () => speak(text, rate));
+  const meaning = exampleFor(id);
+  const playLine = (content, spoken, rate, cls) => {
+    if (!window.speechSynthesis) return h('div', { class: cls }, content);
+    return btn(h('span', { class: 'say-line' }, content, icon('sound')), () => speak(spoken, rate), cls);
+  };
+  const example = h(
+    'span',
+    { class: 'example-text' },
+    englishLine(id),
+    meaning ? h('span', { lang: 'fa', dir: 'rtl' }, meaning) : null,
+  );
   return [
-    txt([fa, en], 'answer'),
-    txt(['', phrase], 'sentence'),
-    window.speechSynthesis
-      ? row(listen(['واژه', 'Word'], en, 0.64), listen(['جمله', 'Sentence'], phrase, 0.84))
-      : null,
+    playLine(txt([fa, en], 'answer'), en, 0.64, 'say-word'),
+    playLine(example, phrase, 0.84, 'say-example'),
   ];
+}
+function sentenceClue(id) {
+  return h(
+    'div',
+    { class: 'sentence-clue' },
+    h('span', { lang: 'fa', dir: 'rtl' }, exampleFor(id)),
+    englishLine(id, true),
+  );
 }
 function word(task) {
   const { scene, id } = task,
@@ -741,7 +780,9 @@ function word(task) {
     illustration(id),
     ...(stage < 3
       ? [
-          txt(['به انگلیسی چه می‌شود؟', 'What’s this in English?'], 'prompt'),
+          stage && exampleFor(id) && exampleParts(en, wordAt(id)[3])
+            ? sentenceClue(id)
+            : txt(['به انگلیسی چه می‌شود؟', 'What’s this in English?'], 'prompt'),
           stage ? txt([fa, stage === 2 ? en.slice(0, 2) + '…' : ''], 'answer') : null,
           stage === 2 ? txt([cue + '…', ''], 'prompt') : null,
           actions(
@@ -821,30 +862,51 @@ function choose(task, prompt, ids, target, lead) {
     task.chosen = i;
     save();
     run();
-    if (state.sound) speak(wordAt(target)[1]);
+    if (state.sound) speak(wordAt(target)[task.phrase ? 3 : 1]);
   };
   task.order ??= shuffle(ids);
   save();
   page(
     titleFor(task),
-    ...(task.type === 'tray' && task.set != null
+    ...(task.phrase
       ? [
           txt(prompt, 'prompt'),
-          previewTray(
-            task.items,
-            task.missing,
-            task.order.map((i) => btn(tile(i), () => select(i), 'card')),
+          sentenceClue(target),
+          h(
+            'div',
+            { class: 'phrase-pair' },
+            task.order.map((id) =>
+              btn(
+                h(
+                  'span',
+                  { class: 'option-content' },
+                  tile(id, false),
+                  h('span', { lang: 'en', dir: 'ltr' }, wordAt(id)[1]),
+                ),
+                () => select(id),
+                'card',
+              ),
+            ),
           ),
         ]
-      : [
-          lead,
-          task.type === 'choice' && !task.course && book.notes ? txt(book.notes[scene], 'sub') : null,
-          txt(prompt, 'prompt'),
-          board(
-            task.order.map((i) => btn(tile(i), () => select(i), 'card')),
-            ids.length === 2 ? 'two' : '',
-          ),
-        ]),
+      : task.type === 'tray' && task.set != null
+        ? [
+            txt(prompt, 'prompt'),
+            previewTray(
+              task.items,
+              task.missing,
+              task.order.map((i) => btn(tile(i), () => select(i), 'card')),
+            ),
+          ]
+        : [
+            lead,
+            task.type === 'choice' && !task.course && book.notes ? txt(book.notes[scene], 'sub') : null,
+            txt(prompt, 'prompt'),
+            board(
+              task.order.map((i) => btn(tile(i), () => select(i), 'card')),
+              ids.length === 2 ? 'two' : '',
+            ),
+          ]),
     actions(
       task.type === 'tray'
         ? btn(['دوباره ببینیم', 'Look again'], () => {
@@ -861,6 +923,9 @@ function choose(task, prompt, ids, target, lead) {
 function find(task) {
   const word = wordAt(task.id);
   const others = shuffle(pool(task).filter((x) => x !== task.id)).slice(0, 3);
+  if (task.phrase) {
+    return choose(task, ['کدام واژه جا افتاده؟', 'Which word fits?'], [task.id, others[0]], task.id);
+  }
   const hear = window.speechSynthesis
     ? btn(h('span', { class: 'listen' }, icon('sound'), txt(word)), () => speak(word[1], 0.7), 'hear')
     : txt(word, 'answer');
