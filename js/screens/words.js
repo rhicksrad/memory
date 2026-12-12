@@ -3,7 +3,8 @@
 // past four steps.
 import * as store from '../store.js';
 import { h, button, render, screen, play, speak, speakButton, shuffle, pick, PRAISE } from '../ui.js';
-import { WORD_GROUPS } from '../content.js';
+import { WORD_GROUPS, CATEGORY_ART } from '../content.js';
+import { painting } from '../art.js';
 import { adjustLevel } from '../scheduler.js';
 
 export const WORD_LEVELS = [
@@ -52,7 +53,7 @@ export function runWords({ rounds = 8, onFinish, easeOff = false } = {}) {
     let missed = false;
     const fb = h('p', { class: 'feedback', role: 'status' });
     const tiles = cats.map((c) =>
-      h('button', { type: 'button', class: 'tile', onClick: (e) => choose(c.name, e.currentTarget) }, h('span', { class: 'label', style: { fontSize: '1.1rem' } }, c.name)),
+      h('button', { type: 'button', class: 'tile tile-art tile-cat', onClick: (e) => choose(c.name, e.currentTarget) }, painting(`categories/${CATEGORY_ART[c.name]}`), h('span', { class: 'label' }, c.name)),
     );
     const hintBtn = button('Show me', () => {
       missed = true;

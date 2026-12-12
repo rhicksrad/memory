@@ -2,7 +2,7 @@
 import * as store from '../store.js';
 import { h, button, render, screen, play, announce } from '../ui.js';
 import { GOALS, goalById, SAYINGS } from '../content.js';
-import { icon } from '../icons.js';
+import { painting } from '../art.js';
 
 // Shrink a photo so many fit in the browser's storage.
 function resizePhoto(file, max = 480) {
@@ -35,7 +35,7 @@ export function showAddChooser() {
         'div',
         { class: 'stack home-menu' },
         GOALS.map((g) =>
-          h('a', { class: 'btn btn-block btn-big', href: `#/add/${g.id}` }, icon(g.icon), h('span', {}, ADD_TITLES[g.id])),
+          h('a', { class: 'btn btn-block btn-big', href: `#/add/${g.id}` }, h('span', { class: 'goal-pic' }, painting(g.art)), h('span', {}, ADD_TITLES[g.id])),
         ),
       ),
       h('h2', {}, 'Nothing to add today?'),
@@ -209,7 +209,7 @@ export function showThings() {
     return h(
       'li',
       { class: 'card thing' },
-      it.photo ? h('img', { src: it.photo, alt: '' }) : icon(goalById(it.kind)?.icon || 'note', { size: '3.2rem' }),
+      it.photo ? h('img', { src: it.photo, alt: '' }) : h('span', { class: 'goal-pic big' }, painting(goalById(it.kind)?.art || 'goals/fact')),
       h('div', { class: 'text' }, h('div', { class: 'muted small' }, it.prompt), h('strong', {}, it.answer), it.detail ? h('div', { class: 'small' }, it.detail) : null,
         h('div', { class: 'actions' }, h('a', { class: 'btn btn-quiet', href: `#/edit/${it.id}` }, 'Change'), del)),
     );

@@ -1,5 +1,6 @@
 import * as store from './store.js';
-import { h, render, applySettings, screen, praiseBlock } from './ui.js';
+import { h, render, applySettings, screen } from './ui.js';
+import { sceneBanner } from './art.js';
 import { showWelcome } from './screens/welcome.js';
 import { showHome } from './screens/home.js';
 import { showAddChooser, showAddForm, showThings, showEdit } from './screens/things.js';
@@ -15,7 +16,7 @@ function showDone() {
   render(
     screen(
       { showDone: false },
-      praiseBlock(name ? `Thank you, ${name}.` : 'Thank you.', 'logo'),
+      sceneBanner('scenes/rest', name ? `Thank you, ${name}.` : 'Thank you.', 'Done for today'),
       h('p', {}, 'That’s all for today. Everything is saved.'),
       h('p', {}, 'Come back whenever you like. Any day you play counts, and missing a day is fine.'),
       h('div', { class: 'stack' }, h('a', { class: 'btn btn-primary btn-big', href: '#/' }, 'Back to the start')),

@@ -92,7 +92,7 @@ try {
   for (let r = 0; r < 3; r++) {
     await click('I’m ready');
     for (;;) {
-      await page.locator('.tile').first().click();
+      await page.locator('.room .spot').first().click();
       if (r === 0) await check('places-answer');
       const b = page.getByRole('button', { name: /^(Next|Done)$/ });
       const label = await b.innerText();
@@ -104,8 +104,8 @@ try {
   await click('One more: Quick find');
   await check('quick-find');
   for (let i = 0; i < 8; i++) {
-    const target = await page.locator('.target [role=img]').getAttribute('aria-label');
-    await page.locator(`.tile[data-shape="${target}"]`).click();
+    const target = await page.locator('.target [data-target]').getAttribute('data-target');
+    await page.locator(`.tile[data-find="${target}"]`).click();
     await page.waitForTimeout(1000);
   }
   await check('quick-find-end');

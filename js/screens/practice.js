@@ -2,7 +2,8 @@
 // Think of the answer, ask for a hint if you like, then look. The player says
 // whether they knew it; a wrong answer is never shown or marked.
 import * as store from '../store.js';
-import { h, button, render, screen, play, speak, speakButton, pick, PRAISE, praiseBlock } from '../ui.js';
+import { h, button, render, screen, play, speak, speakButton, pick, PRAISE } from '../ui.js';
+import { praiseBlock } from '../art.js';
 import { pickSessionItems, SessionQueue, review, isNew } from '../scheduler.js';
 
 export function runPractice({ onFinish, maxItems } = {}) {
@@ -140,7 +141,7 @@ export function runPractice({ onFinish, maxItems } = {}) {
     render(
       screen(
         { title: 'My people and things' },
-        praiseBlock(title, text ? 'leafy' : 'check'),
+        praiseBlock(title, text ? 'forgetmenots' : undefined),
         text ? h('p', { class: 'answer' }, text) : null,
         h('div', { class: 'stack' }, button(queue.done ? 'Finish' : 'Next', next, 'btn-primary btn-big', { 'data-autofocus': true })),
       ),
