@@ -1,13 +1,13 @@
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import { serve } from '../tools/serve.mjs';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const server = await serve(0);
-const browser = await chromium.launch(
-  process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
-);
+const browser = process.env.WEBKIT
+  ? await webkit.launch({ executablePath: webkit.executablePath() })
+  : await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const context = await browser.newContext({
   viewport: { width: 390, height: 844 },
   reducedMotion: 'reduce',
@@ -86,8 +86,11 @@ try {
   await p.locator('[data-place="2"]').click();
   await check();
   if (edition) {
-    await p.goto(base);
-    await p.locator('header .icon').click();
+    await p.goto(base + '#family');
+    await p
+      .locator('input[type=file]')
+      .setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+    await p.getByText('The book could not be opened.', { exact: false }).waitFor();
     await p.locator('input[type=file]').last().setInputFiles(edition);
     await p.waitForSelector('.hero span.scene');
     await p.reload();
@@ -97,7 +100,10 @@ try {
     await navigator.serviceWorker.register('sw.js', { type: 'module' });
     await navigator.serviceWorker.ready;
   });
-  await context.setOffline(true);
+  if (process.env.WEBKIT) {
+    server.close();
+    server.closeAllConnections();
+  } else await context.setOffline(true);
   await p.reload();
   await p.waitForSelector('.hero');
   await primary();

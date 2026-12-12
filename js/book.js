@@ -189,6 +189,7 @@ function home() {
   page(
     null,
     hero,
+    book === sample ? btn(['باز کردن کتاب خانوادگی', 'Import family edition'], importPage) : null,
     txt(['یا جایی را انتخاب کنید', 'Or choose a place'], 'divider', 'h2'),
     h(
       'div',
@@ -370,6 +371,7 @@ function choice(task) {
 function tray(task) {
   const ids = groups[task.scene];
   task.items ??= shuffle(ids).slice(0, 3);
+  task.missing ??= task.order ? 0 : Math.floor(Math.random() * 3);
   const show = (which) =>
     h(
       'div',
@@ -398,13 +400,17 @@ function tray(task) {
     choose(
       task,
       ['کدام تصویر را برداشتیم؟', 'Which picture is missing?'],
-      [task.items[0], ids.find((i) => !task.items.includes(i))],
-      task.items[0],
-      show(task.items.slice(1)),
+      [task.items[task.missing], ids.find((i) => !task.items.includes(i))],
+      task.items[task.missing],
+      show(task.items.filter((_, i) => i !== task.missing)),
     );
 }
 function match(task) {
-  task.deck ??= shuffle(groups[task.scene].slice(0, 3).flatMap((x) => [x, x]));
+  task.deck ??= shuffle(
+    shuffle(groups[task.scene])
+      .slice(0, 3)
+      .flatMap((x) => [x, x]),
+  );
   task.found ??= [];
   const complete = task.found.length === 3;
   const flip = (i) => {
@@ -608,6 +614,66 @@ function album(task) {
       : null,
   );
 }
+function importPage() {
+  view = importPage;
+  const status = h('div', { role: 'status' });
+  const input = h('input', {
+    type: 'file',
+    accept: '.json,application/json,text/html,.html',
+    hidden: true,
+    onChange: async () => {
+      const f = input.files[0];
+      if (!f) return;
+      try {
+        if (f.size > 24000000) throw Error();
+        status.replaceChildren(txt(['در حال باز کردن…', 'Opening…']));
+        const source = await f.text();
+        const data = source.trimStart().startsWith('{')
+          ? source
+          : source.split('<script id="edition" type="application/json">')[1]?.split('</script>')[0];
+        const b = validate(JSON.parse(data));
+        for (const src of new Set([b.cover, b.scenes, b.tiles, ...b.album.map((a) => a[2])])) {
+          const image = new Image();
+          image.src = src;
+          await image.decode();
+        }
+        if (!input.isConnected) return;
+        if (
+          book !== sample &&
+          !confirm(state.lang ? 'Replace the book on this device?' : 'کتاب این دستگاه جایگزین شود؟')
+        )
+          return importPage();
+        await localMedia('book', b);
+        navigator.storage?.persist?.().catch(() => {});
+        openBook(b);
+      } catch {
+        status.replaceChildren(
+          txt([
+            'کتاب باز نشد. فایل یا فضای دستگاه را بررسی کنید.',
+            'The book could not be opened. Check the file and available storage.',
+          ]),
+        );
+      } finally {
+        input.value = '';
+      }
+    },
+  });
+  page(
+    ['کتاب خانوادگی', 'Family edition'],
+    art(0),
+    txt(['فایل کتاب را از دستگاه خود انتخاب کنید.', 'Choose the family book saved in Files.'], 'prompt'),
+    input,
+    btn(['انتخاب فایل', 'Choose file'], () => input.click(), 'primary'),
+    status,
+    txt(
+      [
+        'عکس‌ها روی این دستگاه می‌مانند. فایل اصلی را نگه دارید.',
+        'Pictures stay on this device. Keep the original file as a backup.',
+      ],
+      'sub',
+    ),
+  );
+}
 function settings() {
   view = settings;
   const status = h('div', { role: 'status' });
@@ -651,15 +717,6 @@ function settings() {
       btn(label, () => input.click()),
     );
   };
-  const importBook = async (f) => {
-    if (f.size > 24000000) throw Error();
-    const data = (await f.text())
-      .split('<script id="edition" type="application/json">')[1]
-      ?.split('</script>')[0];
-    const b = validate(JSON.parse(data));
-    await localMedia('book', b);
-    openBook(b);
-  };
   page(
     ['تنظیمات', 'Settings'],
     toggle('large', ['نوشتهٔ بزرگ‌تر', 'Larger text']),
@@ -689,9 +746,7 @@ function settings() {
         status.textContent = 'Storage unavailable';
       }
     }),
-    !embedded
-      ? file(['باز کردن کتاب خانوادگی', 'Import family edition'], 'text/html,.html', importBook)
-      : null,
+    !embedded ? btn(['باز کردن کتاب خانوادگی', 'Import family edition'], importPage) : null,
     !embedded && book !== sample
       ? btn(['برداشتن کتاب از این دستگاه', 'Remove imported book'], async () => {
           if (
@@ -732,6 +787,7 @@ async function boot() {
   try {
     const b = await localMedia('book');
     openBook(b ? validate(b) : sample);
+    if (!b && location.hash === '#family') importPage();
   } catch {
     warning = true;
     openBook(sample);

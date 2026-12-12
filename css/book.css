@@ -378,7 +378,8 @@ svg {
   direction: ltr;
 }
 .three {
-  width: min(100%, 580px);
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  width: min(100%, 58vh, 580px);
 }
 .card {
   aspect-ratio: 1;
