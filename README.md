@@ -1,0 +1,79 @@
+# Keep in Mind
+
+Calm, failure-free memory games for people with early memory changes (MCI or early-stage Alzheimer's) who play on their own. Players practice remembering the people and things that matter in their own lives, in a short daily session.
+
+Keep in Mind is a general wellness product for enjoyment and everyday practice. It is not a medical product and does not diagnose, treat, slow or prevent any condition. Keep all copy inside those limits (see "Claims" below).
+
+The design follows the project's research doc, "Memory games that work and get played".
+
+## What it does
+
+- **First-run setup, one question per screen.** Name, what they want to remember better (names and faces, where things go, their week, anything else), why they play, when they like to play, and a text-size check. Every step can be skipped.
+- **My people and things (the core).** Spaced retrieval with errorless learning on the player's own content: a photo and a name, where something is kept, a weekly routine, or any question and answer. New items are shown with the answer first, then asked again after a short gap and a longer one. The player thinks of the answer, can ask for a hint, then looks and says whether they knew it, so a wrong answer is never shown or marked. Across days, items come back after 1, 3, 7, 14, 30 and 60 days. If they're not sure, the item steps back one interval. Items never retire. There's an optional ready-made deck of familiar sayings for days they don't want to add anything.
+- **Word sort.** A verbal category game: tap the group a word belongs to. Difficulty moves between four steps (two unrelated groups up to three related groups), aiming for about 80% first-try success.
+- **Where did it go?** Gentle point-and-click place memory. Look as long as you like at where a few everyday things have been put, then find them. Adapts from 1 thing in 4 places up to 3 things in 8 places.
+- **Quick find.** A light speed game: spot the matching picture. There's no countdown and no penalty. Times are hidden unless turned on, and only a personal best is ever shown.
+- **Today's session.** A 10-minute mix: personal recall, then word sort, then places, with Quick find as an optional extra. After 3 or more days away, it welcomes the player back and starts a step easier, without comment.
+- **Progress on their own goals, never a score.** "This week you remembered 4 of your 5 people", plus a Monday-to-Sunday row of played days. There are no streaks to break, no points and no badges.
+- **Never fail harshly.** No buzzers, red crosses, lives or falling scores. A wrong tap gets a soft nudge and the answer is shown kindly.
+- **Easy to use alone.** Text starts at 22px and has three sizes. There's an extra-high-contrast mode, 64px or larger tap targets, the same top bar on every screen ("← Start" and "Done for today"), optional read-aloud using the device's voice, and soft sounds that can be turned off. It respects reduced motion.
+- **Reminders tied to their reason.** "Add a reminder to my calendar" downloads a daily calendar event at their chosen play time, with their own reason in the note.
+- **Edit anything.** Change the question, answer, note or photo of anything already added. Its practice schedule is kept.
+- **Private by default.** Everything stays in the browser's local storage on this device. A backup file moves it to another device, or lets a family member add photos for them.
+
+## Look and feel
+
+- **Brand.** A forget-me-not mark, a warm cream and deep navy palette, and Atkinson Hyperlegible, a typeface designed by the Braille Institute for low-vision readers. The font is self-hosted.
+- **Icons.** A custom illustrated set in `js/icons.js`: places, everyday objects, menu items, and the Quick find shapes. Shapes differ in outline as well as color, so they work for color-blind players. No platform emoji are used.
+- **Landing page.** `about.html` covers how it works, the games, accessibility, privacy, and what the app is and isn't.
+- **Installable and offline.** A web app manifest with icons, and a service worker that caches the whole app after the first visit.
+
+## Run it
+
+It's a static site with no build step and no runtime dependencies.
+
+```sh
+npm start            # http://localhost:8080
+npm test             # unit tests: scheduler, content
+npm ci && npm run test:e2e   # full walk-through at phone size, with an axe accessibility check on 31 screens
+```
+
+Opening `index.html` straight from disk won't work, because browsers block ES modules on `file://`.
+
+## Deploy
+
+Every push to `main` deploys to GitHub Pages through `.github/workflows/pages.yml`, at https://rhicksrad.github.io/memory/. CI (`ci.yml`) runs the unit tests and the end-to-end and accessibility check on every pull request. The site is fully static, so any static host works too, Cloudflare Pages included.
+
+## Layout
+
+```
+index.html, about.html, manifest.webmanifest, sw.js
+css/styles.css, css/about.css
+js/app.js               hash router, service worker registration
+js/store.js             localStorage state, backup and restore
+js/scheduler.js         spaced retrieval, session queue, adaptive difficulty (pure, tested)
+js/progress.js          weekly and goal progress
+js/content.js           goals, sayings deck, word groups, places
+js/icons.js             illustrated icon set and brand mark
+js/ui.js                DOM helper, sounds, read-aloud, shared frame
+js/screens/*.js         welcome, home, add/edit/manage, practice, words, places, speed, session, settings
+assets/                 fonts (OFL), icons, sounds (CC0)
+tests/                  unit tests and the end-to-end check
+tools/serve.mjs         dependency-free static server
+```
+
+## Claims
+
+Fine: "Practice remembering the people and things that matter to you", "keep your mind active".
+Out: anything saying it treats, slows, prevents or detects Alzheimer's, dementia or decline; "clinically proven"; "boost your brain". No score may be presented as a measure of decline.
+
+## Not built yet
+
+- Push notifications (calendar reminders cover this for now)
+- Opt-in family sharing and a family view (the backup file is the stopgap)
+- Photo-based reminiscence and music rounds
+
+## Credits
+
+- Sounds: Kenney, "Interface Sounds" (CC0 1.0), https://kenney.nl. The license is in `assets/sounds/KENNEY-LICENSE.txt`.
+- Typeface: Atkinson Hyperlegible, © Braille Institute of America, SIL Open Font License 1.1 (`assets/fonts/OFL.txt`).

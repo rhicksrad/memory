@@ -1,0 +1,62 @@
+// Offline support: cache the app shell, serve it cache-first, and refresh
+// the cache in the background so updates arrive on the next visit.
+const VERSION = 'kim-v2';
+const SHELL = [
+  './',
+  'index.html',
+  'about.html',
+  'manifest.webmanifest',
+  'css/styles.css',
+  'css/about.css',
+  'js/app.js',
+  'js/ui.js',
+  'js/icons.js',
+  'js/store.js',
+  'js/scheduler.js',
+  'js/progress.js',
+  'js/content.js',
+  'js/screens/home.js',
+  'js/screens/welcome.js',
+  'js/screens/things.js',
+  'js/screens/practice.js',
+  'js/screens/words.js',
+  'js/screens/places.js',
+  'js/screens/speed.js',
+  'js/screens/session.js',
+  'js/screens/settings.js',
+  'assets/fonts/atkinson-400.woff2',
+  'assets/fonts/atkinson-700.woff2',
+  'assets/sounds/confirmation_001.ogg',
+  'assets/sounds/select_001.ogg',
+  'assets/sounds/open_001.ogg',
+  'assets/sounds/switch_002.ogg',
+  'assets/icons/icon.svg',
+  'assets/icons/icon-192.png',
+  'assets/icons/icon-512.png',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(
+    caches.open(VERSION).then(async (cache) => {
+      const cached = await cache.match(e.request, { ignoreSearch: true });
+      const network = fetch(e.request)
+        .then((res) => {
+          if (res.ok) cache.put(e.request, res.clone());
+          return res;
+        })
+        .catch(() => cached);
+      return cached || network;
+    }),
+  );
+});

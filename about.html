@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About Keep in Mind</title>
+  <meta name="description" content="Keep in Mind is a calm, simple way to practice remembering the people and things that matter to you. Free, private, and made for everyday use.">
+  <meta property="og:title" content="Keep in Mind">
+  <meta property="og:description" content="Calm, simple games to practice remembering the people and things that matter to you.">
+  <meta property="og:image" content="assets/icons/icon-512.png">
+  <meta name="theme-color" content="#faf6ef">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/about.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="site">
+    <header class="site-head">
+      <a class="brand" href="./"><span data-icon="logo" data-size="2.4rem"></span><span class="brand-name">Keep in Mind</span></a>
+      <a class="btn btn-primary" href="./">Open the app</a>
+    </header>
+
+    <main id="main">
+      <section class="lede">
+        <span data-icon="logo" data-size="6rem"></span>
+        <h1>Practice remembering the people and things that matter to you.</h1>
+        <p>Keep in Mind is a calm, simple set of games for everyday practice. Add the faces, names, places and routines from your own life, and spend about ten minutes a day keeping them fresh.</p>
+        <p class="cta"><a class="btn btn-primary btn-big" href="./">Start for free</a></p>
+        <p class="muted small">Works in your web browser on a tablet, phone or computer. No account and no download needed.</p>
+      </section>
+
+      <section>
+        <h2>How it works</h2>
+        <ol class="how">
+          <li><strong>Choose what matters.</strong> Pick what you'd like to remember better: names and faces, where things go, your week, or anything else.</li>
+          <li><strong>Add your own.</strong> A photo and a name, where the keys live, what happens on Tuesdays. Each one takes a minute.</li>
+          <li><strong>Play a little each day.</strong> A short session brings each one back just before it might slip, a little less often each time it sticks.</li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>The games</h2>
+        <div class="features">
+          <div class="feature"><span data-icon="faces" data-size="3.4rem"></span><h3>My people and things</h3><p>Your own photos and notes, practiced at a gentle pace. Think of the answer, ask for a hint if you like, then look.</p></div>
+          <div class="feature"><span data-icon="words" data-size="3.4rem"></span><h3>Word sort</h3><p>Put everyday words into groups: fruit or flowers, tools or furniture.</p></div>
+          <div class="feature"><span data-icon="house" data-size="3.4rem"></span><h3>Where did it go?</h3><p>See where a few things have been put, then find them again. Look for as long as you like.</p></div>
+          <div class="feature"><span data-icon="search" data-size="3.4rem"></span><h3>Quick find</h3><p>A light, optional game: spot the matching shape. No countdown.</p></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Made to be easy</h2>
+        <ul class="ticks">
+          <li>Large, clear text in three sizes, and an extra-high-contrast mode</li>
+          <li>No timers, no lives, no scores that go down. If you're not sure, you just see the answer.</li>
+          <li>The same simple layout every day, with “Done for today” always in reach</li>
+          <li>Questions can be read out loud</li>
+          <li>Progress you care about, like “you remembered 4 of your 5 people this week”</li>
+          <li>Miss a day? That's fine. Nothing resets.</li>
+        </ul>
+      </section>
+
+      <section id="privacy">
+        <h2>Your privacy</h2>
+        <p>Everything you add, including photos, stays on your own device. There are no accounts, no ads, no tracking and no data sent to us or anyone else. You can save a backup file whenever you like, and delete everything from Settings at any time.</p>
+      </section>
+
+      <section id="what-it-is">
+        <h2>What Keep in Mind is, and isn't</h2>
+        <p>Keep in Mind is for enjoyment and everyday practice. It's built on well-studied ways of practicing things you want to remember: recalling them at growing intervals, getting a gentle hint rather than a wrong answer, and focusing on goals from your own life.</p>
+        <p>It is <strong>not a medical product</strong>. It does not diagnose, treat, slow or prevent any condition, and nothing in it is a test or a measure of memory. If you're worried about your memory, please talk to your doctor.</p>
+      </section>
+    </main>
+
+    <footer class="site-foot">
+      <p><a href="./">Open Keep in Mind</a> · <a href="#privacy">Privacy</a></p>
+      <p class="muted small">Text set in Atkinson Hyperlegible by the Braille Institute. Sounds by Kenney (CC0).</p>
+    </footer>
+  </div>
+  <script type="module">
+    import { icon } from './js/icons.js';
+    for (const el of document.querySelectorAll('[data-icon]')) el.replaceWith(icon(el.dataset.icon, { size: el.dataset.size }));
+  </script>
+</body>
+</html>
