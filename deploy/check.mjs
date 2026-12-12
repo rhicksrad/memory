@@ -1,0 +1,77 @@
+import { chromium, webkit } from 'playwright';
+import { resolve, sep } from 'node:path';
+import { readFileSync as read } from 'node:fs';
+import http from 'node:http';
+import assert from 'node:assert/strict';
+const dir = resolve(process.argv[2]);
+const secret = read(process.argv[3], 'utf8').trim();
+const headers = Object.fromEntries(
+  read(dir + '/_headers', 'utf8')
+    .split('\n')
+    .slice(1)
+    .filter(Boolean)
+    .map((line) => line.trim().split(': ')),
+);
+for (const engine of [chromium, webkit]) {
+  const server = http.createServer((req, res) => {
+    const path = resolve(dir, req.url.split('?')[0] === '/' ? 'index.html' : req.url.slice(1));
+    assert(path.startsWith(dir + sep) && !req.url.includes(secret));
+    try {
+      const body = read(path);
+      assert(!body.includes(secret));
+      res.writeHead(200, {
+        ...headers,
+        'Content-Type':
+          {
+            js: 'text/javascript',
+            css: 'text/css',
+            html: 'text/html',
+            woff2: 'font/woff2',
+            webp: 'image/webp',
+            webmanifest: 'application/manifest+json',
+          }[path.split('.').at(-1)] || 'application/octet-stream',
+      });
+      res.end(body);
+    } catch (e) {
+      res.writeHead(404);
+      res.end();
+    }
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = 'http://127.0.0.1:' + server.address().port + '/';
+  const browser = await engine.launch({
+    executablePath: engine === webkit ? webkit.executablePath() : process.env.CHROMIUM_PATH,
+  });
+  try {
+    const p = await browser.newPage({
+      viewport: { width: 375, height: 812 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    p.setDefaultTimeout(8000);
+    await p.goto(base);
+    await p.waitForSelector('#invite');
+    await p.fill('#invite', '#pair=' + 'A'.repeat(43));
+    await p.locator('button').click();
+    await p.getByText('This device needs', { exact: false }).waitFor();
+    assert.equal(await p.locator('.hero').count(), 0);
+    await p.goto(base + '?open#pair=' + secret);
+    await p.waitForSelector('.hero');
+    assert(!p.url().includes('#'));
+    await p.locator('.primary').click();
+    await p.waitForSelector('.tray');
+    await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    server.close();
+    server.closeAllConnections();
+    await p.reload();
+    await p.getByText('Continue playing').click();
+    await p.waitForSelector('.tray');
+    assert.deepEqual(errors, []);
+    console.log(engine.name(), 'reject, pair, remember, offline resume passed');
+  } finally {
+    server.close();
+    await browser.close();
+  }
+}
