@@ -1,0 +1,9 @@
+{
+  "name": "Keep in Mind",
+  "short_name": "Keep in Mind",
+  "description": "Calm games to practice remembering the people and things that matter to you.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fbf8f3",
+  "theme_color": "#1f4e79"
+}
