@@ -6,12 +6,13 @@ const KEY = 'keep-in-mind-v1';
 const DEFAULTS = {
   version: 1,
   profile: { name: '', goals: [], reason: '', playTime: '', onboarded: false },
-  settings: { textSize: 1, contrast: 'normal', sound: true, readAloud: false, showTimes: false },
+  settings: { textSize: 1, contrast: 'normal', sound: true, readAloud: false, showTimes: false, lang: 'fa' },
   items: [],
   playedDays: [], // 'YYYY-MM-DD'
   places: { level: 0, history: [] },
   words: { level: 0, history: [] },
   speed: { level: 0, best: null, history: [] },
+  vocab: { level: 0, history: [], cards: {} }, // English word deck: id -> schedule
   log: [], // { day, kind, remembered } for weekly progress
 };
 
@@ -70,9 +71,9 @@ function newId() {
 }
 
 // kind: 'person' | 'place' | 'routine' | 'fact'
-export function addItem({ kind, prompt, answer, detail = '', photo = null, deck = null }) {
+export function addItem({ kind, prompt, answer, detail = '', photo = null, deck = null, extra = null }) {
   const now = Date.now();
-  const item = { id: newId(), kind, prompt, answer, detail, photo, deck, created: now, schedule: newSchedule(now) };
+  const item = { id: newId(), kind, prompt, answer, detail, photo, deck, ...(extra || {}), created: now, schedule: newSchedule(now) };
   const ok = update((s) => {
     s.items.push(item);
   });

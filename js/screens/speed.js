@@ -2,12 +2,16 @@
 // countdown and no penalty; times are only shown if the player turns them on,
 // and only ever as a personal best.
 import * as store from '../store.js';
-import { h, button, render, screen, play, shuffle, pick, PRAISE } from '../ui.js';
+import { h, button, render, screen, play, shuffle, pick, sayEnglish } from '../ui.js';
+import { bi, tx, PRAISE } from '../i18n.js';
 import { FINDS } from '../content.js';
-import { painting } from '../art.js';
+import { painting, praiseBlock } from '../art.js';
 import { adjustLevel } from '../scheduler.js';
 
 export const SPEED_LEVELS = [4, 6, 9];
+
+const TITLE = ['پیدا کن', 'Quick find'];
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 export function runSpeed({ rounds = 10, onFinish } = {}) {
   let i = 0;
@@ -20,12 +24,13 @@ export function runSpeed({ rounds = 10, onFinish } = {}) {
     const fb = h('p', { class: 'feedback', role: 'status' });
     let start = 0;
     let missed = false;
-    const tiles = pool.map((sym) =>
-      h('button', { type: 'button', class: 'tile tile-art', 'aria-label': sym, 'data-find': sym, onClick: (e) => choose(sym, e.currentTarget) }, painting(`finds/${sym}`)),
+    const tiles = pool.map((f) =>
+      h('button', { type: 'button', class: 'tile tile-art', 'aria-label': tx(f.fa, f.en), 'data-find': f.id, onClick: (e) => choose(f, e.currentTarget) }, painting(`finds/${f.id}`)),
     );
 
-    function choose(sym, el) {
-      if (sym !== target) {
+    function choose(f, el) {
+      const s0 = store.get();
+      if (f !== target) {
         // Just a soft nudge. Keep looking.
         missed = true;
         el.classList.remove('nudge');
@@ -39,7 +44,9 @@ export function runSpeed({ rounds = 10, onFinish } = {}) {
       play('good');
       times.push(ms);
       fb.className = 'feedback good';
-      fb.textContent = pick(PRAISE);
+      const p = pick(PRAISE);
+      fb.replaceChildren(bi(`${p[0]} ${target.fa}`, `${p[1]} ${cap(target.en)}.`));
+      if (s0.settings.sound) sayEnglish(target.en);
       store.update((s) => {
         // "Success" here means found first time in a comfortable time.
         s.speed.history = [...s.speed.history, !missed && ms < 2500 + 600 * size].slice(-20);
@@ -58,9 +65,9 @@ export function runSpeed({ rounds = 10, onFinish } = {}) {
 
     render(
       screen(
-        { title: 'Quick find' },
-        h('p', { class: 'progress-text' }, `${i + 1} of ${rounds}`),
-        h('div', { class: 'target' }, h('span', {}, 'Find this one:'), h('span', { class: 'target-pic', 'data-target': target }, painting(`finds/${target}`, { alt: `a ${target}` }))),
+        { title: TITLE },
+        bi(`${i + 1} از ${rounds}`, `${i + 1} of ${rounds}`, { tag: 'p', cls: 'progress-text' }),
+        h('div', { class: 'target' }, bi('این را پیدا کنید:', 'Find this one:'), h('span', { class: 'target-pic', 'data-target': target.id }, painting(`finds/${target.id}`, { alt: tx(target.fa, target.en) })), bi(target.fa, target.en, { cls: 'target-name' })),
         h('div', { class: `grid ${size > 4 ? 'cols-3' : ''}` }, tiles),
         fb,
       ),
@@ -78,11 +85,11 @@ export function runSpeed({ rounds = 10, onFinish } = {}) {
     const showTimes = s.settings.showTimes;
     render(
       screen(
-        { title: 'Quick find' },
-        h('h1', {}, 'Good spotting.'),
-        h('p', {}, `You found all ${rounds}.`),
-        showTimes ? h('p', {}, `Your quickest find today: ${(best / 1000).toFixed(1)} seconds.${isNewBest && s.speed.best !== null ? ' Your quickest yet.' : ''}`) : null,
-        h('div', { class: 'stack' }, button('Play again', () => runSpeed({ rounds }), 'btn-primary btn-big'), h('a', { class: 'btn btn-big', href: '#/' }, 'Back to the start')),
+        { title: TITLE },
+        praiseBlock(['خوب پیدا کردید.', 'Good spotting.']),
+        bi(`هر ${rounds} تا را پیدا کردید.`, `You found all ${rounds}.`, { tag: 'p' }),
+        showTimes ? bi(`سریع‌ترین پیدا کردنِ امروز: ${(best / 1000).toFixed(1)} ثانیه.`, `Your quickest find today: ${(best / 1000).toFixed(1)} seconds.${isNewBest && s.speed.best !== null ? ' Your quickest yet.' : ''}`, { tag: 'p' }) : null,
+        h('div', { class: 'stack' }, button(['دوباره بازی کنیم', 'Play again'], () => runSpeed({ rounds }), 'btn-primary btn-big'), h('a', { class: 'btn btn-big', href: '#/' }, bi('برگشت به خانه', 'Back to the start'))),
       ),
     );
   }

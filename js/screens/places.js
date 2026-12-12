@@ -1,40 +1,40 @@
 // Where did it go? A painted room. Look, for as long as you like, at where a
 // few everyday things have been put, then tap where each one is.
 import * as store from '../store.js';
-import { h, button, render, screen, play, speak, speakButton, shuffle, pick, PRAISE } from '../ui.js';
+import { h, button, render, screen, play, speak, speakButton, shuffle, pick, sayEnglish } from '../ui.js';
+import { bi, tx, PRAISE } from '../i18n.js';
 import { ROOMS, OBJECTS } from '../content.js';
-import { painting } from '../art.js';
+import { painting, praiseBlock } from '../art.js';
 import { adjustLevel } from '../scheduler.js';
 
 export const PLACE_LEVELS = [{ objects: 1 }, { objects: 2 }, { objects: 3 }, { objects: 4 }];
 
-function at(place) {
-  return place.prep ? `${place.prep} ${place.name.toLowerCase()}` : place.name.toLowerCase();
+const at = (p) => `${p.prep} ${p.en.toLowerCase()}`;
+const verb = (o) => (o.plural ? 'are' : 'is');
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+// One short sentence per object, in both languages.
+export function sentence(o, p) {
+  return [`${o.fa} ${p.faPrep} ${p.fa} است.`, `The ${o.en} ${verb(o)} ${at(p)}.`];
 }
-function verb(o) {
-  return o.name.endsWith('s') ? 'are' : 'is';
-}
-function joinAnd(list) {
-  if (list.length <= 1) return list.join('');
-  return `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`;
-}
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function token(obj, extra = '') {
-  return h('span', { class: `token ${extra}`.trim() }, painting(obj.art, { alt: obj.name, eager: true }));
+  return h('span', { class: `token ${extra}`.trim() }, painting(obj.art, { alt: tx(obj.fa, obj.en), eager: true }));
 }
 
 // The room with a hotspot over each place.
 function roomView(room, { contents = new Map(), onTap = null } = {}) {
-  const spots = room.places.filter((p) => onTap || contents.has(p.name)).map((p) => {
-    const inner = [contents.has(p.name) ? token(contents.get(p.name)) : null, h('span', { class: 'spot-label' }, p.name)];
+  const spots = room.places.filter((p) => onTap || contents.has(p.en)).map((p) => {
+    const inner = [contents.has(p.en) ? token(contents.get(p.en)) : null, bi(p.fa, p.en, { cls: 'spot-label' })];
     const style = { left: `${p.x}%`, top: `${p.y}%`, width: `${p.w}%`, height: `${p.h}%` };
     return onTap
-      ? h('button', { type: 'button', class: 'spot', style, 'aria-label': p.name, onClick: (e) => onTap(p, e.currentTarget) }, inner)
+      ? h('button', { type: 'button', class: 'spot', style, onClick: (e) => onTap(p, e.currentTarget) }, inner)
       : h('div', { class: 'spot is-static', style }, inner);
   });
-  return h('div', { class: 'room' }, painting(`rooms/${room.id}`, { alt: `A painting of ${room.name}`, eager: true }), spots);
+  return h('div', { class: 'room' }, painting(`rooms/${room.id}`, { alt: tx(`نقاشی ${room.fa}`, `A painting of ${room.en}`), eager: true }), spots);
 }
+
+const TITLE = ['کجا رفت؟', 'Where did it go?'];
 
 export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
   let round = 0;
@@ -47,68 +47,76 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
     const room = pick(ROOMS);
     const objects = shuffle(OBJECTS).slice(0, cfg.objects);
     const spots = shuffle(room.places).slice(0, cfg.objects);
-    const where = new Map(objects.map((o, k) => [o.name, spots[k]]));
+    const where = new Map(objects.map((o, k) => [o.en, spots[k]]));
     showLook(room, objects, where);
   }
 
+  function roundLine(room) {
+    return bi(`دور ${round + 1} از ${rounds} · ${room.fa}`, `Round ${round + 1} of ${rounds} · ${cap(room.en)}`, { tag: 'p', cls: 'progress-text' });
+  }
+
   function showLook(room, objects, where) {
-    const contents = new Map(objects.map((o) => [where.get(o.name).name, o]));
-    const sentence = `${cap(joinAnd(objects.map((o) => `the ${o.name} ${verb(o)} ${at(where.get(o.name))}`)))}.`;
+    const contents = new Map(objects.map((o) => [where.get(o.en).en, o]));
+    const lines = objects.map((o) => sentence(o, where.get(o.en)));
     render(
       screen(
-        { title: 'Where did it go?' },
-        h('p', { class: 'progress-text' }, `Round ${round + 1} of ${rounds} · ${cap(room.name)}`),
-        h('h1', {}, objects.length === 1 ? 'Look where this has been put.' : 'Look where these have been put.'),
+        { title: TITLE },
+        roundLine(room),
+        objects.length === 1 ? bi('ببینید این را کجا گذاشته‌اند.', 'Look where this has been put.', { tag: 'h1' }) : bi('ببینید این‌ها را کجا گذاشته‌اند.', 'Look where these have been put.', { tag: 'h1' }),
         roomView(room, { contents }),
-        h('p', { class: 'prompt' }, sentence),
-        h('p', { class: 'muted' }, 'Take as long as you like.'),
-        h('div', { class: 'stack' }, button('I’m ready', () => ask(room, shuffle(objects), where, 0, true), 'btn-primary btn-big', { 'data-autofocus': true }), speakButton(sentence)),
+        h('ul', { class: 'look-lines' }, lines.map(([f, e]) => h('li', { class: 'prompt' }, bi(f, e)))),
+        bi('هر قدر که دوست دارید نگاه کنید.', 'Take as long as you like.', { tag: 'p', cls: 'muted' }),
+        h('div', { class: 'stack' }, button(['آماده‌ام', 'I’m ready'], () => ask(room, shuffle(objects), where, 0, true), 'btn-primary btn-big', { 'data-autofocus': true }), speakButton(lines.map((l) => l[0]).join(' '), lines.map((l) => l[1]).join(' '))),
       ),
     );
-    speak(sentence);
+    speak(lines.map((l) => l[0]).join(' '), lines.map((l) => l[1]).join(' '));
   }
 
   function ask(room, order, where, k, perfect) {
     const obj = order[k];
-    const answer = where.get(obj.name);
+    const answer = where.get(obj.en);
     let missed = false;
     const fb = h('p', { class: 'feedback', role: 'status' });
-    const found = new Map(order.slice(0, k).map((o) => [where.get(o.name).name, o]));
+    const found = new Map(order.slice(0, k).map((o) => [where.get(o.en).en, o]));
     let view;
 
-    const nextBtn = button(k + 1 < order.length ? 'Next' : 'Done', () => {
+    const nextBtn = button(k + 1 < order.length ? ['بعدی', 'Next'] : ['تمام', 'Done'], () => {
       const still = perfect && !missed;
       if (k + 1 < order.length) ask(room, order, where, k + 1, still);
       else endRound(still);
     }, 'btn-primary btn-big', { hidden: true });
 
-    const hintBtn = button('Show me', () => {
+    const hintBtn = button(['نشانم بده', 'Show me'], () => {
       missed = true;
       reveal();
     }, 'btn');
 
     function settle(spotEl, cls) {
-      view.querySelectorAll('.spot').forEach((s) => (s.disabled = true));
+      view.querySelectorAll('.spot').forEach((sp) => (sp.disabled = true));
       spotEl.classList.add(cls);
       spotEl.prepend(token(obj, 'pop'));
       hintBtn.remove();
       nextBtn.hidden = false;
       nextBtn.focus();
+      if (store.get().settings.sound) sayEnglish(sentence(obj, answer)[1]);
     }
 
     function reveal() {
       const i = room.places.indexOf(answer);
-      settle(view.querySelectorAll('.spot')[i], 'is-shown');
       fb.className = 'feedback gentle';
-      fb.textContent = `The ${obj.name} ${verb(obj)} ${at(answer)}.`;
+      const [f, e] = sentence(obj, answer);
+      fb.replaceChildren(bi(f, e));
+      settle(view.querySelectorAll('.spot')[i], 'is-shown');
     }
 
     function choose(p, el) {
       if (p === answer) {
-        settle(el, 'is-right');
+        const pr = pick(PRAISE);
+        const [f, e] = sentence(obj, answer);
         fb.className = 'feedback good';
-        fb.textContent = `${pick(PRAISE)} The ${obj.name} ${verb(obj) === 'are' ? 'were' : 'was'} there.`;
+        fb.replaceChildren(bi(`${pr[0]} ${f}`, `${pr[1]} ${e}`));
         play('good');
+        settle(el, 'is-right');
       } else {
         missed = true;
         el.classList.add('nudge');
@@ -118,18 +126,18 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
     }
 
     view = roomView(room, { contents: found, onTap: choose });
-    const q = `Where did the ${obj.name} go?`;
+    const q = [`${obj.fa} کجا بود؟`, `Where ${obj.plural ? 'were' : 'was'} the ${obj.en}?`];
     render(
       screen(
-        { title: 'Where did it go?' },
-        h('p', { class: 'progress-text' }, `Round ${round + 1} of ${rounds} · ${cap(room.name)}`),
-        h('div', { class: 'target' }, token(obj, 'big'), h('h1', { class: 'target-q' }, q)),
+        { title: TITLE },
+        roundLine(room),
+        h('div', { class: 'target' }, token(obj, 'big'), bi(q[0], q[1], { tag: 'h1', cls: 'target-q' })),
         view,
         fb,
-        h('div', { class: 'stack' }, nextBtn, hintBtn, speakButton(q)),
+        h('div', { class: 'stack' }, nextBtn, hintBtn, speakButton(q[0], q[1])),
       ),
     );
-    speak(q);
+    speak(q[0], q[1]);
   }
 
   function endRound(perfect) {
@@ -152,10 +160,12 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
     if (onFinish) return onFinish({ rounds, allFound });
     render(
       screen(
-        { title: 'Where did it go?' },
-        h('h1', {}, 'Well played.'),
-        h('p', {}, allFound > 0 ? `You found everything in ${allFound} of ${rounds} rounds.` : 'Thanks for playing. Every round is good practice.'),
-        h('div', { class: 'stack' }, button('Play again', () => runPlaces({ rounds }), 'btn-primary btn-big'), h('a', { class: 'btn btn-big', href: '#/' }, 'Back to the start')),
+        { title: TITLE },
+        praiseBlock(['خوب بازی کردید.', 'Well played.']),
+        allFound > 0
+          ? bi(`در ${allFound} دور از ${rounds} دور، همه چیز را پیدا کردید.`, `You found everything in ${allFound} of ${rounds} rounds.`, { tag: 'p' })
+          : bi('ممنون که بازی کردید. هر دور تمرین خوبی است.', 'Thanks for playing. Every round is good practice.', { tag: 'p' }),
+        h('div', { class: 'stack' }, button(['دوباره بازی کنیم', 'Play again'], () => runPlaces({ rounds }), 'btn-primary btn-big'), h('a', { class: 'btn btn-big', href: '#/' }, bi('برگشت به خانه', 'Back to the start'))),
       ),
     );
   }

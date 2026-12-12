@@ -63,51 +63,6 @@
     "sha256": "4b7db85394c5392c552555f55a95afdffea793bd30493dc91816282abe56428f"
   },
   {
-    "id": "theme-kitchen",
-    "path": "assets/art/scenes/theme-kitchen.webp",
-    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA homely kitchen with a wooden table, a bowl of eggs, a loaf of bread and a teapot, sunlight from the window.",
-    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
-    "tries": 1,
-    "date": "2026-12-11",
-    "sha256": "7d53665ee56f04d9a6f6853018d960971fe6b4e845fe7edb9dc4f99fba8fad66"
-  },
-  {
-    "id": "theme-seaside",
-    "path": "assets/art/scenes/theme-seaside.webp",
-    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA calm seaside promenade with striped deckchairs, a lighthouse in the distance and gentle waves, summer afternoon.",
-    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
-    "tries": 1,
-    "date": "2026-12-11",
-    "sha256": "a6c8865e1bd1d2085eb1e4b5bd086766f2078f4446eaee70e7e789ebbc87149e"
-  },
-  {
-    "id": "theme-market",
-    "path": "assets/art/scenes/theme-market.webp",
-    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA village market stall with crates of fruit and vegetables and buckets of flowers under a canvas awning, no signs.",
-    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
-    "tries": 1,
-    "date": "2026-12-11",
-    "sha256": "7c4ec2175fc61a11412cef0c6d1d4a6181ff1670a21cbbccedb145518876059b"
-  },
-  {
-    "id": "theme-music",
-    "path": "assets/art/scenes/theme-music.webp",
-    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA living room corner with an upright piano, a gramophone and a stack of records, warm lamp light.",
-    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
-    "tries": 1,
-    "date": "2026-12-11",
-    "sha256": "61d38f7e94c7c47c8a98bc159c043430bf4f001e1e03b0505569668fbcfbb28e"
-  },
-  {
-    "id": "theme-countryside",
-    "path": "assets/art/scenes/theme-countryside.webp",
-    "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA country lane between hedgerows and rolling green fields, a stone wall and a distant church spire, soft morning.",
-    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent)",
-    "tries": 1,
-    "date": "2026-12-11",
-    "sha256": "e10759001cfea5bb3269d3066fcfd2c6a3d3f4e7020c4bf880bef86aaacdc13d"
-  },
-  {
     "id": "room-living",
     "path": "assets/art/rooms/living.webp",
     "prompt": "Warm painterly illustration for adults, gouache and oil on textured paper, soft visible brushwork, soft golden side light, calm palette of cornflower blue, cream, sage green, honey gold, terracotta, dusty rose and walnut wood, simple uncluttered composition with one clear subject that stands out in value from its background, timeless familiar setting. No text, no letters, no numbers, no logos, no brand products, no watermark, no signature, no border, no UI. No close-up human faces.\n\nA cozy living room, eye-level three-quarter view of one wall. These six places must each be clearly visible, well separated and similar in size: a chest of drawers; a tall bookshelf; a wicker basket on the floor; a fruit bowl on a low coffee table; a windowsill with a potted plant; an armchair with a cushion. Uncluttered surfaces. No keys, glasses, wallet, phone, watch, letter, pen or umbrella anywhere in the scene.",

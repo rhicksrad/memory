@@ -1,14 +1,7 @@
 import * as store from '../store.js';
 import { h, button, render, screen, applySettings, announce, play } from '../ui.js';
-import { GOALS, PLAY_TIMES } from '../content.js';
-
-const TIME_FOR = {
-  'After breakfast': '09:00',
-  'Late morning': '11:00',
-  'After lunch': '13:30',
-  'Mid-afternoon': '15:30',
-  'In the evening': '18:30',
-};
+import { bi, tx } from '../i18n.js';
+import { GOALS, PLAY_TIMES, playTime, reasonText } from '../content.js';
 
 function toggle(label, key, help) {
   const s = store.get().settings;
@@ -17,7 +10,7 @@ function toggle(label, key, help) {
     store.update((st) => (st.settings[key] = cb.checked));
     applySettings();
   });
-  return h('label', { class: 'choice' }, cb, h('span', {}, label, help ? h('span', { class: 'help' }, help) : null));
+  return h('label', { class: 'choice' }, cb, h('span', {}, bi(label[0], label[1]), help ? bi(help[0], help[1], { cls: 'help' }) : null));
 }
 
 // A daily calendar reminder the player adds to their own calendar app. No
@@ -27,6 +20,7 @@ export function reminderIcs({ time, reason, now = new Date() }) {
   const d = new Date(now);
   const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
   const why = reason ? `You said: ${reason}` : 'About 10 minutes of practice.';
+  // Calendar apps show this text as is, so it carries both languages.
   const esc = (t) => t.replace(/\\/g, '\\\\').replace(/[,;]/g, (c) => `\\${c}`).replace(/\n/g, '\\n');
   return [
     'BEGIN:VCALENDAR',
@@ -66,11 +60,7 @@ export function showSettings() {
   const s = store.get();
   const msg = h('p', { class: 'feedback', role: 'status' });
 
-  const sizes = [
-    ['Normal', 1],
-    ['Bigger', 1.2],
-    ['Biggest', 1.4],
-  ];
+  const sizes = [[['معمولی', 'Normal'], 1], [['بزرگ‌تر', 'Bigger'], 1.2], [['خیلی بزرگ', 'Biggest'], 1.4]];
   const sizeRow = h(
     'div',
     { class: 'row' },
@@ -89,7 +79,8 @@ export function showSettings() {
     applySettings();
   });
 
-  const timeSel = h('select', { id: 'playtime' }, h('option', { value: '' }, 'No set time'), PLAY_TIMES.map((t) => h('option', { value: t, selected: s.profile.playTime === t }, t)));
+  const cur = playTime(s.profile.playTime);
+  const timeSel = h('select', { id: 'playtime' }, h('option', { value: '' }, tx('وقت مشخصی ندارم', 'No set time')), PLAY_TIMES.map((t) => h('option', { value: t.id, selected: cur?.id === t.id }, tx(t.fa, t.en))));
   timeSel.addEventListener('change', () => store.update((st) => (st.profile.playTime = timeSel.value)));
 
   const goalBoxes = GOALS.map((g) => {
@@ -99,12 +90,13 @@ export function showSettings() {
         st.profile.goals = GOALS.filter((x) => (x.id === g.id ? cb.checked : st.profile.goals.includes(x.id))).map((x) => x.id);
       }),
     );
-    return h('label', { class: 'choice' }, cb, g.label);
+    return h('label', { class: 'choice' }, cb, bi(g.fa, g.en));
   });
 
-  const nameInput = h('input', { type: 'text', id: 'name', value: s.profile.name });
+  const nameInput = h('input', { type: 'text', id: 'name', dir: 'auto', value: s.profile.name });
   nameInput.addEventListener('change', () => store.update((st) => (st.profile.name = nameInput.value.trim())));
-  const reasonInput = h('input', { type: 'text', id: 'reason', value: s.profile.reason });
+  const rt = reasonText(s.profile.reason);
+  const reasonInput = h('input', { type: 'text', id: 'reason', dir: 'auto', value: rt ? (rt.en ? `${rt.fa} / ${rt.en}` : rt.fa) : '' });
   reasonInput.addEventListener('change', () => store.update((st) => (st.profile.reason = reasonInput.value.trim())));
 
   const fileIn = h('input', { type: 'file', accept: 'application/json,.json', id: 'restore', class: 'sr-only' });
@@ -118,15 +110,15 @@ export function showSettings() {
       showSettings();
       announce('Your backup has been restored.');
     } catch {
-      msg.textContent = 'That file is not a Keep in Mind backup.';
+      msg.replaceChildren(bi('این فایل، پشتیبان «به خاطر بسپار» نیست.', 'That file is not a Keep in Mind backup.'));
     }
   });
 
   let resetArmed = false;
-  const resetBtn = button('Start over and delete everything', () => {
+  const resetBtn = button(['از نو شروع کن و همه چیز را پاک کن', 'Start over and delete everything'], () => {
     if (!resetArmed) {
       resetArmed = true;
-      resetBtn.textContent = 'Yes, delete everything on this device';
+      resetBtn.replaceChildren(bi('بله، همه چیز را از این دستگاه پاک کن', 'Yes, delete everything on this device'));
       return;
     }
     store.resetAll();
@@ -134,51 +126,69 @@ export function showSettings() {
     location.hash = '#/';
   }, 'btn-quiet');
 
+  const langRow = h('div', { class: 'row' },
+    [['fa', ['اول فارسی', 'Farsi first']], ['en', ['اول انگلیسی', 'English first']]].map(([v, label]) => {
+      const on = (s.settings.lang === 'en' ? 'en' : 'fa') === v;
+      return button(label, () => {
+        store.update((st) => (st.settings.lang = v));
+        applySettings();
+        showSettings();
+      }, on ? 'btn-primary' : '', { 'aria-pressed': String(on) });
+    }),
+  );
+
   render(
     screen(
-      { title: 'Settings' },
-      h('h1', {}, 'Settings'),
+      { title: ['تنظیمات', 'Settings'], bg: 'paper' },
+      bi('تنظیمات', 'Settings', { tag: 'h1' }),
 
-      h('h2', {}, 'Reading'),
-      h('p', {}, 'Text size'),
+      bi('زبان', 'Language', { tag: 'h2' }),
+      bi('همه چیز به هر دو زبان است. کدام اول بیاید؟', 'Everything is in both languages. Which comes first?', { tag: 'p' }),
+      langRow,
+
+      bi('خواندن', 'Reading', { tag: 'h2' }),
+      bi('اندازهٔ نوشته', 'Text size', { tag: 'p' }),
       sizeRow,
-      h('label', { class: 'choice' }, contrast, 'Extra-high contrast (yellow on black)'),
-      toggle('Read questions out loud', 'readAloud', 'Uses your device’s voice.'),
-      toggle('Sounds', 'sound', 'Soft sounds when you get one.'),
-      toggle('Show my times in Quick find', 'showTimes', 'Only your quickest time is shown.'),
+      h('label', { class: 'choice' }, contrast, bi('تضاد خیلی زیاد (زرد روی سیاه)', 'Extra-high contrast (yellow on black)')),
+      toggle(['سؤال‌ها را بلند بخوان', 'Read questions out loud'], 'readAloud', ['با صدای خود دستگاه. اگر دستگاه صدای فارسی نداشته باشد، فقط انگلیسی خوانده می‌شود.', 'Uses your device’s voice. If it has no Farsi voice, only the English is read.']),
+      toggle(['صداها', 'Sounds'], 'sound', ['صدای آرام وقتی درست می‌زنید، و تلفظ کلمه‌های انگلیسی.', 'Soft sounds when you get one, and English words said out loud.']),
+      toggle(['زمان‌هایم را در «پیدا کن» نشان بده', 'Show my times in Quick find'], 'showTimes', ['فقط سریع‌ترین زمانتان نشان داده می‌شود.', 'Only your quickest time is shown.']),
 
-      h('h2', {}, 'About you'),
-      h('label', { for: 'name' }, 'Your first name'),
+      bi('دربارهٔ شما', 'About you', { tag: 'h2' }),
+      h('label', { for: 'name' }, bi('نام کوچک شما', 'Your first name')),
       nameInput,
-      h('label', { for: 'reason' }, 'Why you play', h('span', { class: 'help' }, 'Shown on the start screen and in your reminder.')),
+      h('label', { for: 'reason' }, bi('چرا بازی می‌کنید', 'Why you play'), bi('در صفحهٔ اول و در یادآور نشان داده می‌شود.', 'Shown on the start screen and in your reminder.', { cls: 'help' })),
       reasonInput,
-      h('p', { style: { fontWeight: 700, marginTop: '1rem' } }, 'What you want to remember better'),
+      bi('چه چیزی را می‌خواهید بهتر به خاطر بسپارید', 'What you want to remember better', { tag: 'p', attrs: { style: 'font-weight:700;margin-top:1rem' } }),
       goalBoxes,
 
-      h('h2', {}, 'Daily reminder'),
-      h('label', { for: 'playtime' }, 'When you like to play'),
+      bi('یادآور روزانه', 'Daily reminder', { tag: 'h2' }),
+      h('label', { for: 'playtime' }, bi('چه وقتی دوست دارید بازی کنید', 'When you like to play')),
       timeSel,
-      h('p', { class: 'muted', style: { marginTop: '0.6rem' } }, 'This adds a daily reminder to your own calendar. You can remove it there at any time.'),
-      button('Add a reminder to my calendar', () => {
-        const time = TIME_FOR[store.get().profile.playTime] || '10:00';
-        download('keep-in-mind-reminder.ics', reminderIcs({ time, reason: store.get().profile.reason }), 'text/calendar');
+      bi('یک یادآور روزانه به تقویم خودتان اضافه می‌شود. هر وقت خواستید، همان‌جا پاکش کنید.', 'This adds a daily reminder to your own calendar. You can remove it there at any time.', { tag: 'p', cls: 'muted', attrs: { style: 'margin-top:0.6rem' } }),
+      button(['اضافه کردن یادآور به تقویمم', 'Add a reminder to my calendar'], () => {
+        const pt = playTime(store.get().profile.playTime);
+        const r = reasonText(store.get().profile.reason);
+        download('keep-in-mind-reminder.ics', reminderIcs({ time: pt ? pt.time : '10:00', reason: r ? [r.fa, r.en].filter(Boolean).join(' / ') : '' }), 'text/calendar');
       }, 'btn-block'),
 
-      h('h2', {}, 'Your data'),
-      h('p', {}, 'Everything is kept on this device only. Save a backup to move it to another device, or so a family member can add photos for you.'),
+      bi('اطلاعات شما', 'Your data', { tag: 'h2' }),
+      bi('همه چیز فقط روی همین دستگاه نگه داشته می‌شود. برای بردن به دستگاه دیگر، یا برای اینکه یکی از خانواده برایتان عکس اضافه کند، یک فایل پشتیبان ذخیره کنید.',
+        'Everything is kept on this device only. Save a backup to move it to another device, or so a family member can add photos for you.', { tag: 'p' }),
       h(
         'div',
         { class: 'stack' },
-        button('Save a backup file', () => download(`keep-in-mind-backup-${new Date().toISOString().slice(0, 10)}.json`, store.exportData(), 'application/json'), 'btn-block'),
-        h('label', { class: 'btn btn-block' }, 'Restore from a backup file', fileIn),
-        h('p', { class: 'muted small' }, 'Restoring replaces what is on this device now.'),
+        button(['ذخیرهٔ فایل پشتیبان', 'Save a backup file'], () => download(`keep-in-mind-backup-${new Date().toISOString().slice(0, 10)}.json`, store.exportData(), 'application/json'), 'btn-block'),
+        h('label', { class: 'btn btn-block' }, bi('برگرداندن از فایل پشتیبان', 'Restore from a backup file'), fileIn),
+        bi('برگرداندن، هر چه را الان روی این دستگاه است جایگزین می‌کند.', 'Restoring replaces what is on this device now.', { tag: 'p', cls: 'muted small' }),
         msg,
         resetBtn,
       ),
 
-      h('h2', {}, 'About'),
-      h('p', {}, 'Keep in Mind is for enjoyment and everyday practice of the things that matter to you. It is not a medical product and does not diagnose, treat, slow or prevent any condition. If you are worried about your memory, talk to your doctor.'),
-      h('p', { class: 'muted small' }, 'Sounds by Kenney (kenney.nl), CC0.'),
+      bi('درباره', 'About', { tag: 'h2' }),
+      bi('«به خاطر بسپار» برای لذت و تمرین روزانهٔ چیزهایی است که برایتان مهم‌اند. محصول پزشکی نیست و هیچ بیماری‌ای را تشخیص نمی‌دهد، درمان نمی‌کند، کند نمی‌کند و از آن پیشگیری نمی‌کند. اگر نگران حافظه‌تان هستید، با پزشکتان صحبت کنید.',
+        'Keep in Mind is for enjoyment and everyday practice of the things that matter to you. It is not a medical product and does not diagnose, treat, slow or prevent any condition. If you are worried about your memory, talk to your doctor.', { tag: 'p' }),
+      h('p', { class: 'muted small' }, 'Sounds by Kenney (kenney.nl), CC0. Fonts: Vazirmatn, Noto Naskh Arabic, Fraunces, Atkinson Hyperlegible (SIL OFL).'),
     ),
   );
 }

@@ -2,9 +2,12 @@
 // Think of the answer, ask for a hint if you like, then look. The player says
 // whether they knew it; a wrong answer is never shown or marked.
 import * as store from '../store.js';
-import { h, button, render, screen, play, speak, speakButton, pick, PRAISE } from '../ui.js';
+import { h, button, render, screen, play, speak, speakButton, pick, sayEnglish } from '../ui.js';
+import { bi, PRAISE } from '../i18n.js';
 import { praiseBlock } from '../art.js';
 import { pickSessionItems, SessionQueue, review, isNew } from '../scheduler.js';
+
+const TITLE = ['آدم‌ها و چیزهای من', 'My people and things'];
 
 export function runPractice({ onFinish, maxItems } = {}) {
   const now = Date.now();
@@ -15,14 +18,16 @@ export function runPractice({ onFinish, maxItems } = {}) {
     const hasAny = s.items.length > 0;
     render(
       screen(
-        { title: 'My people and things' },
-        h('h1', {}, hasAny ? 'All caught up' : 'Nothing to practice yet'),
-        h('p', {}, hasAny ? 'Everything you’ve added is fresh in mind for now. It will come back in a day or two.' : 'Add a person, a place or a routine, and it will show up here.'),
+        { title: TITLE },
+        hasAny ? bi('فعلاً همه را مرور کرده‌اید', 'All caught up', { tag: 'h1' }) : bi('هنوز چیزی برای تمرین نیست', 'Nothing to practice yet', { tag: 'h1' }),
+        hasAny
+          ? bi('هر چه اضافه کرده‌اید، فعلاً تازه در یادتان است. یکی دو روز دیگر برمی‌گردد.', 'Everything you’ve added is fresh in mind for now. It will come back in a day or two.', { tag: 'p' })
+          : bi('یک آدم، یک جا، یک برنامه یا یک کلمه اضافه کنید تا اینجا بیاید.', 'Add a person, a place, a routine or a word, and it will show up here.', { tag: 'p' }),
         h(
           'div',
           { class: 'stack' },
-          onFinish ? button('Next', () => onFinish({ practiced: 0 }), 'btn-primary btn-big') : null,
-          h('a', { class: `btn btn-big ${onFinish ? '' : 'btn-primary'}`, href: '#/add' }, 'Add a person or thing'),
+          onFinish ? button(['بعدی', 'Next'], () => onFinish({ practiced: 0 }), 'btn-primary btn-big') : null,
+          h('a', { class: `btn btn-big ${onFinish ? '' : 'btn-primary'}`, href: '#/add' }, bi('اضافه کردن آدم یا چیزی تازه', 'Add a person or thing')),
         ),
       ),
     );
@@ -38,13 +43,19 @@ export function runPractice({ onFinish, maxItems } = {}) {
     return item.photo ? h('img', { class: 'photo', src: item.photo, alt: 'Photo' }) : null;
   }
 
+  function promptBlock(item) {
+    return item.promptFa ? bi(item.promptFa, item.prompt, { tag: 'p', cls: 'prompt' }) : h('p', { class: 'prompt', dir: 'auto' }, item.prompt);
+  }
+
   function answerBlock(item) {
-    return h('div', { class: 'answer', role: 'status' }, item.answer, item.detail ? h('span', { class: 'detail' }, item.detail) : null);
+    const detail = item.detailFa || item.detail ? bi(item.detailFa || '', item.detail || '', { cls: 'detail' }) : null;
+    return h('div', { class: 'answer', role: 'status' }, h('span', { dir: 'auto', lang: item.kind === 'word' ? 'en' : null }, item.answer), detail);
   }
 
   function header() {
     const seen = total - new Set(queue.cards.map((c) => c.id)).size;
-    return h('p', { class: 'progress-text' }, `${Math.min(seen + 1, total)} of ${total}`);
+    const n = Math.min(seen + 1, total);
+    return bi(`${n} از ${total}`, `${n} of ${total}`, { tag: 'p', cls: 'progress-text' });
   }
 
   function next() {
@@ -58,63 +69,65 @@ export function runPractice({ onFinish, maxItems } = {}) {
   function showLearn(item) {
     render(
       screen(
-        { title: 'My people and things' },
+        { title: TITLE },
         header(),
-        h('p', {}, 'Something new to remember:'),
+        bi('چیز تازه‌ای برای به خاطر سپردن:', 'Something new to remember:', { tag: 'p' }),
         photo(item),
-        h('p', { class: 'prompt' }, item.prompt),
+        promptBlock(item),
         answerBlock(item),
-        h('p', { class: 'muted' }, 'Take a moment with it. Say it out loud if you like. It will come back in a little while.'),
-        speakButton(`${item.prompt} ${item.answer}. ${item.detail || ''}`),
-        h('div', { class: 'stack' }, button('Got it', () => { play('tap'); queue.learned(); next(); }, 'btn-primary btn-big', { 'data-autofocus': true })),
+        bi('چند لحظه با آن بمانید. اگر دوست دارید، بلند بگویید. کمی بعد دوباره می‌آید.', 'Take a moment with it. Say it out loud if you like. It will come back in a little while.', { tag: 'p', cls: 'muted' }),
+        speakButton(`${item.promptFa || item.prompt} ${item.answer}`, `${item.prompt} ${item.answer}. ${item.detail || ''}`),
+        h('div', { class: 'stack' }, button(['یادم ماند', 'Got it'], () => { play('tap'); queue.learned(); next(); }, 'btn-primary btn-big', { 'data-autofocus': true })),
       ),
     );
-    speak(`${item.prompt} ${item.answer}`);
+    speak(`${item.promptFa || item.prompt} ${item.answer}`, `${item.prompt} ${item.answer}`);
   }
 
   function showRecall(item) {
     let hinted = false;
     const hintBox = h('div');
-    const hintBtn = button('Give me a hint', () => {
+    const hintBtn = button(['راهنمایی', 'Give me a hint'], () => {
       hinted = true;
       hintBtn.remove();
-      hintBox.append(h('p', { class: 'hint', role: 'status' }, hintFor(item.answer)));
+      const [hf, he] = hintFor(item.answer);
+      hintBox.append(bi(hf, he, { tag: 'p', cls: 'hint', attrs: { role: 'status' } }));
       play('soft');
     }, 'btn-big');
     render(
       screen(
-        { title: 'My people and things' },
+        { title: TITLE },
         header(),
         photo(item),
-        h('p', { class: 'prompt' }, item.prompt),
-        h('p', { class: 'muted' }, 'Think of the answer, or say it out loud. Then have a look.'),
+        promptBlock(item),
+        bi('جواب را در ذهن بیاورید یا بلند بگویید. بعد نگاه کنید.', 'Think of the answer, or say it out loud. Then have a look.', { tag: 'p', cls: 'muted' }),
         hintBox,
-        speakButton(item.prompt),
-        h('div', { class: 'stack' }, button('Show me the answer', () => reveal(item, hinted), 'btn-primary btn-big', { 'data-autofocus': true }), hintBtn),
+        speakButton(item.promptFa || item.prompt, item.prompt),
+        h('div', { class: 'stack' }, button(['جواب را نشانم بده', 'Show me the answer'], () => reveal(item, hinted), 'btn-primary btn-big', { 'data-autofocus': true }), hintBtn),
       ),
     );
-    speak(item.prompt);
+    speak(item.promptFa || item.prompt, item.prompt);
   }
 
   function reveal(item, hinted) {
     play('reveal');
     render(
       screen(
-        { title: 'My people and things' },
+        { title: TITLE },
         header(),
         photo(item),
-        h('p', { class: 'prompt' }, item.prompt),
+        promptBlock(item),
         answerBlock(item),
-        h('p', {}, 'Did you remember it?'),
+        bi('یادتان آمد؟', 'Did you remember it?', { tag: 'p' }),
         h(
           'div',
           { class: 'stack' },
-          button('Yes, I remembered', () => answered(item, true), 'btn-primary btn-big', { 'data-autofocus': true }),
-          button(hinted ? 'With the hint, or not quite' : 'Not this time', () => answered(item, false), 'btn-big'),
+          button(['بله، یادم آمد', 'Yes, I remembered'], () => answered(item, true), 'btn-primary btn-big', { 'data-autofocus': true }),
+          button(hinted ? ['با راهنمایی، یا نه کاملاً', 'With the hint, or not quite'] : ['این بار نه', 'Not this time'], () => answered(item, false), 'btn-big'),
         ),
       ),
     );
-    speak(`${item.answer}. Did you remember it?`);
+    if (item.kind === 'word' && store.get().settings.sound) sayEnglish(item.answer);
+    else speak(`${item.answer}. یادتان آمد؟`, `${item.answer}. Did you remember it?`);
   }
 
   function answered(item, remembered) {
@@ -133,17 +146,17 @@ export function runPractice({ onFinish, maxItems } = {}) {
       play('good');
       interlude(pick(PRAISE), null);
     } else {
-      interlude('That’s fine.', `${item.answer}. We’ll come back to it in a moment.`);
+      interlude(['اشکالی ندارد.', 'That’s fine.'], [`${item.answer}. کمی بعد دوباره سراغش می‌آییم.`, `${item.answer}. We’ll come back to it in a moment.`]);
     }
   }
 
   function interlude(title, text) {
     render(
       screen(
-        { title: 'My people and things' },
+        { title: TITLE },
         praiseBlock(title, text ? 'forgetmenots' : undefined),
-        text ? h('p', { class: 'answer' }, text) : null,
-        h('div', { class: 'stack' }, button(queue.done ? 'Finish' : 'Next', next, 'btn-primary btn-big', { 'data-autofocus': true })),
+        text ? bi(text[0], text[1], { tag: 'p', cls: 'answer' }) : null,
+        h('div', { class: 'stack' }, button(queue.done ? ['تمام', 'Finish'] : ['بعدی', 'Next'], next, 'btn-primary btn-big', { 'data-autofocus': true })),
       ),
     );
   }
@@ -154,10 +167,10 @@ export function runPractice({ onFinish, maxItems } = {}) {
     if (onFinish) return onFinish(result);
     render(
       screen(
-        { title: 'My people and things' },
-        h('h1', {}, 'All done for now.'),
-        h('p', {}, `You practiced ${total} ${total === 1 ? 'thing' : 'things'}. They’ll come back over the next few days so they stay fresh.`),
-        h('div', { class: 'stack' }, h('a', { class: 'btn btn-primary btn-big', href: '#/' }, 'Back to the start'), h('a', { class: 'btn btn-big', href: '#/add' }, 'Add something new')),
+        { title: TITLE },
+        praiseBlock(['فعلاً تمام شد.', 'All done for now.']),
+        bi(`${total} مورد را تمرین کردید. در روزهای آینده دوباره می‌آیند تا تازه بمانند.`, `You practiced ${total} ${total === 1 ? 'thing' : 'things'}. They’ll come back over the next few days so they stay fresh.`, { tag: 'p' }),
+        h('div', { class: 'stack' }, h('a', { class: 'btn btn-primary btn-big', href: '#/' }, bi('برگشت به خانه', 'Back to the start')), h('a', { class: 'btn btn-big', href: '#/add' }, bi('اضافه کردن چیز تازه', 'Add something new'))),
       ),
     );
   }
@@ -165,12 +178,16 @@ export function runPractice({ onFinish, maxItems } = {}) {
   next();
 }
 
-// A gentle hint: the first letter of each word, the rest as dots.
+// A gentle hint, in both languages: the first letter and how many letters
+// for one word, or the first few words of a longer answer.
 export function hintFor(answer) {
   const words = answer.trim().split(/\s+/);
   if (words.length === 1) {
     const w = words[0];
-    return `It starts with “${w.charAt(0).toUpperCase()}” and has ${w.length} letters.`;
+    const firstCh = /[a-z]/i.test(w.charAt(0)) ? w.charAt(0).toUpperCase() : w.charAt(0);
+    const n = [...w.replace(/\u200c/g, '')].length;
+    return [`با «${firstCh}» شروع می‌شود و ${n} حرف دارد.`, `It starts with “${firstCh}” and has ${n} letters.`];
   }
-  return `It starts: “${words.slice(0, Math.ceil(words.length / 3)).join(' ')}…”`;
+  const start = words.slice(0, Math.ceil(words.length / 3)).join(' ');
+  return [`این‌طور شروع می‌شود: «${start}…»`, `It starts: “${start}…”`];
 }
