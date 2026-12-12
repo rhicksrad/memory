@@ -1,0 +1,35 @@
+.gate {
+  margin: 6vh auto;
+  max-width: 480px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  display: grid;
+  gap: 18px;
+  padding: 22px;
+  box-shadow: 0 14px 32px #55290212;
+}
+.gate-art {
+  background: center/cover url('../assets/art/scenes/theme-teahouse.webp');
+  height: clamp(110px, 21vh, 230px);
+  margin: -22px -22px 0;
+  border-radius: 26px 26px 0 0;
+}
+#invite {
+  font: inherit;
+  padding: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  border-radius: 14px;
+  background: white;
+  color: var(--ink);
+  border: 2px solid var(--sea);
+}
+#remember {
+  height: 26px;
+  width: 26px;
+  accent-color: var(--sea);
+}
+#message:empty {
+  display: none;
+}
