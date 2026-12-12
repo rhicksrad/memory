@@ -1,5 +1,5 @@
 import { topics } from './catalog.js';
-import { first, sets, vocabulary, painting, daily, lesson } from './everyday.js';
+import { first, sets, vocabulary, painting, daily, lesson, wordMatches } from './everyday.js';
 import { sample, groups, schedule, plan, validate } from './chapters.js';
 import { localMedia } from './book-storage.js';
 import { h, shuffle } from './ui.js';
@@ -21,6 +21,7 @@ const initial = () => ({
   sound: true,
   minutes: 3,
   round: 0,
+  games: 0,
   history: {},
   visits: {},
   trip: null,
@@ -55,6 +56,8 @@ function icon(name) {
   path.setAttribute(
     'd',
     {
+      search: 'M16 16L22 22 M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10',
+      letter: 'M2 5H22V19H2Z M2 5L12 13L22 5',
       grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
       zoom: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6M7 10h6M10 7v6',
       home: 'M2 11 12 3 22 11 M5 9V21H10V14H14V21H19V9',
@@ -86,7 +89,19 @@ function actions(...buttons) {
 function page(title, ...body) {
   stop();
   const main = view === home;
-  const inGame = [run, finish, browse, pictures, lookup, places, library, shelves, spread].includes(view);
+  const inGame = [
+    run,
+    finish,
+    browse,
+    pictures,
+    lookup,
+    places,
+    library,
+    shelves,
+    spread,
+    photoWords,
+    note,
+  ].includes(view);
   root.classList.toggle('welcome', main);
   root.classList.toggle('playing', inGame);
   const controls = body.at(-1)?.classList?.contains('play-actions') ? body.pop() : null;
@@ -195,7 +210,13 @@ const placeTitle = ['بازی‌های دیگر', 'More games'];
 function shortcuts() {
   const family = book !== sample;
   const prints = family
-    ? book.album.slice(-3).map((entry) => h('img', { src: entry[2], alt: '' }))
+    ? Array.from(
+        { length: Math.min(3, book.album.length) },
+        (_, i) =>
+          book.album[
+            (state.games + book.album.length - Math.min(3, book.album.length) + i) % book.album.length
+          ],
+      ).map((entry) => h('img', { src: entry[2], alt: '' }))
     : [art(5)];
   return h(
     'div',
@@ -211,7 +232,10 @@ function shortcuts() {
         ),
         txt(wordTitle),
       ),
-      pictures,
+      () => {
+        query = '';
+        pictures();
+      },
       'word-link',
     ),
     btn(
@@ -338,7 +362,10 @@ function advance(credit) {
     task = t.tasks[t.at];
   if (task.type === 'word' || (task.set != null && task.chosen !== undefined)) {
     const grade = credit ?? Number(task.chosen === task.id);
-    state.history[task.id] = { ...schedule(state.history[task.id], grade), help: grade <= 0 };
+    state.history[task.id] = {
+      ...schedule(state.history[task.id], task.retry && grade < 0 ? 0 : grade),
+      help: grade <= 0,
+    };
   }
   if (task.completedRound != null) state.round = task.completedRound + 1;
   t.at++;
@@ -351,6 +378,7 @@ function advance(credit) {
   }
   if (t.at === t.tasks.length) {
     state.trip = null;
+    state.games++;
     save();
     finish();
   } else {
@@ -358,21 +386,81 @@ function advance(credit) {
     run();
   }
 }
+const homeLabel = ['بازگشت به خانه', 'Back home'];
+const noteTitle = ['برای شما', 'A note for you'];
+function note() {
+  view = note;
+  page(
+    noteTitle,
+    h('section', { class: 'letter' }, tile(2, false), txt(book.closing, 'prompt')),
+    recordings(['voice']),
+    actions(btn(back, finish, 'primary')),
+  );
+}
 function finish() {
   view = finish;
-  const memory = book.album[(state.round - 1) % book.album.length];
+  const count = state.games - 1,
+    index = count % book.album.length;
+  const memory = book.album[index];
+  const lines = book.photoWords?.[index];
+  const line = lines?.[Math.floor(count / book.album.length) % lines.length];
   page(
-    ['این بار نوبت ماست', 'This time, it’s our turn'],
+    line ? memory : ['این بار نوبت ماست', 'This time, it’s our turn'],
     memory?.[2]
       ? albumPhoto(memory)
       : book.cover
         ? h('img', { class: 'photo', src: book.cover, alt: book.title[state.lang] })
         : art(0),
-    txt(book.closing, 'prompt'),
-    recordings(['voice']),
+    ...(line
+      ? [
+          photoLine(line),
+          btn(h('span', { class: 'listen' }, icon('letter'), txt(noteTitle)), note, 'note-link'),
+        ]
+      : [txt(book.closing, 'prompt'), recordings(['voice'])]),
+    actions(btn(homeLabel, home, 'primary'), btn(['یک بازی دیگر', 'Play more'], startDaily)),
+  );
+}
+function photoLine(line) {
+  const listen = (pair, cls, rate) =>
+    window.speechSynthesis
+      ? btn(
+          h('span', { class: 'listen' }, icon('sound'), txt(pair, cls)),
+          () => speak(pair[1], rate),
+          'photo-listen',
+        )
+      : txt(pair, cls);
+  return h(
+    'div',
+    { class: 'photo-line' },
+    listen(line, 'answer', 0.68),
+    listen(line.slice(2), 'phrase', 0.86),
+  );
+}
+let photoIndex, lineIndex, returnTo;
+function photoWords() {
+  view = photoWords;
+  const lines = book.photoWords[photoIndex],
+    last = lineIndex === lines.length - 1;
+  const turn = (delta) => {
+    lineIndex += delta;
+    photoWords();
+    if (state.sound) speak(lines[lineIndex][1]);
+  };
+  page(
+    ['واژه‌های عکس', 'Photo words'],
+    albumPhoto(book.album[photoIndex]),
+    photoLine(lines[lineIndex]),
     actions(
-      btn(['بازگشت به خانه', 'Back home'], home, 'primary'),
-      btn(['یک بازی دیگر', 'Play more'], startDaily),
+      btn(
+        last
+          ? returnTo === pictures
+            ? ['نتایج جستجو', 'Results']
+            : ['بازگشت به آلبوم', 'Back to album']
+          : ['واژهٔ بعدی', 'Next word'],
+        last ? returnTo : () => turn(1),
+        'primary',
+      ),
+      btn(lineIndex ? ['واژهٔ قبلی', 'Previous word'] : back, lineIndex ? () => turn(-1) : returnTo),
     ),
   );
 }
@@ -394,33 +482,102 @@ function board(cards, layout = '') {
   return h('div', { class: 'board ' + layout }, h('div', { class: 'grid' }, cards));
 }
 // Picture lookup is independent of recall practice. No history or credit changes.
-let selectedWord, selectedTopic, selectedSet;
+let selectedWord,
+  selectedTopic,
+  selectedSet,
+  query = '',
+  wordList,
+  returnGrid;
+function selectWord(id, list, origin) {
+  selectedWord = id;
+  wordList = list;
+  returnGrid = origin;
+  lookup();
+  if (state.sound) speak(wordAt(id)[1]);
+}
 const topicsTitle = ['موضوع‌ها', 'Topics'];
 const back = ['بازگشت', 'Back'];
-function pictureButton(id) {
-  return btn(
-    tile(id, false),
-    () => {
-      selectedWord = id;
-      lookup();
-      if (state.sound) speak(wordAt(id)[1]);
-    },
-    'card',
-    { 'aria-label': wordAt(id)[state.lang] },
-  );
+function pictureButton(id, _, list) {
+  const origin = view;
+  return btn(tile(id, false), () => selectWord(id, list, origin), 'card', {
+    'aria-label': wordAt(id)[state.lang],
+  });
 }
 function pictures() {
   view = pictures;
-  page(
-    wordTitle,
-    txt(['روی یک تصویر بزنید.', 'Tap a picture.'], 'prompt'),
-    h(
-      'div',
-      { class: 'picture-index' },
-      book.words.map((_, id) => pictureButton(id)),
-    ),
-    actions(btn(['واژه‌های بیشتر', 'More words'], library, 'primary')),
+  const names = [...book.words, ...vocabulary];
+  const photos = (book.photoWords || []).flatMap((section, i) =>
+    section.map((line, j) => ({ line, i, j })),
   );
+  const searchList = names.concat(photos.map((p) => p.line));
+  const holder = h('div', { class: 'results' });
+  const label = ['جستجو به فارسی یا انگلیسی', 'Search in Farsi or English'][state.lang];
+  const input = h('input', {
+    type: 'search',
+    dir: 'auto',
+    placeholder: label,
+    'aria-label': label,
+    value: query,
+    autocomplete: 'off',
+    autocapitalize: 'off',
+    spellcheck: 'false',
+    maxlength: 70,
+    enterkeyhint: 'search',
+    onInput: () => {
+      query = input.value;
+      update();
+    },
+    onKeydown: (e) => {
+      if (e.key === 'Enter') input.blur();
+    },
+  });
+  const field = h('div', { class: 'search-field' }, icon('search'), input);
+  function update() {
+    const ids = wordMatches(searchList, query);
+    const regular = ids.filter((id) => id < names.length);
+    holder.scrollTop = 0;
+    holder.replaceChildren();
+    if (!query.trim()) {
+      holder.className = 'results empty';
+      holder.append(h('div', { class: 'picture-index' }, book.words.map((_, id) => id).map(pictureButton)));
+      return;
+    }
+    holder.className = 'results';
+    if (!ids.length) {
+      holder.append(
+        txt(
+          ['واژهٔ کوتاه‌تری بنویسید یا از موضوع‌ها انتخاب کنید.', 'Try fewer letters or browse by topic.'],
+          'prompt',
+        ),
+      );
+      return;
+    }
+    holder.append(
+      ...ids.map((id) => {
+        const photo = photos[id - names.length];
+        const open = () => {
+          if (!photo) return selectWord(id, regular, pictures);
+          photoIndex = photo.i;
+          lineIndex = photo.j;
+          returnTo = pictures;
+          photoWords();
+          if (state.sound) speak(photo.line[1]);
+        };
+        return btn(
+          h(
+            'span',
+            { class: 'result' },
+            photo ? h('img', { class: 'tile', alt: '', src: book.album[photo.i][2] }) : tile(id, false),
+            txt(searchList[id]),
+            icon(window.speechSynthesis ? 'sound' : 'zoom'),
+          ),
+          open,
+        );
+      }),
+    );
+  }
+  update();
+  page(wordTitle, field, holder, actions(btn(['مرور موضوع‌ها', 'Browse by topic'], library, 'primary')));
 }
 function shelfButton(title, id, open) {
   return btn(h('span', { class: 'shelf' }, tile(id, false), txt(title)), open, 'topic');
@@ -439,7 +596,12 @@ function library() {
         }),
       ),
     ),
-    actions(btn(['واژه‌های آشنا', 'Favourites'], pictures)),
+    actions(
+      btn(['واژه‌های آشنا', 'Favourites'], () => {
+        query = '';
+        pictures();
+      }),
+    ),
   );
 }
 function shelves() {
@@ -475,11 +637,27 @@ function spread() {
 }
 function lookup() {
   view = lookup;
+  const pos = wordList.indexOf(selectedWord),
+    hasNext = pos < wordList.length - 1;
+  const grid = btn(
+    query && returnGrid === pictures ? ['نتایج جستجو', 'Results'] : ['همهٔ تصویرها', 'All pictures'],
+    returnGrid,
+    hasNext ? '' : 'primary',
+  );
   page(
-    wordTitle,
+    returnGrid === spread ? sets[selectedSet].title : wordTitle,
     illustration(selectedWord),
     ...translation(selectedWord),
-    actions(btn(['همهٔ تصویرها', 'All pictures'], selectedWord < first ? pictures : spread, 'primary')),
+    actions(
+      hasNext
+        ? btn(
+            ['واژهٔ بعدی', 'Next word'],
+            () => selectWord(wordList[pos + 1], wordList, returnGrid),
+            'primary',
+          )
+        : null,
+      grid,
+    ),
   );
 }
 function translation(id) {
@@ -532,21 +710,20 @@ function word(task) {
           ...translation(id),
           actions(
             btn(next, () => advance(task.hint ? 0 : 1), 'primary'),
-            btn(['دوباره تمرین کنیم', 'Practise again'], () => {
-              const t = state.trip;
-              const context = {
-                scene: task.review && id < first ? groups.findIndex((g) => g.includes(id)) : scene,
-                set: task.set,
-                id,
-              };
-              if (!task.retry) {
-                // Leave at least two other turns between presentations.
-                if (t.tasks.length - t.at < 4)
-                  t.tasks.push({ type: 'tray', ...context }, { type: 'match', ...context });
-                t.tasks.push({ type: 'word', ...context, retry: true });
-              }
-              advance(-1);
-            }),
+            btn(
+              task.retry ? ['فردا مرور کنیم', 'Review tomorrow'] : ['دوباره تمرین کنیم', 'Practise again'],
+              () => {
+                const t = state.trip;
+                const context = {
+                  scene: task.review && id < first ? groups.findIndex((g) => g.includes(id)) : scene,
+                  set: task.set,
+                  id,
+                };
+                // Put it back shortly, without adding unrelated games to the end.
+                if (!task.retry) t.tasks.splice(t.at + 3, 0, { type: 'word', ...context, retry: true });
+                advance(-1);
+              },
+            ),
           ),
         ]),
   );
@@ -574,6 +751,12 @@ function choose(task, prompt, ids, target, lead) {
     );
     return;
   }
+  const select = (i) => {
+    task.chosen = i;
+    save();
+    run();
+    if (state.sound) speak(wordAt(target)[1]);
+  };
   task.order ??= shuffle(ids);
   save();
   page(
@@ -582,29 +765,19 @@ function choose(task, prompt, ids, target, lead) {
     task.type === 'choice' && !task.course && book.notes ? txt(book.notes[scene], 'sub') : null,
     txt(prompt, 'prompt'),
     board(
-      task.order.map((i) =>
-        btn(
-          tile(i),
-          () => {
-            task.chosen = i;
-            save();
-            run();
-            if (state.sound) speak(wordAt(target)[1]);
-          },
-          'card',
-        ),
-      ),
+      task.order.map((i) => btn(tile(i), () => select(i), 'card')),
       ids.length === 2 ? 'two' : '',
     ),
-    task.type === 'tray'
-      ? actions(
-          btn(['دوباره ببینیم', 'Look again'], () => {
+    actions(
+      task.type === 'tray'
+        ? btn(['دوباره ببینیم', 'Look again'], () => {
             task.hidden = false;
             save();
             run();
-          }),
-        )
-      : null,
+          })
+        : null,
+      btn(['نشانم بده', 'Show me'], () => select(null)),
+    ),
   );
 }
 function find(task) {
@@ -619,6 +792,24 @@ function choice(task) {
   const q =
     task.scene === 1 && book.supper?.length ? book.supper[task.course || 0] : book.questions[task.scene];
   choose(task, q, groups[task.scene], q[2], art(task.scene));
+}
+function previewTray(items) {
+  const sound = window.speechSynthesis;
+  return h(
+    'div',
+    { class: 'tray preview' },
+    items.map((id) => {
+      const pair = wordAt(id);
+      const content = h(
+        'span',
+        { class: 'preview-word' },
+        tile(id, false),
+        txt(pair),
+        sound ? icon('sound') : null,
+      );
+      return sound ? btn(content, () => speak(pair[1], 0.72)) : h('div', {}, content);
+    }),
+  );
 }
 function tray(task) {
   const ids = pool(task);
@@ -644,8 +835,13 @@ function tray(task) {
       titleFor(task),
       task.set == null ? banner(task.scene) : null,
       task.set == null && book.notes ? txt(book.notes[task.scene], 'sub') : null,
-      txt(['به این سه تصویر نگاه کنید.', 'Take a look at these three.'], 'prompt'),
-      show(),
+      txt(
+        task.set != null && window.speechSynthesis
+          ? ['برای شنیدن، روی عکس بزنید.', 'Tap a picture to hear it.']
+          : ['به این سه تصویر نگاه کنید.', 'Take a look at these three.'],
+        'prompt',
+      ),
+      task.set == null ? show() : previewTray(task.items),
       actions(
         btn(
           ['آماده‌ام', 'I’m ready'],
@@ -907,7 +1103,18 @@ function album(task) {
     book.titles[5],
     entry[2] ? albumPhoto(entry) : art(5),
     !task.read ? txt(entry, 'prompt') : null,
-    caption,
+    book.photoWords && !task.read
+      ? row(
+          caption,
+          btn(['واژه‌های عکس', 'Photo words'], () => {
+            photoIndex = index;
+            lineIndex = 0;
+            returnTo = view;
+            photoWords();
+            if (state.sound) speak(book.photoWords[index][0][1]);
+          }),
+        )
+      : caption,
     actions(
       btn(
         !last

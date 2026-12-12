@@ -38,5 +38,9 @@ test('family books cannot contain external image URLs', () => {
     album: [['الف', 'A', data]],
   };
   assert.equal(validate(b), b);
+  const expanded = { ...b, photoWords: [[['باغ', 'Garden', 'باغ ما', 'Our garden']]] };
+  assert.equal(validate(expanded), expanded);
+  assert.throws(() => validate({ ...b, photoWords: [] }));
+  assert.throws(() => validate({ ...b, photoWords: [[['باغ', 'Garden']]] }));
   assert.throws(() => validate({ ...b, tiles: 'https://example.com/pixel.jpg' }));
 });

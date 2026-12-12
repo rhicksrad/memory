@@ -74,3 +74,44 @@ export function daily(round, minutes, history, now = Date.now()) {
   }
   return tasks;
 }
+
+// Treat Persian and Arabic keyboard variants alike. Ignore spacing and half-spaces.
+const normalized = (text) =>
+  text
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[يك]/g, (c) => (c === 'ي' ? 'ی' : 'ک'))
+    .replace(/[\p{M}\p{Cf}\p{P}\sـ]/gu, '');
+const synonyms = new Map(
+  [
+    ['lobster', ['خرچنگ دریایی', 'لابستر', 'شاه میگوی دریایی']],
+    ['shrimp', ['prawn']],
+    ['fridge', ['refrigerator', 'یخچال فریزر']],
+    ['tahchin', ['ته چین', 'tah chin']],
+    ['saffronricecake', ['tahchin']],
+    ['running shoes', ['sneakers', 'trainers', 'کتانی']],
+    ['clementine', ['mandarin', 'tangerine']],
+    ['pyjamas', ['pajamas']],
+    ['television', ['TV']],
+    ['phone', ['telephone', 'mobile', 'cellphone']],
+    ['eggplant', ['aubergine']],
+    ['soccer ball', ['football']],
+    ['adhesive bandage', ['band aid']],
+    ['pool table', ['billiards']],
+    ['doughnut', ['donut']],
+    ['coffee pot', ['cezve']],
+  ].map(([k, v]) => [normalized(k), v]),
+);
+export function wordMatches(words, query) {
+  const q = normalized(query);
+  if (!q) return [];
+  const results = [];
+  words.forEach(([fa, en], id) => {
+    const names = [fa, en, ...(synonyms.get(normalized(en)) || [])].map(normalized);
+    const score = Math.min(
+      ...names.map((n) => (n === q ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : 3)),
+    );
+    if (score < 3) results.push({ id, score });
+  });
+  return results.sort((a, b) => a.score - b.score).map((x) => x.id);
+}

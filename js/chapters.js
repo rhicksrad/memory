@@ -82,6 +82,14 @@ export function validate(b) {
     !Array.isArray(b.album) ||
     !b.album.length ||
     !b.album.every((a) => pair(a) && image(a[2]) && (!a[3] || pair(a[3]))) ||
+    (b.photoWords != null &&
+      (!list(b.photoWords, b.album.length) ||
+        !b.photoWords.every(
+          (section) =>
+            Array.isArray(section) &&
+            section.length > 0 &&
+            section.every((w) => list(w, 4) && w.every((x) => typeof x === 'string' && x.trim())),
+        ))) ||
     (b.singers && (!list(b.singers, 2) || !b.singers.every(pair))) ||
     (b.notes && (!list(b.notes, 6) || !b.notes.every(pair))) ||
     (b.supper && (!Array.isArray(b.supper) || !b.supper.every((q) => pair(q) && groups[1].includes(q[2]))))
