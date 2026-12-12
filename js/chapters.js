@@ -1,0 +1,124 @@
+// Text is always [Persian, English]. The public book uses only existing paintings.
+export const sample = {
+  id: 'garden',
+  title: ['یک روز دلنشین', 'A lovely day'],
+  greeting: ['خوش آمدید', 'Welcome'],
+  closing: ['حالا چای‌تان آماده است. نوش جان!', 'Your tea is ready. Enjoy a quiet moment.'],
+  titles: [
+    ['وقت چای', 'Tea time'],
+    ['سفرهٔ یلدا', 'A winter feast'],
+    ['کنار دریا', 'By the sea'],
+    ['بازار', 'The bazaar'],
+    ['موسیقی', 'Music'],
+    ['باغچه', 'The garden'],
+  ],
+  art: ['theme-teahouse', 'theme-yalda', 'theme-caspian', 'theme-bazaar', 'hero-autumn', 'theme-garden'],
+  pictures: [
+    'finds/pear',
+    'finds/apple',
+    'words/tea',
+    'finds/kettle',
+    'finds/goldfish',
+    'objects/umbrella',
+    'objects/glasses',
+    'objects/watch',
+    'objects/wallet',
+    'objects/keys',
+    'objects/phone',
+    'objects/pen',
+    'words/watermelon',
+    'words/pomegranate',
+    'words/pistachio',
+    'words/dates',
+  ],
+  words: [
+    ['گلابی', 'Pear', 'پِ', 'A ripe pear'],
+    ['سیب', 'Apple', 'اَ', 'A crisp apple'],
+    ['چای', 'Tea', 'تی', 'A glass of tea'],
+    ['کتری', 'Kettle', 'کِ', 'The kettle is boiling.'],
+    ['ماهی قرمز', 'Goldfish', 'گُلد', 'Look at the goldfish.'],
+    ['چتر', 'Umbrella', 'آم', 'Open the umbrella.'],
+    ['عینک', 'Glasses', 'گِلَ', 'Here are my glasses.'],
+    ['ساعت مچی', 'Watch', 'وا', 'What a lovely watch!'],
+    ['کیف پول', 'Wallet', 'وا', 'My wallet is in my bag.'],
+    ['کلیدها', 'Keys', 'کی', 'Here are my keys.'],
+    ['تلفن', 'Phone', 'فُ', 'My phone is ringing.'],
+    ['خودکار', 'Pen', 'پِ', 'May I borrow a pen?'],
+    ['هندوانه', 'Watermelon', 'وا', 'A slice of watermelon'],
+    ['انار', 'Pomegranate', 'پا', 'Pomegranate seeds'],
+    ['پسته', 'Pistachio', 'پی', 'A handful of pistachios'],
+    ['خرما', 'Dates', 'دِی', 'Dates with tea'],
+  ],
+  questions: [
+    ['کدام را دم کنیم؟', 'What shall we brew?', 2],
+    ['کدام را دانه کنیم؟', 'Which fruit has ruby seeds?', 13],
+    ['باران می‌آید. چه چیزی باز کنیم؟', 'It’s raining. What should we open?', 5],
+    ['برای باز کردن در چه لازم داریم؟', 'What opens the door?', 9],
+  ],
+  album: [
+    ['در باغ چه میوه‌ای دوست دارید بچینید؟', 'What would you pick in a garden?'],
+    ['دوست دارید با چه کسی چای بخورید؟', 'Who would you share tea with?'],
+  ],
+  artists: ['آواز', 'Song'],
+};
+export function validate(b) {
+  const list = (x, n) => Array.isArray(x) && x.length === n;
+  const pair = (x) => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'string';
+  const image = (x) =>
+    typeof x === 'string' && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/]+=*$/.test(x);
+  if (
+    !b ||
+    !/^book-[a-z0-9-]{1,48}$/.test(b.id) ||
+    ![b.title, b.greeting, b.closing, b.artists].every(pair) ||
+    !list(b.titles, 6) ||
+    !b.titles.every(pair) ||
+    !list(b.words, 16) ||
+    !b.words.every((w) => list(w, 4) && w.every((v) => typeof v === 'string')) ||
+    !list(b.questions, 4) ||
+    !b.questions.every((q, i) => pair(q) && Number.isInteger(q[2]) && groups[i].includes(q[2])) ||
+    !image(b.scenes) ||
+    !image(b.tiles) ||
+    !image(b.cover) ||
+    !Array.isArray(b.album) ||
+    !b.album.length ||
+    !b.album.every((a) => pair(a) && image(a[2]) && (!a[3] || pair(a[3]))) ||
+    (b.singers && (!list(b.singers, 2) || !b.singers.every(pair))) ||
+    (b.notes && (!list(b.notes, 6) || !b.notes.every(pair))) ||
+    (b.supper && (!Array.isArray(b.supper) || !b.supper.every((q) => pair(q) && groups[1].includes(q[2]))))
+  )
+    throw Error('Invalid book');
+  return b;
+}
+export const groups = [
+  [0, 1, 2, 3],
+  [12, 13, 14, 15],
+  [4, 5, 6, 7],
+  [8, 9, 10, 11],
+];
+export function schedule(previous = {}, credit, now = Date.now()) {
+  const level = Math.max(0, Math.min(6, (previous.level || 0) + credit));
+  const date = new Date(now);
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() + (credit === 0 ? 1 : [1, 1, 3, 7, 14, 30, 60][level]));
+  return { level, due: +date, last: now };
+}
+// Preserve the requested opening scene. Prefer overdue reviews and rotate unseen words.
+export function plan(start, minutes, history, visits, now = Date.now()) {
+  const order = [0, 3, 2, 1, 4, 5],
+    pos = order.indexOf(start);
+  const route = order.slice(pos).concat(order.slice(0, pos));
+  const tasks = [];
+  for (const scene of route.slice(0, minutes === 3 ? 1 : minutes === 5 ? 3 : 6)) {
+    const visit = visits[scene] || 0;
+    if (scene >= 4) {
+      tasks.push({ scene, type: scene === 4 ? 'music' : 'album', index: visit });
+      continue;
+    }
+    const ids = groups[scene].slice().sort((a, b) => (history[a]?.due ?? now) - (history[b]?.due ?? now));
+    tasks.push({ scene, type: ['tray', 'choice', 'word', 'match'][scene], id: ids[0] });
+    if (scene !== 2) tasks.push({ scene, type: 'word', id: ids[0] });
+    else tasks.push({ scene, type: 'choice', id: ids[0] });
+    if (minutes === 3 || minutes === 10) tasks.push({ scene, type: 'word', id: ids[1] });
+  }
+  return tasks;
+}

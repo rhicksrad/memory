@@ -1,9 +1,17 @@
+import { sample } from './js/chapters.js';
 // Offline support: cache the app shell, serve it cache-first, and refresh
 // the cache in the background so updates arrive on the next visit.
-const VERSION = 'kim-v7';
+const VERSION = 'kim-v8';
 const SHELL = [
+  ...sample.pictures.map((id) => 'assets/art/' + id + '.webp'),
+  ...sample.art.map((id) => 'assets/art/scenes/' + id + '.webp'),
   './',
   'index.html',
+  'js/book.js',
+  'js/entry.js',
+  'js/chapters.js',
+  'js/book-storage.js',
+  'css/book.css',
   'about.html',
   'manifest.webmanifest',
   'css/styles.css',
@@ -47,12 +55,22 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches
+      .open(VERSION)
+      .then((c) => c.addAll(SHELL))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k.startsWith('kim-') && k !== VERSION).map((k) => caches.delete(k))),
+      )
+      .then(() => self.clients.claim()),
   );
 });
 
