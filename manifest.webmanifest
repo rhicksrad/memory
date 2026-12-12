@@ -1,7 +1,7 @@
 {
-  "name": "Keep in Mind",
+  "name": "به خاطر بسپار · Keep in Mind",
   "short_name": "Keep in Mind",
-  "description": "Calm, simple games to practice remembering the people and things that matter to you.",
+  "description": "بازی‌های آرام برای به یاد آوردن آدم‌ها و چیزهای مهم، و یادگیری انگلیسی. Calm games to practice remembering, in Farsi and English.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,9 +9,28 @@
   "background_color": "#faf6ef",
   "theme_color": "#faf6ef",
   "icons": [
-    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
-  ]
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "assets/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "fa",
+  "dir": "auto"
 }

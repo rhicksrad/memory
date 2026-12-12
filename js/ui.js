@@ -1,5 +1,6 @@
 import * as store from './store.js';
 import { icon } from './icons.js';
+import { bi, first, applyDir } from './i18n.js';
 
 // Build DOM without innerHTML, so text the player types is always safe.
 export function h(tag, attrs = {}, ...children) {
@@ -18,8 +19,16 @@ export function h(tag, attrs = {}, ...children) {
   return el;
 }
 
+// label: a node, a string, or [fa, en] for a bilingual button.
 export function button(label, onClick, cls = '', attrs = {}) {
-  return h('button', { type: 'button', class: `btn ${cls}`.trim(), onClick, ...attrs }, label);
+  const content = Array.isArray(label) ? bi(label[0], label[1]) : label;
+  return h('button', { type: 'button', class: `btn ${cls}`.trim(), onClick, ...attrs }, content);
+}
+
+// A link styled as a button, with a bilingual label.
+export function linkBtn(href, label, cls = '', attrs = {}) {
+  const content = Array.isArray(label) ? bi(label[0], label[1]) : label;
+  return h('a', { class: `btn ${cls}`.trim(), href, ...attrs }, content);
 }
 
 // ---- Sound (Kenney Interface Sounds, CC0) --------------------------------
@@ -43,22 +52,56 @@ export function play(name) {
 }
 
 // ---- Read aloud ----------------------------------------------------------
-export function speak(text, force = false) {
+// Reads in Farsi where the device has a Farsi voice, and always in English,
+// so the player hears how English words sound.
+function voiceFor(lang) {
+  const vs = window.speechSynthesis.getVoices();
+  return vs.find((v) => v.lang.toLowerCase().replace('_', '-').startsWith(lang)) || null;
+}
+
+export function hasVoice(lang) {
+  return 'speechSynthesis' in window && !!voiceFor(lang);
+}
+
+// parts: [[lang, text], ...]
+export function speakParts(parts, { force = false, rate = 0.9 } = {}) {
   if (!force && !store.get().settings.readAloud) return;
   if (!('speechSynthesis' in window)) return;
   window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.rate = 0.9;
-  window.speechSynthesis.speak(u);
+  for (const [lang, text] of parts) {
+    if (!text) continue;
+    const v = voiceFor(lang);
+    if (lang === 'fa' && !v) continue; // no Farsi voice on this device
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang === 'fa' ? 'fa-IR' : 'en-US';
+    if (v) u.voice = v;
+    u.rate = lang === 'en' ? rate * 0.92 : rate;
+    window.speechSynthesis.speak(u);
+  }
 }
 
-export function speakButton(text) {
+export function speak(fa, en, force = false) {
+  const order = first() === 'fa' ? [['fa', fa], ['en', en]] : [['en', en], ['fa', fa]];
+  speakParts(order, { force });
+}
+
+export function speakButton(fa, en) {
   if (!('speechSynthesis' in window)) return null;
-  return h('button', { type: 'button', class: 'btn btn-quiet speak', onClick: () => speak(text, true) }, icon('speaker', { size: '1.6rem' }), 'Read this out loud');
+  return h('button', { type: 'button', class: 'btn btn-quiet speak', onClick: () => speak(fa, en, true) }, icon('speaker', { size: '1.6rem' }), bi('بلند بخوان', 'Read this out loud'));
+}
+
+// Say one English word, slowly, for learning.
+export function sayEnglish(word) {
+  speakParts([['en', word]], { force: true, rate: 0.75 });
 }
 
 // ---- Screen frame --------------------------------------------------------
 const app = () => document.getElementById('app');
+
+// Every page sits on a soft painted background: garden, tiles, paper or night.
+export function setBg(name) {
+  document.documentElement.dataset.bg = name || 'tiles';
+}
 
 export function render(...children) {
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -75,16 +118,19 @@ export function render(...children) {
 // Every screen but home has the same top bar: a way back to the start and a
 // clear way to stop.
 export function topBar({ title, showDone = true } = {}) {
+  const back = first() === 'fa' ? '→' : '←';
   return h(
     'header',
     { class: 'topbar' },
-    h('a', { class: 'btn btn-quiet', href: '#/' }, '← Start'),
-    title ? h('span', { class: 'topbar-title' }, title) : h('span'),
-    showDone ? h('a', { class: 'btn btn-quiet', href: '#/done' }, 'Done for today') : h('span'),
+    h('a', { class: 'btn btn-quiet', href: '#/' }, h('span', { 'aria-hidden': 'true', class: 'arrow' }, back), bi('خانه', 'Start')),
+    title ? bi(title[0], title[1], { cls: 'topbar-title' }) : h('span'),
+    showDone ? h('a', { class: 'btn btn-quiet', href: '#/done' }, bi('برای امروز کافی است', 'Done for today')) : h('span'),
   );
 }
 
+// opts: { title: [fa, en], showDone, bg }
 export function screen(opts, ...body) {
+  setBg(opts.bg || 'tiles');
   return [topBar(opts), h('main', { class: 'screen', id: 'main' }, ...body)];
 }
 
@@ -100,6 +146,7 @@ export function applySettings() {
   const s = store.get().settings;
   document.documentElement.style.setProperty('--scale', String(s.textSize));
   document.documentElement.dataset.contrast = s.contrast;
+  applyDir();
 }
 
 export function shuffle(arr) {
@@ -115,9 +162,3 @@ export function pick(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
-// A calm, centered moment between cards.
-export function praiseBlock(title, ic = 'check') {
-  return h('div', { class: 'praise' }, icon(ic, { size: '4rem' }), h('h1', {}, title));
-}
-
-export const PRAISE = ['Well done.', 'Lovely.', 'That’s it.', 'Nicely remembered.', 'Good.'];

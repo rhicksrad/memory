@@ -33,20 +33,43 @@ async function check(name) {
     if (v.impact === 'serious' || v.impact === 'critical') findings.push(`${name}: ${v.id} (${v.impact}) ${v.nodes.map((x) => x.target.join(' ')).slice(0, 3).join(', ')}`);
   }
 }
-const click = (name) => page.getByRole('button', { name, exact: true }).first().click();
-const link = (name) => page.getByRole('link', { name }).first().click();
+// Labels are bilingual ("Farsi English"), so match on the English part.
+const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const en = (name) => (name instanceof RegExp ? name : new RegExp(`(^|\\s)${esc(name)}$`));
+const click = (name) => page.getByRole('button', { name: en(name) }).first().click();
+const link = (name) => page.getByRole('link', { name: en(name) }).first().click();
+const NEXT = /(^|\s)(Next|Finish)$/;
+
+// Plays through card games (own practice and Two languages) until they end.
+async function playCards(prefix) {
+  const seen = new Set();
+  const shot = async (name) => { if (!seen.has(name)) { seen.add(name); await check(`${prefix}-${name}`); } };
+  for (let guard = 0; guard < 80; guard++) {
+    const text = await page.locator('main').innerText();
+    if (/Got it/.test(text)) { await shot('learn'); await click('Got it'); continue; }
+    if (/Show me the answer/.test(text)) { await shot('recall'); await click('Give me a hint'); await click('Show me the answer'); continue; }
+    if (/Did you remember it/.test(text)) { await shot('reveal'); await click(guard % 3 ? 'Yes, I remembered' : 'With the hint, or not quite'); continue; }
+    const choice = page.locator('.tile-word:not([disabled]), .tile[data-word]:not([disabled])');
+    if (await choice.count()) { await shot((await page.locator('.tile-word').count()) ? 'ask-english' : 'ask-picture'); await choice.nth(guard % 2).click(); await shot('answered'); }
+    const nextBtn = page.getByRole('button', { name: NEXT });
+    if (await nextBtn.count()) { await nextBtn.first().click(); continue; }
+    break;
+  }
+}
 
 try {
   await page.goto(base);
   await check('welcome');
   await click('Let’s begin');
-  await page.fill('#name', 'Margaret');
+  await check('language');
   await click('Next');
-  await page.getByText('Names and faces').click();
+  await page.fill('#name', 'Maryam');
+  await click('Next');
   await page.getByText('Where I keep things').click();
+  await page.getByText('My own word pairs').click();
   await check('goals');
   await click('Next');
-  await page.getByText('To keep up with my family').click();
+  await page.getByText('To get better at English').click();
   await click('Next');
   await page.getByText('After breakfast').click();
   await click('Next');
@@ -56,17 +79,24 @@ try {
   await link('Add my first one');
   await page.setInputFiles('input[type=file]', new URL('./fixtures/photo.png', import.meta.url).pathname);
   await page.waitForTimeout(300);
-  await page.fill('#a', 'Anna');
-  await page.fill('#b', 'my granddaughter');
+  await page.fill('#a', 'Sara');
+  await page.selectOption('#rel', '5');
   await check('add-person');
   await click('Save');
   await page.goto(base + '#/add/place');
-  await page.fill('#a', 'my keys');
-  await page.fill('#b', 'in the bowl by the front door');
+  await page.fill('#a', 'کلیدهایم');
+  await page.fill('#b', 'توی کاسهٔ کنار در');
   await click('Save and add another');
   await page.fill('#a', 'my glasses');
   await page.fill('#b', 'on the bedside table');
   await click('Save');
+  await page.goto(base + '#/add/word');
+  await page.fill('#a', 'نوه');
+  await page.fill('#b', 'grandchild');
+  await check('add-word');
+  await click('Save');
+  await page.goto(base + '#/add');
+  await click('Add Persian sayings');
   await page.goto(base + '#/');
   await check('home');
 
@@ -74,33 +104,27 @@ try {
   await link('Start today’s session');
   await check('session-intro');
   await click('Start');
-  for (let guard = 0; guard < 40; guard++) {
-    const text = await page.locator('main').innerText();
-    if (/Got it/.test(text)) { if (guard === 0) await check('learn'); await click('Got it'); continue; }
-    if (/Show me the answer/.test(text)) { await check('recall'); await click('Give me a hint'); await click('Show me the answer'); continue; }
-    if (/Did you remember it/.test(text)) { await check('reveal'); await click(guard % 3 ? 'Yes, I remembered' : 'With the hint, or not quite'); continue; }
-    const nextBtn = page.getByRole('button', { name: /^(Next|Finish)$/ });
-    if (await nextBtn.count()) { await nextBtn.first().click(); continue; }
-    break;
-  }
+  await playCards('practice');
   await check('between');
   await click('Carry on');
-  for (let i = 0; i < 6; i++) {
+  await playCards('pairs');
+  await click('Carry on');
+  for (let i = 0; i < 5; i++) {
     await page.locator('.tile').nth(i % 2).click();
     if (i === 0) await check('words');
-    await page.getByRole('button', { name: /Next word|Finish/ }).click();
+    await page.getByRole('button', { name: /(Next word|Finish)$/ }).click();
   }
   await click('Carry on');
   await check('places-look');
-  for (let r = 0; r < 3; r++) {
+  for (let r = 0; r < 2; r++) {
     await click('I’m ready');
     for (;;) {
       await page.locator('.room .spot').first().click();
       if (r === 0) await check('places-answer');
-      const b = page.getByRole('button', { name: /^(Next|Done)$/ });
+      const b = page.getByRole('button', { name: /(^|\s)(Next|Done)$/ });
       const label = await b.innerText();
       await b.click();
-      if (label === 'Done') break;
+      if (/Done/.test(label)) break;
     }
   }
   await check('session-end');
@@ -112,14 +136,22 @@ try {
     await page.waitForTimeout(1000);
   }
   await check('quick-find-end');
+  await page.goto(base + '#/pairs');
+  await playCards('pairs-again');
   await page.goto(base + '#/things');
   await check('things');
-  await page.getByRole('link', { name: 'Change' }).first().click();
-  await page.fill('#d', 'lives in Leeds');
+  await page.getByRole('link', { name: /Change$/ }).first().click();
+  await page.fill('#d', 'lives in Shiraz');
   await check('edit');
   await click('Save changes');
+  await page.goto(base + '#/done');
+  await check('done');
   await page.goto(base + '#/settings');
   await check('settings');
+  await click('English first');
+  await page.goto(base + '#/');
+  await check('home-english-first');
+  await page.goto(base + '#/settings');
   await page.getByText('Extra-high contrast').click();
   await page.goto(base + '#/');
   await check('home-high-contrast');

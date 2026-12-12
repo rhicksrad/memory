@@ -2,9 +2,10 @@
 // Difficulty adapts gently toward ~80% first-try success, and never climbs
 // past four steps.
 import * as store from '../store.js';
-import { h, button, render, screen, play, speak, speakButton, shuffle, pick, PRAISE } from '../ui.js';
-import { WORD_GROUPS, CATEGORY_ART } from '../content.js';
-import { painting } from '../art.js';
+import { h, button, render, screen, play, sayEnglish, shuffle, pick } from '../ui.js';
+import { bi, PRAISE } from '../i18n.js';
+import { WORD_GROUPS, CATEGORY_ART, CATEGORY_FA } from '../content.js';
+import { painting, praiseBlock } from '../art.js';
 import { adjustLevel } from '../scheduler.js';
 
 export const WORD_LEVELS = [
@@ -39,23 +40,25 @@ function shuffleWith(arr, rand) {
   return a;
 }
 
+const TITLE = ['دسته‌بندی کلمه‌ها', 'Word sort'];
+
 export function runWords({ rounds = 8, onFinish, easeOff = false } = {}) {
   let level = store.get().words.level;
   if (easeOff) level = Math.max(0, level - 1);
   const cats = chooseCategories(level);
-  const deck = shuffle(cats.flatMap((c) => shuffle(c.words).slice(0, Math.ceil(rounds / cats.length) + 1).map((w) => ({ word: w, cat: c.name }))))
+  const deck = shuffle(cats.flatMap((c) => shuffle(c.words).slice(0, Math.ceil(rounds / cats.length) + 1).map(([word, fa]) => ({ word, fa, cat: c.name }))))
     .slice(0, rounds);
   let i = 0;
   let firstTry = 0;
 
   function showRound() {
-    const { word, cat } = deck[i];
+    const { word, fa, cat } = deck[i];
     let missed = false;
     const fb = h('p', { class: 'feedback', role: 'status' });
     const tiles = cats.map((c) =>
-      h('button', { type: 'button', class: 'tile tile-art tile-cat', onClick: (e) => choose(c.name, e.currentTarget) }, painting(`categories/${CATEGORY_ART[c.name]}`), h('span', { class: 'label' }, c.name)),
+      h('button', { type: 'button', class: 'tile tile-art tile-cat', onClick: (e) => choose(c.name, e.currentTarget) }, painting(`categories/${CATEGORY_ART[c.name]}`), bi(CATEGORY_FA[c.name], c.name, { cls: 'label' })),
     );
-    const hintBtn = button('Show me', () => {
+    const hintBtn = button(['نشانم بده', 'Show me'], () => {
       missed = true;
       showAnswer();
     }, 'btn-quiet');
@@ -66,7 +69,8 @@ export function runWords({ rounds = 8, onFinish, easeOff = false } = {}) {
         if (cats[k].name === cat) t.classList.add('is-right');
       });
       fb.className = 'feedback gentle';
-      fb.textContent = `“${cap(word)}” goes with ${cat}.`;
+      fb.replaceChildren(bi(`«${fa}» (${word}) در گروه ${CATEGORY_FA[cat]} است.`, `“${cap(word)}” goes with ${cat}.`));
+      if (store.get().settings.sound) sayEnglish(word);
       hintBtn.remove();
       nextBtn.hidden = false;
       nextBtn.focus();
@@ -78,8 +82,10 @@ export function runWords({ rounds = 8, onFinish, easeOff = false } = {}) {
         el.classList.add('is-right');
         if (!missed) firstTry += 1;
         fb.className = 'feedback good';
-        fb.textContent = pick(PRAISE);
+        const p = pick(PRAISE);
+        fb.replaceChildren(bi(p[0], p[1]));
         play('good');
+        if (store.get().settings.sound) setTimeout(() => sayEnglish(word), 500);
         hintBtn.remove();
         nextBtn.hidden = false;
         nextBtn.focus();
@@ -92,7 +98,7 @@ export function runWords({ rounds = 8, onFinish, easeOff = false } = {}) {
       }
     }
 
-    const nextBtn = button(i + 1 < deck.length ? 'Next word' : 'Finish', () => {
+    const nextBtn = button(i + 1 < deck.length ? ['کلمهٔ بعدی', 'Next word'] : ['تمام', 'Finish'], () => {
       record(!missed);
       i += 1;
       if (i < deck.length) showRound();
@@ -101,16 +107,15 @@ export function runWords({ rounds = 8, onFinish, easeOff = false } = {}) {
 
     render(
       screen(
-        { title: 'Word sort' },
-        h('p', { class: 'progress-text' }, `Word ${i + 1} of ${deck.length}`),
-        h('p', {}, 'Which group does this word belong to?'),
-        h('div', { class: 'word', 'aria-live': 'polite' }, cap(word)),
+        { title: TITLE },
+        bi(`کلمهٔ ${i + 1} از ${deck.length}`, `Word ${i + 1} of ${deck.length}`, { tag: 'p', cls: 'progress-text' }),
+        bi('این کلمه مال کدام گروه است؟', 'Which group does this word belong to?', { tag: 'p' }),
+        h('div', { class: 'word word-pair', 'aria-live': 'polite' }, h('span', { class: 'w-en', lang: 'en', dir: 'ltr' }, cap(word)), h('span', { class: 'w-fa', lang: 'fa', dir: 'rtl' }, fa)),
         h('div', { class: `grid ${cats.length === 3 ? 'cols-3' : ''}` }, tiles),
         fb,
-        h('div', { class: 'stack' }, nextBtn, hintBtn, speakButton(word)),
+        h('div', { class: 'stack' }, nextBtn, hintBtn, button(['گوش کنید', 'Listen'], () => sayEnglish(word), 'btn-quiet listen')),
       ),
     );
-    speak(word);
   }
 
   function record(ok) {
@@ -129,10 +134,10 @@ export function runWords({ rounds = 8, onFinish, easeOff = false } = {}) {
     if (onFinish) return onFinish({ firstTry, total: deck.length });
     render(
       screen(
-        { title: 'Word sort' },
-        h('h1', {}, 'Nicely done.'),
-        h('p', {}, `You sorted ${deck.length} words into ${cats.map((c) => c.name.toLowerCase()).join(', ')}.`),
-        h('div', { class: 'stack' }, button('Another round', () => runWords({ rounds }), 'btn-primary btn-big'), h('a', { class: 'btn btn-big', href: '#/' }, 'Back to the start')),
+        { title: TITLE },
+        praiseBlock(['خیلی خوب بود.', 'Nicely done.']),
+        bi(`${deck.length} کلمه را در گروه‌های ${cats.map((c) => CATEGORY_FA[c.name]).join('، ')} گذاشتید.`, `You sorted ${deck.length} words into ${cats.map((c) => c.name.toLowerCase()).join(', ')}.`, { tag: 'p' }),
+        h('div', { class: 'stack' }, button(['یک دور دیگر', 'Another round'], () => runWords({ rounds }), 'btn-primary btn-big'), h('a', { class: 'btn btn-big', href: '#/' }, bi('برگشت به خانه', 'Back to the start'))),
       ),
     );
   }

@@ -1,13 +1,14 @@
 // Painted art. Every image here comes from docs/art/briefs.json and is
 // recorded in assets/art/PROVENANCE.json.
 import { h } from './ui.js';
+import { bi } from './i18n.js';
 
 export function artPath(id) {
   const [kind, name] = id.split('/');
   return `assets/art/${kind}/${name}.webp`;
 }
 
-const SIZES = { scenes: [1920, 1080], rooms: [1920, 1080], cards: [1200, 900] };
+const SIZES = { scenes: [1920, 1080], rooms: [1920, 1080], bg: [1920, 1080], cards: [1200, 900] };
 
 // alt: '' for decoration, or a description when the picture carries meaning.
 export function painting(id, { alt = '', cls = '', eager = false } = {}) {
@@ -20,15 +21,15 @@ export function seasonOf(date = new Date()) {
   return m < 2 || m === 11 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn';
 }
 
-// Each day has its own theme, like a cognitive stimulation session, so the
-// daily session never feels like the same test twice.
+// Each day has its own theme from Iranian life, like a cognitive stimulation
+// session, so the daily session never feels like the same test twice.
 export const THEMES = [
-  { id: 'garden', title: 'In the garden', words: ['nature', 'food'] },
-  { id: 'kitchen', title: 'In the kitchen', words: ['food', 'home'] },
-  { id: 'seaside', title: 'A day by the sea', words: ['outdoors', 'wardrobe'] },
-  { id: 'market', title: 'Market day', words: ['food', 'nature'] },
-  { id: 'music', title: 'An evening of music', words: ['outdoors', 'home'] },
-  { id: 'countryside', title: 'A country walk', words: ['nature', 'wardrobe'] },
+  { id: 'nowruz', fa: 'یاد نوروز', en: 'Remembering Nowruz', words: ['nature', 'food'] },
+  { id: 'teahouse', fa: 'در چایخانه', en: 'In the teahouse', words: ['home', 'food'] },
+  { id: 'caspian', fa: 'کنار دریای خزر', en: 'By the Caspian Sea', words: ['outdoors', 'wardrobe'] },
+  { id: 'bazaar', fa: 'در بازار', en: 'At the bazaar', words: ['food', 'home'] },
+  { id: 'yalda', fa: 'شب یلدا', en: 'Yalda night', words: ['wardrobe', 'food'] },
+  { id: 'garden', fa: 'باغ ایرانی', en: 'A Persian garden', words: ['nature', 'outdoors'] },
 ];
 
 export function themeOfDay(date = new Date()) {
@@ -42,9 +43,15 @@ export const VIGNETTES = ['teapot', 'songbird', 'forgetmenots', 'sunrise'];
 let vi = 0;
 export function praiseBlock(title, vignette) {
   const v = vignette || VIGNETTES[vi++ % VIGNETTES.length];
-  return h('div', { class: 'praise' }, h('span', { class: 'vignette' }, painting(`vignettes/${v}`)), h('h1', {}, title));
+  return h('div', { class: 'praise' }, h('span', { class: 'vignette' }, painting(`vignettes/${v}`)), bi(title[0], title[1], { tag: 'h1' }));
 }
 
+// title and eyebrow: [fa, en]
 export function sceneBanner(id, title, eyebrow) {
-  return h('section', { class: 'scene-banner' }, painting(id, { eager: true }), h('div', { class: 'scene-banner-text' }, eyebrow ? h('p', { class: 'eyebrow' }, eyebrow) : null, h('h1', {}, title)));
+  return h(
+    'section',
+    { class: 'scene-banner' },
+    painting(id, { eager: true }),
+    h('div', { class: 'scene-banner-text' }, eyebrow ? bi(eyebrow[0], eyebrow[1], { tag: 'p', cls: 'eyebrow' }) : null, bi(title[0], title[1], { tag: 'h1' })),
+  );
 }

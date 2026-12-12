@@ -6,6 +6,25 @@ Keep in Mind is a general wellness product for enjoyment and everyday practice. 
 
 The design follows the project's research doc, "Memory games that work and get played".
 
+## Two languages
+
+Keep in Mind is made for a native Farsi speaker who is learning English, on a phone. Every screen is
+in both languages: the first language (Farsi by default, set in Settings) on top and right-to-left,
+the other just under it. Learning English runs through every game:
+
+- **Two languages** (`js/screens/pairs.js`, deck in `js/vocab.js`): painted everyday things from a
+  Persian home. Learn each word with its picture, its English spelling and a guide to saying it in
+  Persian letters, then meet it again on the same spaced schedule as the player's own cards, as
+  Farsi→English and English→picture questions.
+- **Word sort**, **Where did it go?** and **Quick find** name every word, place and sentence in both
+  languages, and say the English out loud when sounds are on.
+- Players can add their own word pairs, people with their relation in both languages, and Persian
+  sayings with the English saying that matches.
+
+Farsi copy should be checked by a native speaker before wider release. Fonts: Vazirmatn (body) and
+Noto Naskh Arabic (headings), both SIL OFL. The week runs Saturday to Friday and the home screen shows
+the Persian calendar date.
+
 ## What it does
 
 - **First-run setup, one question per screen.** Name, what they want to remember better (names and faces, where things go, their week, anything else), why they play, when they like to play, and a text-size check. Every step can be skipped.

@@ -1,5 +1,7 @@
 import * as store from './store.js';
-import { h, render, applySettings, screen } from './ui.js';
+import { h, render, applySettings, screen, linkBtn } from './ui.js';
+import { bi } from './i18n.js';
+import { runPairs } from './screens/pairs.js';
 import { sceneBanner } from './art.js';
 import { showWelcome } from './screens/welcome.js';
 import { showHome } from './screens/home.js';
@@ -15,11 +17,13 @@ function showDone() {
   const name = store.get().profile.name;
   render(
     screen(
-      { showDone: false },
-      sceneBanner('scenes/rest', name ? `Thank you, ${name}.` : 'Thank you.', 'Done for today'),
-      h('p', {}, 'That’s all for today. Everything is saved.'),
-      h('p', {}, 'Come back whenever you like. Any day you play counts, and missing a day is fine.'),
-      h('div', { class: 'stack' }, h('a', { class: 'btn btn-primary btn-big', href: '#/' }, 'Back to the start')),
+      { showDone: false, bg: 'night' },
+      sceneBanner('scenes/rest', name ? [`ممنون، ${name}.`, `Thank you, ${name}.`] : ['ممنون.', 'Thank you.'], ['برای امروز کافی است', 'Done for today']),
+      h('div', { class: 'night-card' },
+        bi('برای امروز همین بود. همه چیز ذخیره شده است.', 'That’s all for today. Everything is saved.', { tag: 'p' }),
+        bi('هر وقت دوست داشتید برگردید. هر روزی که بازی کنید حساب است، و جا انداختن یک روز اشکالی ندارد.', 'Come back whenever you like. Any day you play counts, and missing a day is fine.', { tag: 'p' }),
+      ),
+      h('div', { class: 'stack' }, linkBtn('#/', ['برگشت به خانه', 'Back to the start'], 'btn-primary btn-big')),
     ),
   );
 }
@@ -29,6 +33,7 @@ const routes = {
   welcome: showWelcome,
   session: runSession,
   practice: () => runPractice(),
+  pairs: () => runPairs(),
   words: () => runWords(),
   places: () => runPlaces(),
   speed: () => runSpeed(),
