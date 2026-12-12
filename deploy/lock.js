@@ -69,6 +69,13 @@ async function unlock(invite) {
     document.querySelector('#app').textContent = 'دوباره باز کنید. · Please reopen the game.';
   }
 }
+// A pairing link can also be opened in the tab already showing the lock screen.
+window.addEventListener('hashchange', () => {
+  if (!location.hash.startsWith('#pair=')) return;
+  const invite = location.hash.slice(1);
+  history.replaceState(null, '', location.pathname);
+  if (form.isConnected) unlock(invite);
+});
 form.addEventListener('submit', (e) => {
   e.preventDefault();
   unlock(input.value);
