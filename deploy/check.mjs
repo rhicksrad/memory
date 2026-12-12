@@ -14,6 +14,11 @@ const headers = Object.fromEntries(
 );
 for (const engine of [chromium, webkit]) {
   const server = http.createServer((req, res) => {
+    if (req.url === '/index.html') {
+      res.writeHead(308, { Location: '/' });
+      res.end();
+      return;
+    }
     const path = resolve(dir, req.url.split('?')[0] === '/' ? 'index.html' : req.url.slice(1));
     assert(path.startsWith(dir + sep) && !req.url.includes(secret));
     try {
