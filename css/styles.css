@@ -269,23 +269,24 @@ footer.wellness { margin-top: 2.5rem; font-size: 0.85rem; color: var(--muted); b
 .art { display: block; width: 100%; height: auto; background: #efe4d2; }
 .eyebrow { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 0.2rem; }
 
-.scene-hero { position: relative; margin: 0.4rem -1rem 1rem; overflow: hidden; border-radius: 0 0 28px 28px; box-shadow: var(--shadow); }
-.scene-hero .art { aspect-ratio: 4 / 3.4; object-fit: cover; }
-.scene-hero-text {
-  position: absolute; inset: auto 0 0 0; padding: 4.5rem 1.2rem 1.2rem;
-  background: linear-gradient(to top, rgba(16, 28, 46, 0.92) 0%, rgba(16, 28, 46, 0.78) 55%, rgba(16, 28, 46, 0) 100%);
-  color: #fff;
-}
-.scene-hero-text h1 { color: #fff; font-size: 1.9rem; margin: 0.1rem 0 0.8rem; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); }
+.scene-hero { margin: 0.4rem -1rem 1rem; overflow: hidden; border-radius: 0 0 28px 28px; box-shadow: var(--shadow); background: #13233a; }
+.scene-hero-pic { position: relative; }
+.scene-hero-pic .art { aspect-ratio: 4 / 3; object-fit: cover; }
+.scene-hero-text { position: absolute; inset: auto 0 0 0; padding: 2.5rem 1.2rem 0.6rem; background: linear-gradient(to top, rgba(19, 35, 58, 1) 0%, rgba(19, 35, 58, 0.8) 45%, rgba(19, 35, 58, 0) 100%); color: #fff; }
+.scene-hero-text h1 { color: #fff; font-size: 1.55rem; margin: 0.1rem 0 0; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); }
 .scene-hero-text .eyebrow { color: #f6d58a; }
-.scene-hero-text .hero-sub { margin: 0.5rem 0 0; font-size: 0.9rem; color: #f3ece0; }
+.scene-hero-actions { padding: 0.4rem 1.2rem 1.2rem; }
+.scene-hero-actions .hero-sub { margin: 0.6rem 0 0; font-size: 0.9rem; color: #f3ece0; }
 .hero-cta { width: 100%; background: #f6d58a; color: #1d2b3a; border-color: #f6d58a; }
 .hero-cta:hover { background: #fbe3a8; }
 @media (min-width: 44rem) {
   .scene-hero { margin: 0.6rem 0 1.2rem; border-radius: 28px; }
-  .scene-hero .art { aspect-ratio: 16 / 9; }
-  .scene-hero-text { padding: 6rem 2rem 1.6rem; }
+  .scene-hero-pic .art { aspect-ratio: 16 / 8; }
+  .scene-hero-text h1 { font-size: 2.1rem; }
+  .scene-hero-text { padding: 5rem 2rem 1rem; }
+  .scene-hero-actions { padding: 0.4rem 2rem 1.6rem; display: flex; align-items: center; gap: 1.4rem; }
   .hero-cta { width: auto; }
+  .scene-hero-actions .hero-sub { margin: 0; }
 }
 
 .scene-banner { position: relative; margin: 0.4rem 0 1rem; overflow: hidden; border-radius: 22px; box-shadow: var(--shadow); }

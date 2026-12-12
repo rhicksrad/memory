@@ -21,12 +21,12 @@ function joinAnd(list) {
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function token(obj, extra = '') {
-  return h('span', { class: `token ${extra}`.trim() }, painting(obj.art, { alt: obj.name }));
+  return h('span', { class: `token ${extra}`.trim() }, painting(obj.art, { alt: obj.name, eager: true }));
 }
 
 // The room with a hotspot over each place.
 function roomView(room, { contents = new Map(), onTap = null } = {}) {
-  const spots = room.places.map((p) => {
+  const spots = room.places.filter((p) => onTap || contents.has(p.name)).map((p) => {
     const inner = [contents.has(p.name) ? token(contents.get(p.name)) : null, h('span', { class: 'spot-label' }, p.name)];
     const style = { left: `${p.x}%`, top: `${p.y}%`, width: `${p.w}%`, height: `${p.h}%` };
     return onTap

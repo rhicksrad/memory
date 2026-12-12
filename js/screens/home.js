@@ -12,7 +12,7 @@ function greeting(name) {
 }
 
 function gameTile(href, art, title, sub) {
-  return h('a', { class: 'game-card', href }, painting(`cards/${art}`), h('span', { class: 'game-card-text' }, h('span', { class: 'game-title' }, title), sub ? h('span', { class: 'game-sub' }, sub) : null));
+  return h('a', { class: 'game-card', href }, painting(`cards/${art}`, { eager: true }), h('span', { class: 'game-card-text' }, h('span', { class: 'game-title' }, title), sub ? h('span', { class: 'game-sub' }, sub) : null));
 }
 
 function rowLink(href, ic, title, sub) {
@@ -42,10 +42,11 @@ export function showHome() {
   const hero = h(
     'section',
     { class: 'scene-hero' },
-    painting(`scenes/hero-${seasonOf()}`, { eager: true }),
-    h('div', { class: 'scene-hero-text' },
-      h('p', { class: 'eyebrow' }, `Today: ${theme.title.toLowerCase()}`),
-      h('h1', {}, greeting(s.profile.name)),
+    h('div', { class: 'scene-hero-pic' },
+      painting(`scenes/hero-${seasonOf()}`, { eager: true }),
+      h('div', { class: 'scene-hero-text' }, h('p', { class: 'eyebrow' }, `Today: ${theme.title.toLowerCase()}`), h('h1', {}, greeting(s.profile.name))),
+    ),
+    h('div', { class: 'scene-hero-actions' },
       h('a', { class: 'btn btn-primary btn-big hero-cta', href: '#/session' }, doneToday ? 'Play today’s session again' : 'Start today’s session'),
       h('p', { class: 'hero-sub' }, [s.profile.playTime, 'About 10 minutes'].filter(Boolean).join(' · ')),
     ),

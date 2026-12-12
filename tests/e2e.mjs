@@ -22,7 +22,10 @@ page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 let n = 0;
 async function check(name) {
   await page.waitForTimeout(260);
+  await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 4000 }).catch(() => {});
   n += 1;
+  const broken = await page.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.getAttribute('src')));
+  for (const src of broken) errors.push(`${name}: image failed to load: ${src}`);
   if (shots) await page.screenshot({ path: `${shots}/${String(n).padStart(2, "0")}-${name}.png`, fullPage: true });
   await page.addScriptTag({ content: axeSource });
   const res = await page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }));
