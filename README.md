@@ -1,5 +1,23 @@
 # Keep in Mind
 
+## Illustrated storybook
+
+The front door is a bilingual invitation to tea. Select 3, 5 or 10 minutes for an approximate tour length or open a single scene. There is no countdown. Home pauses a game, including the current hints, card order and album page. Choosing another place asks before replacing a pause. English recall offers a Persian cue, then a written sound cue and spoken examples on supported devices.
+
+The public book uses the existing paintings. Settings → Classic games (or `?classic`) still opens the earlier experience described below, with its own data and backups.
+
+### Family editions
+
+A standalone family HTML file can be played directly in a desktop browser. On a phone, use Settings → Import family edition in the hosted storybook and select that HTML file. The app extracts the JSON from the edition script without running the file. The album and recordings stay in this browser's IndexedDB. The lightweight bookmark and word history use localStorage. Settings also accepts two audio files and a voice message that appears at the end.
+
+Keep the original edition and recordings private and backed up. Clearing browser data can erase imported media and progress. An edition contains readable photos and text. Use a trusted, dedicated origin for sensitive material, since pages on the same origin can access browser storage. Device speech may use the platform's voice service. The app sends no recordings to a server.
+
+See `js/chapters.js` for the public content, edition validation and scheduling. The private artwork uses a 2 by 3 landscape atlas and a 4 by 4 vocabulary atlas. Do not commit personal editions. After deploying over HTTPS, load once online to install the offline shell.
+
+Run `npm ci`, `npx playwright install chromium`, `npm test` and `npm run test:e2e`. To check a private standalone file and its import locally, use `BOOK=/absolute/path/to/book.html node tests/book.mjs`. Keep the file outside this repository.
+
+## Classic games
+
 Calm, failure-free memory games for people with early memory changes (MCI or early-stage Alzheimer's) who play on their own. Players practice remembering the people and things that matter in their own lives, in a short daily session.
 
 Keep in Mind is a general wellness product for enjoyment and everyday practice. It is not a medical product and does not diagnose, treat, slow or prevent any condition. Keep all copy inside those limits (see "Claims" below).

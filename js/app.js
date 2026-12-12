@@ -61,5 +61,5 @@ route();
 
 // Works offline once loaded, and can be added to the home screen.
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js',{type:'module'}).catch(() => {});
 }

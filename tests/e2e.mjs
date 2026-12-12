@@ -11,7 +11,7 @@ const axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'
 const shots = process.env.SHOTS; // optional folder for screenshots
 
 const server = await serve(0);
-const base = `http://localhost:${server.address().port}/`;
+const base = `http://localhost:${server.address().port}/?classic`;
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const page = await browser.newPage({ viewport: { width: 400, height: 860 } });
 await page.addInitScript(() => { window.__kimFast = true; }); // short pause in Where did it go?
@@ -188,7 +188,7 @@ try {
   await page.getByText('Extra-high contrast').click();
   await page.goto(base + '#/');
   await check('home-high-contrast');
-  await page.goto(base + 'about.html');
+  await page.goto(new URL('about.html',base).href);
   await check('about');
 } catch (e) {
   errors.push(`Walk-through stopped: ${e.message.split('\n')[0]}`);

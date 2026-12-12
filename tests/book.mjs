@@ -1,0 +1,116 @@
+import { chromium, webkit } from 'playwright';
+import { serve } from '../tools/serve.mjs';
+import { pathToFileURL } from 'node:url';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const server = await serve(0);
+const browser = process.env.WEBKIT
+  ? await webkit.launch({ executablePath: webkit.executablePath() })
+  : await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const context = await browser.newContext({
+  viewport: { width: 390, height: 844 },
+  reducedMotion: 'reduce',
+});
+const p = await context.newPage();
+const errors = [];
+p.on('pageerror', (e) => errors.push(e.message));
+p.setDefaultTimeout(5000);
+const base = 'http://localhost:' + server.address().port + '/';
+const edition = process.env.BOOK;
+const click = (name) => p.getByText(name, { exact: true }).first().click();
+const primary = () => p.locator('.primary').click();
+const check = async () => {
+  assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  if (!(await p.evaluate(() => !!window.axe)))
+    await p.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+  const issues = await p.evaluate(async () =>
+    (await axe.run(document)).violations
+      .filter((x) => ['critical', 'serious'].includes(x.impact))
+      .map((x) => x.id + ' ' + x.nodes[0].target),
+  );
+  errors.push(...issues);
+};
+try {
+  await p.goto(edition ? pathToFileURL(edition).href : base);
+  await click('English');
+  await check();
+  await click('10 min');
+  await primary();
+  await check();
+  await primary();
+  await p.reload();
+  await click('Continue playing');
+  await p.locator('.card').first().click();
+  await primary();
+  await click('Farsi hint');
+  await click('First sound');
+  await primary();
+  await check();
+  await p.reload();
+  await click('Continue playing');
+  await click('I remembered');
+  let finished = false;
+  for (let i = 0; i < 80; i++) {
+    const t = await p.locator('main').innerText();
+    if (t.includes('Back home')) {
+      await check();
+      await primary();
+      finished = true;
+      break;
+    }
+    if (t.includes('Find the matching pairs')) {
+      const deck = await p.evaluate(
+        () =>
+          JSON.parse(
+            localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('story-v1-'))),
+          ).trip.tasks.find((t) => t.deck).deck,
+      );
+      for (const id of new Set(deck)) {
+        await p.locator('.card').nth(deck.indexOf(id)).click();
+        await p.locator('.card').nth(deck.lastIndexOf(id)).click();
+      }
+    } else if (t.includes('Play the tune') && !t.includes('Continue')) {
+      await primary();
+      await click('Rises');
+    } else if (await p.locator('.primary').count()) await primary();
+    else await p.locator('.card').first().click();
+  }
+  assert(finished);
+  await p.setViewportSize({ width: 320, height: 680 });
+  await p.locator('header .icon').click();
+  await click('Larger text');
+  await click('High contrast');
+  await click('Home');
+  await check();
+  await p.locator('[data-place="2"]').click();
+  await check();
+  if (edition) {
+    await p.goto(base + '#family');
+    await p
+      .locator('input[type=file]')
+      .setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+    await p.getByText('The book could not be opened.', { exact: false }).waitFor();
+    await p.locator('input[type=file]').last().setInputFiles(edition);
+    await p.waitForSelector('.hero span.scene');
+    await p.reload();
+    await p.waitForSelector('.hero span.scene');
+  }
+  await p.evaluate(async () => {
+    await navigator.serviceWorker.register('sw.js', { type: 'module' });
+    await navigator.serviceWorker.ready;
+  });
+  if (process.env.WEBKIT) {
+    server.close();
+    server.closeAllConnections();
+  } else await context.setOffline(true);
+  await p.reload();
+  await p.waitForSelector('.hero');
+  await primary();
+  await p.locator('main').waitFor();
+  assert.deepEqual(errors, []);
+  console.log('Tour, reload, narrow viewport, axe, and offline checks passed.');
+} finally {
+  await browser.close();
+  server.close();
+}
