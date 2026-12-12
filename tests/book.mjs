@@ -24,7 +24,7 @@ async function checkControls() {
   const hidden = await p.evaluate(async () => {
     await document.fonts.ready;
     const buttons = document.querySelectorAll(
-      '.playing .primary, .play-actions button, .board button, .picture-index button',
+      '.playing .primary, .play-actions button, .board button, .picture-index button, .shelves button',
     );
     return [...buttons]
       .filter((button) => {
@@ -65,6 +65,20 @@ try {
   await checkControls();
   await check();
   await click('All pictures');
+  await click('More words');
+  await checkControls();
+  await check();
+  assert.equal(await p.locator('.topic').count(), 8);
+  await click('Out and about');
+  await checkControls();
+  await click('At the clinic');
+  await checkControls();
+  await p.locator('.card').first().click();
+  await p.getByText('Stethoscope', { exact: true }).waitFor();
+  await click('All pictures');
+  await click('Back');
+  await click('Topics');
+  await click('Favourites');
   await click('Home');
   await p.locator('header .icon').click();
   await click('10 min');
@@ -111,7 +125,7 @@ try {
         () =>
           JSON.parse(
             localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('story-v1-'))),
-          ).trip.tasks.find((t) => t.deck).deck,
+          ).trip.tasks.find((t) => t.deck && t.found.length < 3).deck,
       );
       for (const id of new Set(deck)) {
         await p.locator('.card').nth(deck.indexOf(id)).click();

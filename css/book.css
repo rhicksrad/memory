@@ -552,6 +552,7 @@ body:has(#app.playing) {
   display: none;
 }
 .play-body {
+  container-name: play;
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -1088,7 +1089,7 @@ body:has(#app.playing) {
 .picture-index {
   direction: ltr;
   display: grid;
-  width: min(100%, 87cqh, 566px);
+  width: min(100%, 83cqh, 566px);
   min-width: min(100%, 284px);
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(6px, 2cqw, 12px);
@@ -1345,5 +1346,138 @@ body:has(#app.playing) {
   }
   .large .play-body .row button {
     line-height: 1.06;
+  }
+}
+
+/* Each illustration has its own bounds within one of eight offline sheets. */
+.tile.painting {
+  position: relative;
+  background: #fcf7ee;
+  border-radius: 16%;
+  overflow: hidden;
+}
+.painting > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background-repeat: no-repeat;
+}
+.play-body > .hear {
+  width: fit-content;
+  min-width: min(85%, 340px);
+  align-self: center;
+  color: var(--ink);
+}
+.shelves {
+  display: grid;
+  gap: clamp(6px, 1.5cqh, 14px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(64px, 1fr));
+  height: min(100%, 700px);
+}
+.shelves.sections {
+  grid-template-rows: repeat(3, minmax(76px, 1fr));
+}
+.shelf {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  container-type: size;
+  font-size: min(1rem, 5.2cqw, 23px);
+}
+.shelf .tile {
+  width: min(90%, calc(100cqh - 2.5em), 100px);
+  flex: none;
+}
+.shelf .text {
+  line-height: 1.13;
+}
+.shelf .text span + span {
+  color: var(--accent);
+  font-size: 0.89em;
+}
+.play-body .topic {
+  box-shadow: 0 3px 6px #4527060c;
+}
+.play-body .board.spread {
+  flex-basis: min(150cqw, 100cqh, 700px);
+}
+.spread .grid {
+  width: min(100%, calc(66cqh - 5px));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@container play (max-height: 500px) {
+  .shelf {
+    font-size: min(0.92rem, 5.2cqw, 20px);
+  }
+  .sections .shelf .tile {
+    width: min(90%, calc(100cqh - 3.5em), 66px);
+  }
+}
+@container (min-aspect-ratio: 1/1) {
+  .spread .grid {
+    width: min(100%, calc(150cqh - 7px));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .shelves {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(60px, 1fr));
+  }
+  .shelves.sections {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(60px, 1fr));
+  }
+}
+@container play (max-height: 220px) {
+  .shelf .tile {
+    display: none;
+  }
+  .shelf {
+    font-size: min(0.92rem, 3.3cqw, 19px);
+  }
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  .play-body:has(.hear) {
+    display: grid;
+    grid-template-columns: 38% 1fr;
+    grid-template-rows: auto auto;
+    align-content: center;
+  }
+  .play-body:has(.hear) .board {
+    grid-area: 1 / 2 / 3 / 3;
+    height: 93cqh;
+    min-height: 96px;
+  }
+  .play-body > .hear {
+    width: 100%;
+  }
+}
+@media (max-height: 360px) and (orientation: landscape) {
+  .play-body:has(.sentence) {
+    grid-template-columns: 30% 1fr;
+    gap: 3px 8px;
+  }
+  .play-body .sentence {
+    font-size: min(1rem, 20px);
+    line-height: 1.12;
+  }
+  .play-body .answer {
+    font-size: min(1.08rem, 24px);
+  }
+  .play-body .row button {
+    font-size: min(1rem, 21px);
+  }
+}
+@media (min-width: 356px) and (max-height: 650px) {
+  .large .play-body:has(.sentence, .picture-index) {
+    gap: 6px;
+    padding-block: 4px;
+  }
+  .large .play-body .sentence {
+    line-height: 1.16;
   }
 }
