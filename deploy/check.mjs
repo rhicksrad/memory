@@ -87,6 +87,24 @@ for (const engine of [chromium, webkit]) {
     }
     await p.locator('header .home').click();
     assert.equal(await progress(), saved);
+    await p.locator('.word-link').click();
+    await p.locator('.play-actions .primary').click();
+    assert.equal(await p.locator('.topic').count(), 8);
+    await p.evaluate(async () => {
+      await Promise.all(
+        Array.from({ length: 8 }, (_, i) => {
+          const image = new Image();
+          image.src = 'assets/art/everyday/' + (i + 1) + '.webp';
+          return image.decode();
+        }),
+      );
+    });
+    await p.locator('.topic').last().click();
+    await p.locator('.topic').last().click();
+    await p.locator('.spread button').last().click();
+    await p.getByText('Piano', { exact: true }).waitFor();
+    await p.locator('header .home').click();
+    assert.equal(await progress(), saved);
     // A visit to the album, including zoom, must preserve the paused game offline.
     await p.locator('.album-button').click();
     await p.locator('.snapshot').click();

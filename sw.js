@@ -1,13 +1,16 @@
 import { sample } from './js/chapters.js';
 // Offline support: cache the app shell, serve it cache-first, and refresh
 // the cache in the background so updates arrive on the next visit.
-const VERSION = 'kim-v11';
+const VERSION = 'kim-v12';
 const SHELL = [
   ...sample.pictures.map((id) => 'assets/art/' + id + '.webp'),
   ...sample.art.map((id) => 'assets/art/scenes/' + id + '.webp'),
   './',
   'index.html',
   'js/book.js',
+  'js/catalog.js',
+  'js/everyday.js',
+  ...Array.from({ length: 8 }, (_, i) => 'assets/art/everyday/' + (i + 1) + '.webp'),
   'js/entry.js',
   'js/chapters.js',
   'js/book-storage.js',
