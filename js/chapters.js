@@ -49,6 +49,24 @@ export const sample = {
     ['پسته', 'Pistachio', 'پی', 'A handful of pistachios'],
     ['خرما', 'Dates', 'دِی', 'Dates with tea'],
   ],
+  examples: [
+    'یک گلابی رسیده',
+    'یک سیب ترد',
+    'یک استکان چای',
+    'آب کتری دارد می\u200cجوشد.',
+    'ماهی قرمز را ببین.',
+    'چتر را باز کن.',
+    'این هم عینکم.',
+    'چه ساعت مچی قشنگی!',
+    'کیف پولم توی کیفم است.',
+    'این هم کلیدهایم.',
+    'تلفنم زنگ می\u200cخورد.',
+    'می\u200cشود یک خودکار قرض بگیرم؟',
+    'یک برش هندوانه',
+    'دانه\u200cهای انار',
+    'یک مشت پسته',
+    'خرما با چای',
+  ],
   questions: [
     ['کدام را دم کنیم؟', 'What shall we brew?', 2],
     ['کدام را دانه کنیم؟', 'Which fruit has ruby seeds?', 13],
@@ -75,6 +93,8 @@ export function validate(b) {
     (b.greetings != null && (!list(b.greetings, 6) || !b.greetings.every(pair))) ||
     !list(b.words, 16) ||
     !b.words.every((w) => list(w, 4) && w.every((v) => typeof v === 'string')) ||
+    (b.examples != null &&
+      (!list(b.examples, 16) || !b.examples.every((x) => typeof x === 'string' && x.trim()))) ||
     !list(b.questions, 4) ||
     !b.questions.every((q, i) => pair(q) && Number.isInteger(q[2]) && groups[i].includes(q[2])) ||
     !image(b.scenes) ||

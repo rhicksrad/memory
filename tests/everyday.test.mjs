@@ -2,7 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { topics } from '../js/catalog.js';
-import { daily, first, lesson, painting, roundSet, sets, vocabulary, wordMatches } from '../js/everyday.js';
+import {
+  daily,
+  first,
+  lesson,
+  exampleParts,
+  painting,
+  roundSet,
+  sets,
+  vocabulary,
+  wordMatches,
+} from '../js/everyday.js';
 import { schedule } from '../js/chapters.js';
 
 test('every new word has two names, a cue, a sentence and an illustration within its sheet', () => {
@@ -90,4 +100,27 @@ test('lookup understands spacing, keyboard variants, equivalent names and partia
   assert.deepEqual(wordMatches(words, 'apple'), [3, 4]);
   assert.deepEqual(wordMatches(words, 'crane'), []);
   assert.deepEqual(wordMatches(words, '  '), []);
+});
+
+test('each example has a Persian translation and a complete English word to fill in', () => {
+  for (const [, en, , line, meaning] of vocabulary) {
+    assert.match(meaning, /\p{Script=Arabic}/u);
+    const parts = exampleParts(en, line);
+    assert.equal(parts[1].toLowerCase(), en.toLowerCase());
+    assert.equal(parts.join(''), line);
+  }
+  assert.deepEqual(exampleParts('Tea', 'A teaspoon for my tea.'), ['A teaspoon for my ', 'tea', '.']);
+  assert.equal(exampleParts('Tea', 'A teaspoon.'), null);
+});
+test('all six pictures get a sentence turn and a listening turn across visits', () => {
+  for (const [id, set] of sets.entries()) {
+    const turns = Array.from({ length: 6 }, (_, i) => lesson(id, i)).flat();
+    for (const type of ['phrase', 'tray', 'find']) {
+      const ids = turns.filter((t) => (t.phrase ? 'phrase' : t.type) === type).map((t) => t.id);
+      assert.deepEqual(
+        ids.sort((a, b) => a - b),
+        set.ids,
+      );
+    }
+  }
 });

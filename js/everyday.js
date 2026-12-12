@@ -38,12 +38,17 @@ export function roundSet(round) {
 }
 export function lesson(set, variation = 0) {
   const ids = rotate(sets[set].ids, variation % 6);
-  const types = [
-    ['tray', 'word', 'find', 'word', 'find', 'word'],
-    ['find', 'word', 'tray', 'word', 'find', 'word'],
-    ['find', 'word', 'find', 'word', 'tray', 'word'],
-  ][variation % 3];
-  const tasks = ids.map((id, i) => ({ set, scene: 0, id, type: types[i] }));
+  // As IDs rotate, each picture gets each activity once in six visits,
+  // plus a recall turn on every other visit. Positions are before the optional pairs game.
+  const trayAt = [0, 4, 2][variation % 3];
+  const phraseAt = [2, 2, 4, 4, 0, 0][variation % 6];
+  const tasks = ids.map((id, i) => ({
+    set,
+    scene: 0,
+    id,
+    type: i % 2 ? 'word' : i === trayAt ? 'tray' : 'find',
+  }));
+  tasks[phraseAt].phrase = true;
   if (variation % 2) tasks.splice(3, 0, { set, scene: 0, type: 'match' });
   return tasks;
 }
@@ -114,4 +119,17 @@ export function wordMatches(words, query) {
     if (score < 3) results.push({ id, score });
   });
   return results.sort((a, b) => a.score - b.score).map((x) => x.id);
+}
+
+// Only split on a whole word. For example, 'tea' in 'teaspoon' must stay intact.
+export function exampleParts(word, line) {
+  const lower = line.toLowerCase(),
+    target = word.toLowerCase();
+  if (!target) return null;
+  for (let at = lower.indexOf(target); at !== -1; at = lower.indexOf(target, at + 1)) {
+    const end = at + target.length;
+    if (!/[a-z]/i.test(line[at - 1] || '') && !/[a-z]/i.test(line[end] || ''))
+      return [line.slice(0, at), line.slice(at, end), line.slice(end)];
+  }
+  return null;
 }

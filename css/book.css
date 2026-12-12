@@ -1930,3 +1930,180 @@ body:has(#app.playing) {
     max-height: clamp(78px, calc(100dvh - 472px), 20dvh);
   }
 }
+
+/* The word and the example are separate listening targets. */
+.play-body :is(.say-word, .say-example) {
+  max-width: 580px;
+  width: 100%;
+  margin-inline: auto;
+  border-radius: 20px;
+  line-height: 1.28;
+}
+.play-body .say-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 3px 10px;
+}
+.play-body .say-line svg {
+  color: var(--sea);
+}
+.play-body .say-word .answer {
+  font-size: clamp(24px, 7.4cqw, 1.44rem);
+}
+.play-body .say-example {
+  background: var(--card);
+  font-weight: 400;
+}
+.example-text,
+.sentence-clue {
+  display: grid;
+  gap: 7px;
+  font-size: clamp(20px, 5.7cqw, 1.13rem);
+  line-height: 1.32;
+}
+.example-text [lang='fa'] {
+  color: var(--muted);
+  font-size: 0.97em;
+}
+.english-line strong {
+  color: var(--sea);
+  font-weight: 700;
+}
+.contrast .say-line svg,
+.contrast .english-line strong {
+  color: #ffe69d;
+}
+.blank {
+  display: inline-block;
+  width: 2.85em;
+  height: 0.95em;
+  border-radius: 5px 5px 0 0;
+  background: #e0efe7;
+  border-bottom: 3px solid var(--sea);
+  vertical-align: baseline;
+}
+.sentence-clue {
+  border-block: 1px solid var(--line);
+  padding-block: clamp(10px, 2.4cqh, 20px);
+  gap: 12px;
+}
+.sentence-clue [lang='fa'] {
+  font-weight: 700;
+  color: var(--sea);
+}
+.contrast .sentence-clue [lang='fa'] {
+  color: white;
+}
+.phrase-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 3cqw, 18px);
+  width: min(100%, 500px);
+  margin-inline: auto;
+  flex: 0 1 min(70cqw, 300px);
+  min-height: 126px;
+}
+.phrase-pair .card {
+  aspect-ratio: auto;
+  height: 100%;
+  background: var(--card);
+  border: 2px solid var(--sea);
+  box-shadow: 0 3px 0 var(--sea);
+  display: block;
+}
+.option-content {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100%;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  grid-template-rows: minmax(0, 1fr) 2.35em;
+  container-type: size;
+  font-size: clamp(18px, 5.5cqw, 1.12rem);
+  line-height: 1.13;
+  padding: 6px 4px;
+}
+.option-content .tile {
+  width: min(94%, calc(100cqh - 2.45em));
+}
+@container play (max-height:460px) {
+  .play-body:has(.say-word, .sentence-clue) {
+    gap: 8px;
+  }
+  .play-body .say-line {
+    padding: 0 3px;
+  }
+  .example-text,
+  .sentence-clue {
+    font-size: 19px;
+    gap: 5px;
+    line-height: 1.22;
+  }
+  .sentence-clue {
+    padding-block: 8px;
+  }
+  .play-body .say-word .answer {
+    font-size: 22px;
+  }
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  .play-body:has(.say-word) {
+    grid-template-columns: 30% minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 5px 10px;
+  }
+  .play-body:has(.say-word) .picture-space {
+    grid-row: 1/3;
+  }
+  .play-body:has(.say-word) .say-line .answer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 19px;
+  }
+  .play-body:has(.say-word) :is(.say-word, .say-example) {
+    padding: 3px;
+    min-height: 44px;
+  }
+  .play-body:has(.phrase-pair) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: safe center;
+    align-items: center;
+  }
+  .phrase-pair {
+    grid-area: 1/2/3/3;
+    height: min(92cqh, 230px);
+  }
+  .play-body:has(.phrase-pair) .prompt {
+    font-size: 18px;
+  }
+  .play-body .sentence-clue {
+    padding: 2px;
+    gap: 4px;
+    border: none;
+    font-size: 18px;
+  }
+  .option-content {
+    font-size: 18px;
+  }
+}
+
+.contrast .phrase-pair .card {
+  border-color: white;
+  box-shadow: 0 3px 0 white;
+}
+.contrast .blank {
+  background: #ffe69d;
+  border-color: white;
+}
+@media (max-width: 355px) {
+  .playing:has(.say-word) .play-actions button {
+    font-size: min(1rem, 6.2vw);
+  }
+}

@@ -24,7 +24,7 @@ async function checkControls() {
   const hidden = await p.evaluate(async () => {
     await document.fonts.ready;
     const buttons = document.querySelectorAll(
-      '.playing .primary, .play-actions button, .board button, .picture-index button, .shelves button, .recent-grid button, .missing-choices button',
+      '.playing .primary, .play-actions button, .board button, .picture-index button, .shelves button, .recent-grid button, .missing-choices button, .phrase-pair button, .say-word, .say-example',
     );
     return [...buttons]
       .filter((button) => {
@@ -136,6 +136,7 @@ try {
   await click('Show me');
   await primary();
   await click('Farsi hint');
+  assert.equal(await p.locator('.sentence-clue .blank').count(), 1);
   await click('First sound');
   await primary();
   await check();
@@ -145,6 +146,26 @@ try {
   await checkControls();
   await click('Next');
   await p.setViewportSize({ width: 375, height: 640 });
+  await p.locator('.phrase-pair').waitFor();
+  await checkControls();
+  await check();
+  const options = p.locator('.phrase-pair .card');
+  const labels = await options.allTextContents();
+  assert.equal(labels.length, 2);
+  const widths = await options
+    .locator('.tile')
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+  assert(widths.every((w) => w > 70));
+  assert.equal(await p.locator('.sentence-clue .blank').count(), 1);
+  await click('Show me');
+  assert(await p.locator('.say-example [lang="fa"]').innerText());
+  assert.equal(await p.locator('.english-line strong').innerText(), 'grapes');
+  await click('Look again');
+  assert.deepEqual(await options.allTextContents(), labels);
+  await click('Grapes');
+  await p.locator('.say-word').click();
+  await p.locator('.say-example').click();
+  await primary();
   let finished = false;
   for (let i = 0; i < 80; i++) {
     await checkControls();

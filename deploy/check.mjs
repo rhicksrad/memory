@@ -107,6 +107,8 @@ for (const engine of [chromium, webkit]) {
     await p.locator('.topic').last().click();
     await p.locator('.spread button').last().click();
     await p.getByText('Piano', { exact: true }).waitFor();
+    await p.locator('.say-example [lang="fa"]').waitFor();
+    await p.locator('.say-example .english-line strong').waitFor();
     await p.locator('header .home').click();
     assert.equal(await progress(), saved);
     // A visit to the album, including zoom, must preserve the paused game offline.
