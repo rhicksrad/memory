@@ -2,7 +2,14 @@ import { localMedia } from './js/book-storage.js';
 import { validate } from './js/chapters.js';
 const ref = 'family-reader-v1';
 const requested = location.hash.slice(1);
-if (location.hash) history.replaceState(null, '', location.pathname);
+let pending = new URL(location.href).searchParams.get('reminder') === '1';
+let companion;
+if (location.hash || pending) history.replaceState(null, '', location.pathname);
+navigator.serviceWorker?.addEventListener('message', (event) => {
+  if (event.data?.type !== 'open-reminder') return;
+  if (companion) companion.open();
+  else pending = true;
+});
 const form = document.querySelector('#unlock');
 const message = document.querySelector('#message');
 const input = document.querySelector('#invite');
@@ -41,6 +48,7 @@ async function unlock(invite) {
   } catch {
     return show('دوباره وصل شوید. · Reconnect and open the book again.');
   }
+  let reminders;
   try {
     const plain = await crypto.subtle.decrypt(
       { name: 'AES-GCM', iv: bytes.subarray(0, 12) },
@@ -48,7 +56,7 @@ async function unlock(invite) {
       bytes.subarray(12),
     );
     const data = new TextDecoder().decode(plain);
-    validate(JSON.parse(data));
+    reminders = validate(JSON.parse(data)).reminders;
     document.querySelector('#edition').textContent = data;
   } catch {
     return show('پیوند را بررسی کنید. · This device needs the current family link.');
@@ -64,9 +72,17 @@ async function unlock(invite) {
   input.value = '';
   form.remove();
   try {
-    await import('./js/book.js');
+    const { installCompanion } = await import('./js/book.js');
+    if (reminders) {
+      const { mountReminders } = await import('./reminders.js');
+      companion = mountReminders(reminders);
+      installCompanion(companion);
+      if (pending) companion.open();
+    }
   } catch {
-    document.querySelector('#app').textContent = 'دوباره باز کنید. · Please reopen the game.';
+    const app = document.querySelector('#app');
+    if (!app.querySelector('.hero')) app.textContent = 'دوباره باز کنید. · Please reopen the game.';
+    else app.append('یادآورها در دسترس نیستند. · Reminders unavailable. Please reopen.');
   }
 }
 // A pairing link can also be opened in the tab already showing the lock screen.

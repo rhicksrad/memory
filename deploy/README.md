@@ -15,6 +15,40 @@ node deploy/check.mjs "$HOME/site-v1" "$HOME/family.key"
 
 Verify both engines passed. The local check uses a temporary loopback server, checks the site headers, tries an invalid link, pairs a device and turns off the server before checking offline resume. No credentials are printed. Do not enable Playwright tracing or debug logs with a real key.
 
+## Optional private reminders
+
+Leave `book.reminders` out to build the ordinary private edition. To add reminders, prepare a separate Cloudflare Worker and an encrypted edition. All example values below are computed in a private assembly script outside the checkout. Keep the generated capability stable between builds and separate from the pairing key. Store it in a private file with mode `0600`.
+
+```js
+import { createHash, randomBytes } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+
+// Supply private paths and the two final HTTPS origins without trailing slashes.
+if (!existsSync(capabilityPath)) {
+  writeFileSync(capabilityPath, randomBytes(32).toString('base64url'), { mode: 0o600, flag: 'wx' });
+}
+const capability = readFileSync(capabilityPath, 'utf8').trim();
+const digest = createHash('sha256').update(capability, 'utf8').digest('base64url');
+book.reminders = {
+  origin: workerOrigin,
+  capability,
+  photo: 'data:image/jpeg;base64,' + readFileSync(photoPath).toString('base64'),
+};
+const worker = readFileSync(workerTemplatePath, 'utf8')
+  .replace('PLACEHOLDER_ORIGIN', pagesOrigin)
+  .replace('PLACEHOLDER_DIGEST', digest);
+writeFileSync(privateWorkerPath, worker, { mode: 0o600 });
+```
+
+Use `deploy/reminder-worker.mjs` as the template. The Worker receives the digest of the **encoded capability string** and the Pages origin. The book receives the Worker origin and the capability itself. Serialize the updated book into the existing `script#edition` JSON block in the private source HTML, escaping `<` as `\u003c`. Run the normal builder above. Only the encrypted payload contains the capability and photo.
+
+1. Deploy the generated module to a dedicated Worker. Bind a dedicated D1 database as `DB` and add the Cron Trigger `* * * * *`. Preserve that database across Worker updates. It holds the VAPID signing key, push routing data, schedule and delivery state. Leave request body and Authorization header logging off.
+2. Check the Worker's `GET /health` response for a recent `lastTick` after the trigger begins running. A successful API request alone does not verify the scheduler.
+3. Deploy the encrypted Pages output separately. The builder places `reminders.js` and `reminder-client.js` beside `lock.js`, adds `deploy/reminders.css` to the stylesheet and limits outbound connections to the site and configured Worker. If assembling a custom release, include these files and the exact `connect-src` directive, then regenerate the service worker file list and content hash after every change. Keep the server module outside the Pages upload.
+4. On a supported iPhone, add the site to the Home Screen and launch the installed app. Pair there if prompted. Send a test alert, allow notifications, verify receipt on that phone and explicitly enable the daily schedule. Confirm the test does not start a schedule on its own. Check that tapping an alert opens the reminder screen without recording an action.
+
+The device keeps checkmarks locally. Notifications may be delayed, suppressed or lost. For a retired device, turn reminders off while online before clearing its storage. Rolling back Pages or changing the pairing key does not cancel a schedule already stored on the Worker.
+
 ## Release and restore
 
 Use a dedicated Cloudflare Pages Direct Upload project. Deploy the contents of the release folder at the site root including _headers. Associate the desired custom domain in Pages. Verify HTTPS on the final hostname, a locked page on a clean device, and the absence of unexpected third-party scripts before using a real link. Keep the Pages subdomain and all previews locked too. The release contains encrypted book.bin and public code, without the key.

@@ -1,0 +1,233 @@
+// Run: node --test tests/reminder-worker.test.mjs. Only SQLite :memory: and mock fetch.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
+const token = randomBytes(32).toString('base64url'),
+  site = 'https://home.example';
+const source = readFileSync(new URL('../deploy/reminder-worker.mjs', import.meta.url), 'utf8')
+  .replace('PLACEHOLDER_ORIGIN', site)
+  .replace('PLACEHOLDER_DIGEST', createHash('sha256').update(token).digest('base64url'));
+const loadWorker = async (n) =>
+  (await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64') + '#' + n)).default;
+const worker = await loadWorker(1),
+  second = await loadWorker(2);
+function setup(t) {
+  const sqlite = new DatabaseSync(':memory:');
+  const DB = {
+    batch: async (queries) => Promise.all(queries.map((q) => q.run())),
+    prepare(sql) {
+      const stmt = sqlite.prepare(sql);
+      let args = [];
+      return {
+        bind(...params) {
+          args = params;
+          return this;
+        },
+        async run() {
+          return stmt.run(...args);
+        },
+        async first(field) {
+          const row = stmt.get(...args);
+          return (field ? row?.[field] : row) ?? null;
+        },
+        async all() {
+          return { results: stmt.all(...args) };
+        },
+      };
+    },
+  };
+  const env = { DB };
+  let now = Date.parse('2026-12-13T14:02:46Z'),
+    responseCode = 201;
+  const calls = [];
+  t.mock.method(Date, 'now', () => now);
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    calls.push({ url, init });
+    if (responseCode === 0) throw Error('provider suppressed');
+    return new Response(null, { status: responseCode });
+  });
+  const request = (path, data = {}, options = {}, instance = worker) =>
+    instance.fetch(
+      new Request('https://worker.example/' + path, {
+        method: options.method || 'POST',
+        headers: {
+          Origin: options.origin || site,
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + (options.token || token),
+        },
+        body: options.method ? undefined : JSON.stringify(data),
+      }),
+      env,
+    );
+  const post = async (path, data, status = 200, instance = worker) => {
+    const response = await request(path, data, {}, instance);
+    assert.equal(response.headers.get('Access-Control-Allow-Origin'), site);
+    assert.equal(response.headers.get('Cache-Control'), 'no-store');
+    const value = await response.json();
+    assert.equal(response.status, status, JSON.stringify(value));
+    return value;
+  };
+  const tick = (date, instance = worker, delayed = 0) => {
+    const scheduledTime = Date.parse(date);
+    now = scheduledTime + delayed;
+    return instance.scheduled({ scheduledTime }, env);
+  };
+  t.after(() => sqlite.close());
+  return { sqlite, env, request, post, tick, calls, code: (n) => (responseCode = n) };
+}
+const device = randomBytes(32).toString('base64url'),
+  other = randomBytes(32).toString('base64url');
+const endpoint = 'https://web.push.apple.com/QM11-apple_foo',
+  firebase = 'https://fcm.googleapis.com/fcm/send/abc:def',
+  mozilla = 'https://updates.push.services.mozilla.com/wpush/v2/abcd';
+const sub = { device, endpoint },
+  schedule = { ...sub, times: ['08:00', '19:00'] };
+test('auth, origin, strict body, endpoint and time validation', async (t) => {
+  const { request, post, calls } = setup(t);
+  assert.equal((await request('config', {}, { token: 'x'.repeat(43) })).status, 403);
+  assert.equal((await request('config', {}, { origin: 'https://other.invalid' })).status, 403);
+  assert.equal((await request('config', {}, { method: 'OPTIONS' })).status, 200);
+  await post('config', { extra: true }, 400);
+  await post('test', { ...sub, drug: 'unknown' }, 400);
+  await post('save', { ...schedule, device: 'x' }, 400);
+  for (const endpoint of [
+    'http://web.push.apple.com/foo',
+    'https://user@web.push.apple.com/foo',
+    'https://web.push.apple.com:443/foo',
+    'https://web.push.apple.com:4433/foo',
+    'https://web.push.apple.com.evil.invalid/x',
+    'https://web.push.apple.com/a/../b',
+    'https://web.push.apple.com/',
+    'https://web.push.apple.com/foo#data',
+    'https://fcm.googleapis.com@bad.invalid/abc',
+    'https://localhost/a',
+    'https://updates.push.services.mozilla.com/a\\foo',
+    'https://web.push.apple.com/' + 'x'.repeat(2048),
+  ]) {
+    await post('test', { device, endpoint }, 400);
+    await post('save', { ...schedule, endpoint }, 400);
+  }
+  for (const times of [
+    [],
+    ['7:00'],
+    ['25:00'],
+    ['02:60'],
+    ['19:00', '19:00'],
+    ['08:00', '14:00', '17:00'],
+    [null],
+    ['24:00'],
+  ]) {
+    await post('save', { ...sub, times }, 400);
+  }
+  assert.deepEqual(calls, []);
+});
+test('VAPID key persistence, ES256 signatures, per-audience reuse across isolates, test stores no devices', async (t) => {
+  const { post, sqlite, calls, code } = setup(t);
+  const [{ key }, also] = await Promise.all([post('config', {}), post('config', {}, 200, second)]);
+  assert.equal(key, also.key);
+  assert.equal(Buffer.from(key, 'base64url').length, 65);
+  await Promise.all([post('test', sub), post('test', sub, 200, second)]);
+  await post('test', { device, endpoint: firebase });
+  await post('test', { device, endpoint: mozilla });
+  assert.equal(calls[0].init.headers.Authorization, calls[1].init.headers.Authorization);
+  const pub = await crypto.subtle.importKey(
+    'raw',
+    Buffer.from(key, 'base64url'),
+    { name: 'ECDSA', namedCurve: 'P-256' },
+    false,
+    ['verify'],
+  );
+  for (const { url, init } of calls) {
+    const { Authorization, TTL } = init.headers;
+    assert.equal(init.method, 'POST');
+    assert.equal(init.redirect, 'manual');
+    assert.equal(TTL, '300');
+    assert.equal(init.body, undefined);
+    const [, jwt, raw] = Authorization.match(/^vapid t=(.+), k=(.+)$/);
+    assert.equal(raw, key);
+    const [header, payload, sig] = jwt.split('.');
+    assert.equal(
+      await crypto.subtle.verify(
+        { name: 'ECDSA', hash: 'SHA-256' },
+        pub,
+        Buffer.from(sig, 'base64url'),
+        Buffer.from(header + '.' + payload),
+      ),
+      true,
+    );
+    const claims = JSON.parse(Buffer.from(payload, 'base64url'));
+    assert.equal(claims.aud, new URL(url).origin);
+    assert.equal(claims.sub, site);
+    assert.equal(claims.exp, Math.floor(Date.now() / 1000) + 43200);
+  }
+  assert.equal(sqlite.prepare('SELECT count(*) n FROM subscriptions').get().n, 0);
+  assert.equal(sqlite.prepare('SELECT count(*) n FROM tokens').get().n, 3);
+  code(302);
+  await post('test', sub, 502);
+  code(410);
+  await post('test', sub, 410);
+  code(0);
+  assert.deepEqual(await post('test', sub, 503), { error: 'unavailable' });
+});
+test('save, replacement, status, device isolation and removal', async (t) => {
+  const { post, sqlite } = setup(t);
+  assert.deepEqual(await post('status', { device }), { times: [] });
+  assert.deepEqual(await post('save', schedule), { ok: true });
+  assert.deepEqual(await post('status', { device }), { times: schedule.times });
+  assert.deepEqual(await post('status', sub), { times: schedule.times, current: true });
+  assert.deepEqual(await post('status', { device, endpoint: firebase }), {
+    times: schedule.times,
+    current: false,
+  });
+  assert.deepEqual(await post('status', { device: other }), { times: [] });
+  await post('save', { ...schedule, device: other }, 409);
+  assert.notEqual(sqlite.prepare('SELECT id FROM subscriptions').get().id, device);
+  await post('save', { device, endpoint: firebase, times: ['07:30'] });
+  assert.deepEqual(await post('status', { device }), { times: ['07:30'] });
+  await post('remove', { device: other });
+  assert.deepEqual(await post('status', { device }), { times: ['07:30'] });
+  await post('remove', { device });
+  await post('remove', { device });
+  assert.deepEqual(await post('status', { device }), { times: [] });
+});
+test('Vancouver winter/summer, UTC date change, concurrent ticks, fresh tokens, heartbeat', async (t) => {
+  const { request, post, tick, calls } = setup(t);
+  const health = async () => (await request('health', {}, { method: 'GET' })).json();
+  assert.deepEqual(await health(), { ok: true, lastTick: null });
+  await post('save', schedule);
+  await tick('2026-12-13T14:59:00Z');
+  assert.equal(calls.length, 0);
+  const date = '2026-12-13T15:00:00Z';
+  await Promise.all([tick(date), tick(date, second)]);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(await health(), { ok: true, lastTick: Date.parse(date) });
+  await tick(date);
+  assert.equal(calls.length, 1);
+  await tick('2026-12-14T02:00:00Z');
+  assert.equal(calls.length, 2);
+  await tick('2026-12-14T15:00:00Z');
+  assert.equal(calls.length, 3);
+  assert.notEqual(calls[0].init.headers.Authorization, calls[2].init.headers.Authorization);
+  await tick('2027-07-14T15:00:00Z');
+  assert.equal(calls.length, 4);
+  await tick('2027-07-15T15:00:00Z', worker, 300000);
+  assert.equal(calls.length, 4);
+  await post('remove', { device });
+  await tick('2027-07-15T15:00:00Z');
+  assert.equal(calls.length, 4);
+});
+test('expired endpoints are removed and cannot send again', async (t) => {
+  const { post, tick, calls, code } = setup(t);
+  await post('save', schedule);
+  code(404);
+  await tick('2026-12-13T15:00:00Z');
+  assert.deepEqual(await post('status', { device }), { times: [] });
+  await tick('2026-12-14T02:00:00Z');
+  assert.equal(calls.length, 1);
+  await post('save', schedule);
+  code(410);
+  await post('test', sub, 410);
+  assert.deepEqual(await post('status', { device }), { times: [] });
+});
