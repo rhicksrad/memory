@@ -24,11 +24,36 @@ for (const path of [source, keyPath, output]) {
 process.chdir(root);
 const text = (p) => read(p, 'utf8');
 const data = text(source).split('<script id="edition" type="application/json">')[1]?.split('</script>')[0];
-validate(JSON.parse(data));
+let edition;
+try {
+  edition = JSON.parse(data);
+} catch {
+  // Never include a snippet of the private source in a parsing error.
+  throw Error('Invalid private edition JSON');
+}
+const { reminders } = validate(edition);
+if (reminders !== undefined) {
+  const { origin, capability, photo } = reminders ?? {};
+  // Only an exact HTTPS hostname can be interpolated into the CSP. In
+  // particular, URL parsing alone would also allow a wildcard hostname.
+  if (
+    typeof origin !== 'string' ||
+    !/^https:\/\/[a-z0-9.-]+$/.test(origin) ||
+    !URL.canParse(origin) ||
+    new URL(origin).origin !== origin ||
+    typeof capability !== 'string' ||
+    !/^[A-Za-z0-9_-]{43}$/.test(capability) ||
+    typeof photo !== 'string' ||
+    !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(photo)
+  )
+    throw Error('Invalid reminder configuration');
+}
 if (!existsSync(keyPath))
   write(keyPath, randomBytes(32).toString('base64url'), { mode: 0o600, flag: 'wx' });
 const key = Buffer.from(text(keyPath).trim(), 'base64url');
 if (key.length !== 32) throw Error('Wrong key length');
+if (reminders && reminders.capability === key.toString('base64url'))
+  throw Error('The reminder capability must be independent of the pairing key');
 const iv = randomBytes(12);
 const cipher = createCipheriv('aes-256-gcm', key, iv);
 const payload = Buffer.concat([iv, cipher.update(data, 'utf8'), cipher.final(), cipher.getAuthTag()]);
@@ -59,7 +84,13 @@ for (const path of [
 }
 out('book.bin', payload);
 out('lock.js', text('deploy/lock.js'));
-out('css/book.css', text('css/book.css') + '\n' + text('deploy/gate.css'));
+const styles = [text('css/book.css'), text('deploy/gate.css')];
+if (reminders) {
+  out('reminders.js', text('deploy/reminders.js'));
+  out('reminder-client.js', text('deploy/reminder-client.js'));
+  styles.push(text('deploy/reminders.css'));
+}
+out('css/book.css', styles.join('\n'));
 out(
   'index.html',
   text('index.html')
@@ -75,7 +106,7 @@ out(
   X-Frame-Options: DENY
   X-Robots-Tag: noindex, nofollow, noarchive
   Permissions-Policy: microphone=(), camera=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; form-action 'none'; base-uri 'none'
+  Content-Security-Policy: default-src 'self';${reminders ? " connect-src 'self' " + reminders.origin + ';' : ''} script-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; form-action 'none'; base-uri 'none'
   Cache-Control: no-cache
 `,
 );

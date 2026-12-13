@@ -1,0 +1,264 @@
+/* The paired edition's optional journal follows the physical organizer. */
+#app.welcome main > button.pillbox-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: center;
+  border-radius: 50px;
+  min-height: 48px;
+  font-size: clamp(17px, 0.92rem, 23px);
+  padding-inline: 20px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: 0 3px 10px #39270522;
+}
+:is(.pillbox-link, #pillbox) svg {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  flex: none;
+}
+.pillbox-link .box-sun,
+.box-day .box-sun {
+  color: #975202;
+}
+.pillbox-link .box-moon {
+  color: #203f68;
+}
+:is(.pillbox-link, #pillbox) :is(.box-moon, .box-sun) {
+  fill: currentColor;
+}
+body:has(#pillbox[open]) {
+  overflow: hidden;
+}
+#pillbox {
+  width: min(94vw, 470px);
+  max-width: 100%;
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 26px;
+  text-align: center;
+  padding: clamp(12px, 2.2dvh, 20px);
+  box-shadow: 0 14px 55px #142b3490;
+  font-size: 1rem;
+  line-height: 1.25;
+  overscroll-behavior: contain;
+}
+#pillbox::backdrop {
+  background: #0c2d36a1;
+  backdrop-filter: blur(6px);
+}
+#pillbox .box-top,
+#pillbox .box-date,
+#pillbox .box-phone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+#pillbox .box-top {
+  justify-content: space-between;
+  text-align: start;
+  margin-bottom: clamp(8px, 1.5dvh, 16px);
+}
+#pillbox h2 {
+  font:
+    600 1.16rem/1.23 'Fraunces',
+    Vazirmatn,
+    serif;
+  outline: none;
+}
+#pillbox button {
+  min-height: 54px;
+  padding: 8px 10px;
+  border-radius: 15px;
+}
+#pillbox .box-back {
+  min-height: 46px;
+  width: auto;
+  min-width: 70px;
+  font-size: 0.88rem;
+  color: var(--sea);
+}
+#pillbox .box-content {
+  display: grid;
+  justify-items: stretch;
+  align-items: center;
+  gap: clamp(9px, 1.6dvh, 16px);
+}
+#pillbox .box-photo {
+  display: block;
+  width: 100%;
+  height: clamp(124px, min(30dvh, calc(100dvh - 418px)), 250px);
+  border-radius: 16px;
+  object-fit: cover;
+  object-position: 50% 41%;
+}
+#pillbox .box-date {
+  font-weight: bold;
+  font-size: 1.02rem;
+}
+.box-date b {
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card);
+  padding: 3px 9px;
+  font-size: 0.86rem;
+}
+#pillbox .box-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: clamp(10px, 3vw, 18px);
+  padding: 12px clamp(10px, 3vw, 18px);
+  min-height: 76px;
+  text-align: start;
+  line-height: 1.24;
+  box-shadow: 0 3px 0 #34251423;
+}
+#pillbox .box-row > svg {
+  width: 34px;
+  height: 34px;
+}
+#pillbox .box-day {
+  background: linear-gradient(#fff, #fff9ea);
+  color: #253e49;
+  border-color: #c1aa82;
+}
+#pillbox .box-night {
+  color: white;
+  background: linear-gradient(#285480, #17395e);
+  border-color: #133054;
+}
+#pillbox .box-row small {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+#pillbox .box-mark {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  width: 32px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+#pillbox .box-mark:not(:empty) {
+  background: #006756;
+  color: white;
+  outline: 2px solid white;
+}
+#pillbox .box-check {
+  stroke-width: 3;
+}
+#pillbox p {
+  font-size: 0.87rem;
+  line-height: 1.38;
+  margin: 0;
+  color: var(--muted);
+}
+#pillbox .box-phone {
+  color: var(--sea);
+  font-size: 0.92rem;
+}
+#pillbox .box-primary {
+  background: var(--sea);
+  color: white;
+  border-color: var(--sea);
+}
+#pillbox .box-times {
+  background:
+    linear-gradient(#fff8eacf, #fffaf0e6),
+    url('../assets/art/scenes/theme-garden.webp') center 62% / cover;
+  color: #163e43;
+  padding: 24px 6px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+#pillbox .box-times strong {
+  display: block;
+  font-size: 1.25rem;
+}
+#pillbox .box-times span {
+  font-size: 0.9rem;
+}
+#pillbox[data-screen='setup'] .box-content {
+  gap: 18px;
+}
+.contrast .pillbox-link svg {
+  color: white;
+}
+.contrast #pillbox .box-row {
+  border-color: white;
+}
+.contrast #pillbox button {
+  border-color: white;
+}
+@media (max-width: 360px), (max-height: 610px) {
+  #pillbox {
+    font-size: 0.94rem;
+    padding: 10px;
+  }
+  #pillbox h2 {
+    font-size: 1.02rem;
+  }
+  #pillbox .box-row {
+    gap: 9px;
+    min-height: 65px;
+    padding: 8px 10px;
+  }
+  #pillbox .box-content {
+    gap: 8px;
+  }
+  #pillbox .box-mark,
+  #pillbox .box-row > svg {
+    width: 28px;
+    height: 28px;
+  }
+  #pillbox .box-phone {
+    min-height: 48px;
+  }
+  #app.welcome main > button.pillbox-link {
+    min-height: 44px;
+    font-size: 18px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #pillbox {
+    width: min(95vw, 850px);
+  }
+  #pillbox .box-content {
+    grid-template-columns: 1fr 1.25fr;
+  }
+  #pillbox .box-photo,
+  #pillbox .box-times {
+    grid-row: 1 / span 3;
+    height: 100%;
+    min-height: 120px;
+    position: relative;
+    max-height: 39dvh;
+  }
+  #pillbox .box-photo {
+    object-fit: contain;
+    background: #152f43;
+  }
+  #pillbox .box-top {
+    margin-bottom: 5px;
+  }
+  #pillbox .box-row {
+    min-height: 56px;
+    padding-block: 3px;
+  }
+  #pillbox .box-content {
+    gap: 6px;
+  }
+  #app.welcome main > button.pillbox-link {
+    min-height: 40px;
+  }
+}

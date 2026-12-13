@@ -404,6 +404,11 @@ function bookmark() {
     icon('bookmark'),
   );
 }
+let companion;
+export function installCompanion(service) {
+  companion = service;
+  if (view === home) home();
+}
 function home() {
   // Browsing a side game doesn't take over Continue. This survives a reload.
   if ('previewReturn' in state) {
@@ -468,6 +473,7 @@ function home() {
     null,
     hero,
     shortcuts(),
+    companion?.shortcut(state.lang),
     book === sample ? btn(['باز کردن کتاب خانوادگی', 'Import family edition'], importPage, 'plain') : null,
   );
 }
