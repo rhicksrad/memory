@@ -408,9 +408,6 @@ svg {
   display: grid;
   place-items: center;
 }
-.paired {
-  border: 4px solid var(--sea);
-}
 .motif {
   display: grid;
   place-items: center;
@@ -705,10 +702,6 @@ body:has(#app.playing) {
 }
 .board.pairs {
   flex-basis: min(68cqw, 385px);
-}
-.pairs .grid {
-  width: min(100%, calc(150cqh - 6px));
-  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .board.two {
   min-height: 72px;
@@ -2787,114 +2780,10 @@ main > [role='status']:not(:empty) {
     display: none;
   }
 }
-/* Keep the pair board in the same position from the first turn to completion. */
-.play-body:has(.pairs) {
-  display: grid;
-  grid-template-rows: 64px minmax(0, 1fr);
-  grid-template-columns: minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-}
-.match-toolbar {
-  background: var(--paper);
-  border-radius: 17px;
-  display: flex;
-  align-items: center;
-  justify-content: space-evenly;
-  gap: 6px;
-  padding: 4px;
-  font-size: min(1rem, 21px);
-}
-.match-toolbar .text {
-  padding-inline: 5px;
-  line-height: 1.15;
-}
-.play-body button.board-size {
-  min-height: 52px;
-  flex: 1;
-  border-radius: 14px;
-  font-size: 23px;
-}
-.match-toolbar .board-size[aria-pressed='true'],
 .word-bank button[aria-pressed='true'] {
   background: var(--sea);
   color: white;
   border: 3px double #efce91;
-}
-.play-body .board.pairs {
-  height: 100%;
-  width: 100%;
-  grid-area: auto;
-  min-height: 0;
-}
-.pairs .grid {
-  gap: 8px;
-}
-.pairs .card {
-  min-height: 0;
-  border-radius: 16%;
-  padding: 2px;
-}
-.pairs .card .tile {
-  border-radius: inherit;
-}
-.pairs .paired {
-  border: 3px solid var(--sea);
-  position: relative;
-}
-.pairs .paired::after {
-  content: '✓';
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  border-radius: 10px 0 0 0;
-  color: white;
-  background: var(--sea);
-  font-size: 16px;
-  line-height: 1.3;
-  padding-inline: 5px;
-}
-.deck-8 .grid {
-  grid-template-columns: repeat(2, 1fr);
-  width: min(100%, calc(50cqh - 4px));
-}
-.deck-12 .grid {
-  width: min(100%, calc(75cqh - 3px));
-}
-.deck-16 .grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  width: min(100%, 100cqh);
-}
-@media (orientation: landscape) and (max-height: 650px) {
-  .play-body:has(.pairs) {
-    grid-template-rows: minmax(0, 1fr);
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr);
-  }
-  .play-body .board.pairs {
-    grid-area: 1/2/2/3;
-  }
-  .match-toolbar {
-    flex-wrap: wrap;
-    gap: 3px;
-  }
-  .match-toolbar .text {
-    width: 100%;
-  }
-  .pairs .grid {
-    gap: 5px;
-  }
-  .deck-8 .grid {
-    grid-template-columns: repeat(4, 1fr);
-    width: min(100%, calc(200cqh + 10px));
-  }
-  .deck-12 .grid {
-    grid-template-columns: repeat(6, 1fr);
-    width: min(100%, calc(300cqh + 10px));
-  }
-  .deck-16 .grid {
-    grid-template-columns: repeat(8, 1fr);
-    width: min(100%, calc(400cqh + 12px));
-  }
 }
 .missing-choices:has(:nth-child(4)) {
   gap: 2cqw;
@@ -2930,7 +2819,7 @@ main > [role='status']:not(:empty) {
   }
 }
 
-/* Independent, untimed Persian puzzles. */
+/* Independent, untimed word puzzles. */
 .riddle,
 .threads,
 .crossword,
@@ -3481,16 +3370,15 @@ main:has(.puzzle-instruction) .play-actions button:disabled .text span {
     font-size: clamp(13px, 3.2cqw, 17px);
   }
 }
-/* Labels follow the language switch. The greeting and learning material
-   keep their translations, including clues which give an English meaning. */
-.welcome .shortcuts .text > span + span,
-.welcome .brand > span + span,
+/* One language for navigation. Keep the translations on learning material. */
+.welcome .text > span + span,
+#app:has(.switch) .text > span + span,
 .quiet .brand > span + span,
 .quiet .gallery .text > span + span,
 .quiet .play-actions button .text > span + span,
-.quiet .match-toolbar .text > span + span,
-.quiet .match-heading > span + span,
-.quiet :is(.threads, .ladder, .rack, .duet, .cipher, .trail, .hunt) .puzzle-instruction > span + span {
+.quiet .match-heading .text > span + span,
+.quiet .thread .text > span + span,
+.quiet .puzzle-instruction > span + span {
   display: none;
 }
 body:has(.quiet)::before {
@@ -3562,6 +3450,74 @@ body:has(.quiet)::before {
   }
 }
 
+/* Keep the painting, with a soft wash behind the navigation. */
+body:has(.welcome, #app .switch)::before {
+  background:
+    linear-gradient(#fff8e9f5, #fff8e991 38%, #fff8e9bc),
+    var(--painting) var(--focus) center / cover no-repeat,
+    var(--tiles);
+}
+.contrast body:has(.welcome, #app .switch)::before {
+  background: linear-gradient(#000e, #0009), var(--painting) center / cover;
+}
+#app.welcome header::before {
+  content: none;
+}
+#app.welcome .hero {
+  box-shadow: 0 5px 16px #3e261419;
+}
+#app.welcome .primary {
+  font-size: 1.15rem;
+  min-height: clamp(58px, 8dvh, 78px);
+  box-shadow: none;
+}
+#app.welcome .primary::after {
+  display: none;
+}
+#app.welcome .heading {
+  font-size: clamp(24px, 7vw, 1.52rem);
+}
+#app.welcome .heading [lang='fa']:first-child {
+  font-size: clamp(26px, 8.2vw, 1.78rem);
+}
+#app:has(.switch) main {
+  gap: 10px;
+}
+#app:has(.switch) .sub {
+  color: var(--ink);
+}
+#app:has(.switch) header {
+  min-height: 64px;
+}
+#app:has(.switch) header::before {
+  content: none;
+}
+#app:has(.switch) header .brand {
+  font-size: 1.12rem;
+}
+#app:has(.switch) .divider {
+  background: none;
+  box-shadow: none;
+  padding: 2px;
+}
+#app:has(.switch) .divider::before, #app:has(.switch) .divider::after {
+  background: none;
+}
+.audio-settings {
+  border-radius: 20px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.audio-settings summary {
+  cursor: pointer;
+  padding: 16px 6px;
+  font-weight: 700;
+}
+.audio-settings .flow {
+  padding: 4px 10px 12px;
+  gap: 9px;
+}
+
 /* One familiar invitation, then four stable destinations. */
 #app.welcome {
   height: 100dvh;
@@ -3570,6 +3526,7 @@ body:has(.quiet)::before {
   grid-template-rows: auto minmax(0, 1fr);
   gap: clamp(7px, 1.5dvh, 16px);
   max-width: 660px;
+  grid-template-columns: minmax(0, 1fr);
   padding-top: max(8px, env(safe-area-inset-top));
 }
 #app.welcome header {
@@ -3586,11 +3543,11 @@ body:has(.quiet)::before {
 #app.welcome main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1.08fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1.14fr) minmax(0, 1fr);
   align-items: stretch;
   min-height: 0;
   gap: clamp(8px, 1.6dvh, 16px);
-  max-height: 910px;
+  max-height: min(910px, calc(100vw + 360px));
   align-self: center;
   height: 100%;
 }
@@ -3612,38 +3569,89 @@ body:has(.quiet)::before {
   min-height: 0;
 }
 #app.welcome .panorama {
+  grid-template-columns: minmax(0, 1fr);
+  border: none;
   max-height: none;
   container-type: size;
   min-height: 0;
 }
 #app.welcome .panorama .scene {
-  width: 100%;
+  justify-self: center;
+  width: max(100%, 227cqh);
+  transform: translateX(min(0px, calc(21cqw - 21%)));
+  max-width: none;
   height: auto;
   aspect-ratio: 2.27;
   min-height: 0;
 }
 #app.welcome .panorama img.scene {
+  width: 100%;
   height: 100cqh;
   object-fit: cover;
 }
 #app.welcome .invitation {
-  padding: 10px 13px 14px;
-  gap: 9px;
+  padding: clamp(12px, 2dvh, 22px);
+  gap: clamp(10px, 1.8dvh, 18px);
 }
 #app.welcome .shortcuts {
+  container-type: inline-size;
   display: grid;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(58px, 0.47fr) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   min-height: 0;
-  gap: clamp(8px, 1.5dvh, 15px);
+  gap: 0;
   align-self: stretch;
+  background: var(--paper);
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 16px #3e261415;
 }
 #app.welcome .shortcuts button {
   min-height: 0;
-  padding: 7px;
+  padding: clamp(8px, 1.8dvh, 18px) 4px;
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: none;
   border-radius: 20px;
+  box-shadow: none;
+  background: transparent;
+}
+#app.welcome .shortcuts .more {
+  grid-column: 1 / -1;
+  background: linear-gradient(120deg,#934428f5,#79311fed),var(--tiles),#79311f;
+  color: white;
+  padding: 4px clamp(8px, 4cqw, 24px);
+  font-size: clamp(16px,6.2cqw,27px);
+}
+#app.welcome .shortcuts .more:active { background: #622614; }
+.contrast #app.welcome .shortcuts .more {
+  background: #161616;
+  border: 2px solid white;
+}
+.games-menu, .games-menu .text {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.games-menu { direction: ltr; }
+[dir='rtl'] .games-menu { direction: rtl; }
+[dir='rtl'] .games-menu svg:last-child { transform: scaleX(-1); }
+.games-menu .text {
+  justify-content: center;
+  gap: clamp(6px,3cqw,22px);
+}
+#app.welcome .games-menu .text > span + span {
+  display: block;
+  color: inherit;
+  font-size: 1em;
+  font-weight: 700;
+}
+.games-menu svg { width: 1.15em; height: 1.15em; flex: none; }
+#app.welcome .shortcuts button:active {
+  background: #9884521a;
+}
+#app.welcome .shortcuts button:focus-visible {
+  outline-offset: -5px;
 }
 #app.welcome .shortcut {
   display: grid;
@@ -3651,7 +3659,8 @@ body:has(.quiet)::before {
   grid-template-rows: minmax(0, 1fr) auto;
   gap: 5px;
   line-height: 1.2;
-  font-size: clamp(20px, 5.8vw, 1.16rem);
+  font-size: clamp(17px, 5.1vw, 1.1rem);
+  text-wrap: balance;
 }
 #app.welcome .keepsake-art {
   container-type: size;
@@ -3670,17 +3679,6 @@ body:has(.quiet)::before {
   aspect-ratio: 1;
   border-radius: 17%;
 }
-.keepsake-art .motif {
-  width: min(40cqw, 80cqh);
-  box-shadow: 0 3px 5px #462b2066;
-}
-.more .keepsake-art .motif:first-child {
-  transform: rotate(-10deg);
-}
-.more .keepsake-art .motif + .motif {
-  margin-left: -9%;
-  transform: rotate(8deg);
-}
 .word-link .keepsake-art .tile {
   width: min(81cqw, 98cqh);
 }
@@ -3691,7 +3689,7 @@ body:has(.quiet)::before {
   margin-left: -6%;
 }
 .album-button .keepsake-art img {
-  height: 98cqh;
+  height: min(96cqh, 86cqw);
   max-width: 96cqw;
   width: auto;
   aspect-ratio: 1.52;
@@ -3704,6 +3702,9 @@ body:has(.quiet)::before {
     padding: 6px 8px 10px;
     gap: 5px;
   }
+  #app.welcome .shortcuts button {
+    padding-block: 9px;
+  }
   #app.welcome .invitation .heading {
     font-size: 1.04rem;
   }
@@ -3711,7 +3712,7 @@ body:has(.quiet)::before {
     font-size: 1.18rem;
   }
   #app.welcome .shortcut {
-    font-size: clamp(18px, 5.7vw, 23px);
+    font-size: clamp(16px, 5.1vw, 21px);
   }
   #app.welcome .invitation .primary {
     min-height: 54px;
@@ -3739,10 +3740,6 @@ body:has(.quiet)::before {
   #app.welcome .hero {
     grid-row: 1;
   }
-  #app.welcome .panorama .scene {
-    height: 100cqh;
-    aspect-ratio: auto;
-  }
 }
 @media (max-height: 450px) {
   #app.welcome header,
@@ -3753,10 +3750,6 @@ body:has(.quiet)::before {
   #app.welcome .shortcut {
     font-size: 18px;
     gap: 2px;
-  }
-  #app.welcome .invitation :is(.heading, .primary) .text > span + span,
-  #app.welcome .invitation .heading > span + span {
-    display: none;
   }
   #app.welcome .invitation .heading [lang]:first-child {
     font-size: 21px;
@@ -3770,36 +3763,6 @@ body:has(.quiet)::before {
 .gallery .shelf-tabs,
 .match-toolbar {
   direction: rtl;
-}
-
-/* Use the prompt area for instructions, then progress. Cards never jump. */
-.quiet .match-toolbar {
-  flex-wrap: wrap;
-  gap: 3px 6px;
-}
-.quiet .match-toolbar .text {
-  font-size: 18px;
-}
-.quiet .match-toolbar .deal-tip {
-  flex-basis: 100%;
-  font-size: 19px;
-}
-.quiet .match-toolbar .board-size {
-  min-height: 44px;
-}
-.quiet .play-body:has(.pairs) {
-  grid-template-rows: 84px minmax(0, 1fr);
-}
-.quiet .play-actions button.peek-cards {
-  font-size: clamp(17px, 4.8vw, 22px);
-}
-@media (orientation: landscape) and (max-height: 650px) {
-  .quiet .play-body:has(.pairs) {
-    grid-template-rows: minmax(0, 1fr);
-  }
-  .quiet .match-toolbar .text {
-    font-size: 16px;
-  }
 }
 
 /* Leave room for both search hints. The icon stays put if a query changes direction. */
@@ -3999,6 +3962,14 @@ body:has(.quiet)::before {
   }
 }
 
+.pair-results {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 22px;
+  font-size: clamp(18px, 5.2vw, 24px);
+  font-variant-numeric: tabular-nums;
+}
 .play-body:has(.pair-story) {
   gap: 10px;
 }
@@ -4030,5 +4001,363 @@ body:has(.quiet)::before {
   .play-body .pair-story .detail-label {
     min-height: 38px;
     font-size: 17px;
+  }
+}
+
+/* Memory. Reserve one line for the timer, score and size, and one for guidance.
+   A changing message must never move the cards. */
+.play-body:has(.pairs) {
+  display: grid;
+  grid-template-rows: 86px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 8px 2px 0;
+}
+.playing:has(.pairs) :is(header, header button) {
+  min-height: clamp(48px, 8dvh, 64px);
+}
+.playing:has(.pairs) :is(.play-actions, .play-actions button) {
+  min-height: clamp(56px, 9dvh, 72px);
+}
+.quiet .play-actions button.peek-cards {
+  font-size: clamp(17px, 4.8vw, 22px);
+}
+.quiet .match-toolbar {
+  display: grid;
+  grid-template-columns: 1fr 1.08fr minmax(101px, 1.15fr);
+  align-items: center;
+  gap: 3px;
+  padding: 5px;
+  font-size: clamp(16px, 5.1cqw, 23px);
+  font-variant-numeric: tabular-nums;
+}
+.quiet .match-toolbar:not(:has(.board-size)) {
+  grid-template-columns: 1fr 1fr;
+}
+.match-clock,
+.match-score {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.match-clock {
+  direction: ltr;
+}
+.match-clock svg {
+  width: 1.06em;
+  height: 1.06em;
+}
+.match-score {
+  color: var(--accent);
+}
+.match-toolbar .deal-tip {
+  grid-column: 1 / -1;
+  font-size: clamp(17px, 5cqw, 21px);
+  line-height: 1.5;
+}
+.match-toolbar .board-size {
+  min-height: 44px;
+  min-width: 0;
+  width: 100%;
+  appearance: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background:
+    linear-gradient(45deg, transparent 49%, white 51%) right 14px center / 6px 6px no-repeat,
+    linear-gradient(-45deg, transparent 49%, white 51%) right 8px center / 6px 6px no-repeat,
+    var(--sea);
+  color: white;
+  font: inherit;
+  text-align: center;
+  padding: 2px 23px 2px 3px;
+}
+.match-toolbar .board-size:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+:lang(en).match-score,
+:lang(en).board-size {
+  direction: ltr;
+}
+.play-body .board.pairs {
+  height: 100%;
+  width: 100%;
+  grid-area: auto;
+  min-height: 0;
+}
+.pairs .card {
+  min-height: 0;
+  border-radius: 16%;
+  padding: 2px;
+}
+.pairs .card .tile {
+  border-radius: inherit;
+}
+
+/* Fit square cards to the actual space between the header and the actions,
+   including all gutters. A legacy six-card game stays playable on resume. */
+.pairs .grid {
+  --gutter: clamp(4px, 1.65cqmin, 10px);
+  width: min(100%, calc((100cqh + var(--gutter) - 1px) * var(--cols) / var(--rows) - var(--gutter)));
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: var(--gutter);
+}
+.deck-6 {
+  --cols: 3;
+  --rows: 2;
+}
+.deck-8 {
+  --cols: 2;
+  --rows: 4;
+}
+.deck-12 {
+  --cols: 3;
+  --rows: 4;
+}
+.deck-16 {
+  --cols: 4;
+  --rows: 4;
+}
+.deck-24 {
+  --cols: 4;
+  --rows: 6;
+}
+.deck-30 {
+  --cols: 5;
+  --rows: 6;
+}
+
+/* In landscape, put the controls together at the side so all five rows of
+   the largest board get the full screen height below the header. */
+@media (orientation: landscape) and (max-height: 650px) {
+  .playing main:has(.pairs) {
+    display: grid;
+    direction: rtl;
+    grid-template-columns: clamp(186px, 35%, 248px) minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto 1fr;
+    gap: 0 10px;
+    padding-top: 8px;
+    max-width: 940px;
+  }
+  .play-body:has(.pairs) {
+    display: contents;
+  }
+  .play-body .board.pairs {
+    grid-area: 1 / 2 / -1 / 3;
+  }
+  .playing main:has(.pairs) .play-actions {
+    grid-area: 3 / 1;
+  }
+  .quiet .match-toolbar {
+    grid-area: 2 / 1;
+    margin-bottom: 10px;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 8px 3px;
+    padding-block: 10px;
+    font-size: clamp(16px, 2.7vw, 21px);
+  }
+  .match-toolbar .board-size {
+    grid-column: 1 / -1;
+  }
+  .match-toolbar .deal-tip,
+  .quiet main:has(.pairs) .play-actions button {
+    font-size: clamp(16px, 2.65vw, 20px);
+  }
+  .deck-8 {
+    --cols: 4;
+    --rows: 2;
+  }
+  .deck-12 {
+    --cols: 4;
+    --rows: 3;
+  }
+  .deck-24 {
+    --cols: 6;
+    --rows: 4;
+  }
+  .deck-30 {
+    --cols: 6;
+    --rows: 5;
+  }
+}
+
+/* A match opens into two blooms. Empty cells keep the original grid in place. */
+.board.pairs:has(.just-matched) {
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+.pairs .card.paired {
+  width: 100%;
+  visibility: hidden;
+  pointer-events: none;
+}
+.pairs .card.just-matched {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  animation: pair-clear 720ms both;
+}
+.pairs .just-matched .tile {
+  animation: pair-pop 400ms ease-in-out both;
+}
+.pairs .just-matched::before,
+.pairs .just-matched::after {
+  position: absolute;
+  content: '';
+  inset: -24%;
+  z-index: 1;
+  border-radius: 50%;
+}
+.pairs .just-matched::before {
+  background:
+    radial-gradient(circle, #fffde5 5%, #ffdf5e 16%, #ffb71b44 34%, transparent 46%),
+    repeating-conic-gradient(
+      #ffb71b 0deg 9deg,
+      transparent 10deg 22deg,
+      #ff6960 23deg 29deg,
+      transparent 30deg 45deg
+    );
+  mask-image: radial-gradient(circle, black 34%, transparent 70%);
+  animation: pair-rays 420ms 130ms ease-out both;
+}
+.pairs .just-matched::after {
+  background:
+    radial-gradient(circle at 46% 9%, #ff4874 3%, transparent 3.6%),
+    radial-gradient(circle at 61% 22%, #ffb210 2%, transparent 2.6%),
+    radial-gradient(circle at 77% 14%, #1fc6b9 3%, transparent 3.6%),
+    radial-gradient(circle at 88% 34%, #ff6d38 4%, transparent 4.6%),
+    radial-gradient(circle at 79% 49%, #f94580 2%, transparent 2.6%),
+    radial-gradient(circle at 95% 58%, #ffcd32 3%, transparent 3.6%),
+    radial-gradient(circle at 77% 73%, #aa56eb 4%, transparent 4.6%),
+    radial-gradient(circle at 64% 90%, #ff5d39 2%, transparent 2.6%),
+    radial-gradient(circle at 48% 78%, #ffdc37 3%, transparent 3.6%),
+    radial-gradient(circle at 34% 93%, #17c4b6 4%, transparent 4.6%),
+    radial-gradient(circle at 22% 76%, #f94580 2%, transparent 2.6%),
+    radial-gradient(circle at 7% 58%, #ff8f0a 3%, transparent 3.6%),
+    radial-gradient(circle at 24% 45%, #17c4b6 3%, transparent 3.6%),
+    radial-gradient(circle at 10% 33%, #ad67ee 4%, transparent 4.6%),
+    radial-gradient(circle at 24% 17%, #ffca1f 3%, transparent 3.6%);
+  filter: drop-shadow(0 1px 1px #a6492366);
+  animation: pair-sparks 560ms 160ms cubic-bezier(0.12, 0.65, 0.3, 1) both;
+}
+@keyframes pair-clear {
+  from {
+    visibility: visible;
+  }
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes pair-pop {
+  0%,
+  24% {
+    scale: 1;
+    opacity: 1;
+  }
+  45% {
+    scale: 1.11;
+    opacity: 1;
+  }
+  100% {
+    scale: 0.3;
+    opacity: 0;
+  }
+}
+@keyframes pair-rays {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  30%,
+  50% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.08) rotate(16deg);
+    opacity: 0;
+  }
+}
+@keyframes pair-sparks {
+  from {
+    transform: scale(0.1) rotate(-16deg);
+    opacity: 0;
+  }
+  20%,
+  65% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.15) rotate(12deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pairs .card.just-matched {
+    box-shadow: 0 0 0 3px #e2981d;
+    animation: pair-clear 320ms both !important;
+  }
+  .pairs .just-matched::before,
+  .pairs .just-matched::after {
+    content: none;
+    animation: none;
+  }
+}
+
+/* Leave room for seven letter answers on small phones. */
+.spelling:lang(en) .letter-cell {
+  font-size: clamp(18px, 7cqw, 38px);
+}
+@container play (min-aspect-ratio: 6/5) {
+  .spelling:lang(en) {
+    gap: 2px;
+  }
+  .spelling:lang(en) .letter-cell {
+    font-size: clamp(16px, 3.5cqw, 26px);
+  }
+}
+
+/* Keep Latin word shapes legible and completed boards inside the tray. */
+.salon.complete .fa-line:lang(en) {
+  font-family: 'Atkinson Hyperlegible', sans-serif;
+  line-height: 1.25;
+}
+.salon .tally {
+  color: #ffdf9f;
+}
+@container play (min-aspect-ratio: 6/5) {
+  .salon.ladder:not(.complete) .worktop {
+    grid-template-columns: 43% minmax(0, 1fr);
+  }
+  .salon.ladder .rung:lang(en) {
+    font-size: clamp(14px, 4cqw, 18px);
+  }
+  .salon.covered:not(.complete) .fa-line {
+    grid-row: span 3;
+  }
+  .salon.complete :is(.single, .rung) {
+    flex: 1;
+  }
+  .salon.complete .worktop {
+    gap: 3cqh;
+  }
+}
+/* Keep both the character and its code number inside each narrow key. */
+@container play (min-aspect-ratio: 6/5) {
+  .play-body button.porcelain.symbol {
+    font-size: min(10.5cqh, 4cqw, 20px);
+    line-height: 0.97;
+  }
+  .salon.cipher .keys .porcelain {
+    font-size: min(12cqh, 5.6cqw, 29px);
+  }
+  .salon.cipher .symbol .corner {
+    font-size: min(8.4cqh, 3.4cqw, 13px);
   }
 }

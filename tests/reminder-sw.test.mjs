@@ -42,11 +42,11 @@ function worker(windows = []) {
     },
   };
   runInNewContext(source, { self, caches, URL });
-  const click = () => {
+  const click = (data = { url: 'https://elsewhere.test/' }) => {
     let task;
     handlers.notificationclick({
       notification: {
-        data: { url: 'https://elsewhere.test/' },
+        data,
         close() {
           calls.push(['close']);
         },
@@ -79,12 +79,15 @@ test('push shows a generic bilingual reminder immediately, even offline and with
       },
     });
     assert.ok(task);
+    assert.ok(Number.isSafeInteger(calls[0][2].data));
+    const stamp = calls[0][2].data;
     assert.deepEqual(calls.shift(), [
       'show',
       'یادآوری شما آماده است',
       {
         body: 'Your reminder is ready',
         tag: 'reminder',
+        data: stamp,
         renotify: true,
       },
     ]);
@@ -168,4 +171,20 @@ test('cold launch carries only an open intent and still loads the cached shell o
       assert.fail('cached a subscription');
     },
   });
+});
+
+test('the local alert time stays in memory or in a fragment, including offline launches', async () => {
+  const stamp = Date.parse('2025-07-01T16:00:01Z');
+  const cold = worker();
+  await cold.click(stamp);
+  assert.deepEqual(cold.calls.at(-1), ['open', scope + '?reminder=1#bell=' + stamp]);
+  const warm = worker([
+    {
+      url: scope,
+      focus: async () => {},
+      postMessage: (msg) => assert.deepEqual({ ...msg }, { type: 'open-reminder', receivedAt: stamp }),
+    },
+  ]);
+  await warm.click(stamp);
+  assert.equal(warm.calls.length, 2);
 });

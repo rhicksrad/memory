@@ -1,4 +1,6 @@
-import { crossword, wordSearch, hiddenWord, linkPuzzle } from '../js/puzzles.js';
+import { hiddenWord } from '../js/puzzles.js';
+import { crossword } from '../js/en-cross.js';
+import { wordSearch, linkPuzzle } from '../js/en-groups.js';
 import { cipher, covered, ladder, wordBoard } from '../js/classics.js';
 import { chromium, webkit } from 'playwright';
 import { serve } from '../tools/serve.mjs';
@@ -62,6 +64,10 @@ try {
   const locationOfPairs = () =>
     p.locator('.pair-link').evaluate((b) => b.getBoundingClientRect().x > innerWidth * 0.45);
   const side = await locationOfPairs();
+  assert.equal(await p.locator('html').getAttribute('lang'), 'en');
+  await click('فارسی');
+  assert.equal(await locationOfPairs(), side);
+  await p.locator('.more').getByText('All games').waitFor();
   await click('English');
   assert.equal(await locationOfPairs(), side);
   await check();
@@ -162,20 +168,24 @@ try {
   assert.equal(await p.locator('.tray').innerHTML(), original);
   await click('Home');
   await click('All games');
+  await click('Scenes');
   await p.locator('[data-place="2"]').click();
   await click('Farsi hint');
   await click('Home');
   await p.reload();
   await p.locator('.more').click();
+  await click('Scenes');
   await p.locator('.today-link').click();
   assert.equal(await p.locator('.tray').innerHTML(), original);
   await click('Home');
   await click('All games');
+  await click('Scenes');
   await p.locator('[data-place="2"] .bookmark').waitFor();
   await p.locator('[data-place="2"]').click();
   await p.getByText('First sound', { exact: true }).waitFor();
   await click('Home');
   await p.locator('.more').click();
+  await click('Scenes');
   await p.locator('.today-link').click();
   await click('Look again');
   assert.equal(await p.locator('.tray .tile').count(), 3);
@@ -341,7 +351,16 @@ try {
         await cells.nth(line.path.at(-1)).click();
       }
     } else if (mode === 'hidden') {
-      for (const c of hiddenWord(0).answer) await pick('.letter-bank', c);
+      const { answer } = hiddenWord(0, true);
+      assert.equal(answer, 'DOLPHIN');
+      await pick('.letter-bank', answer[0]);
+      await click('فارسی');
+      assert.equal(await p.locator('.letter-cell').count(), 5);
+      await pick('.letter-bank', 'د');
+      await click('English');
+      assert.equal(await p.locator('.letter-cell').count(), 7);
+      assert.equal(await p.locator('.letter-cell').first().innerText(), 'D');
+      for (const c of answer.slice(1)) await pick('.letter-bank', c);
       await primary();
       await p.locator('.say-word').waitFor();
     } else if (mode === 'links') {
@@ -350,19 +369,19 @@ try {
         await primary();
       }
     } else if (mode === 'covered') {
-      for (const c of new Set(covered(0).word)) await pick('.keys', c);
+      for (const c of new Set(covered(0, true).word)) await pick('.keys', c);
     } else if (mode === 'cipher') {
-      for (const c of cipher(0).letters) await pick('.keys', c);
+      for (const c of cipher(0, true).letters) await pick('.keys', c);
       await primary();
     } else if (mode === 'ladder') {
       const g = { round: 0, steps: [] };
       for (let j = 0; j < 4; j++) {
-        const next = ladder(g).tip;
+        const next = ladder(g, true).tip;
         await pick('.keys', next);
         g.steps.push(next);
       }
     } else {
-      for (const { path } of wordBoard(mode, 0).solutions.slice(0, mode === 'duet' ? 6 : 5)) {
+      for (const { path } of wordBoard(mode, 0, true).solutions.slice(0, mode === 'duet' ? 6 : 5)) {
         for (const i of path) await p.locator('.keys button').nth(i).click();
         await primary();
       }
@@ -375,8 +394,8 @@ try {
   }
   await p.locator('.pair-link').click();
   assert.equal(await p.locator('.pairs .card').count(), 12);
-  for (const size of [8, 16]) {
-    await click(String(size));
+  for (const size of [8, 16, 24, 30]) {
+    await p.locator('.board-size').selectOption(String(size));
     assert.equal(await p.locator('.pairs .card').count(), size);
     await p.setViewportSize({ width: 667, height: 320 });
     await checkControls();
@@ -388,12 +407,31 @@ try {
       JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('story-v1-'))))
         .trip.tasks[0].deck,
   );
-  for (const id of new Set(shoeDeck)) {
-    await p.locator('.pairs .card').nth(shoeDeck.indexOf(id)).click();
-    await p.locator('.pairs .card').nth(shoeDeck.lastIndexOf(id)).click();
+  const deck = p.locator('.pairs .card');
+  const clock = p.locator('.match-clock');
+  assert.equal(await clock.innerText(), '00:00');
+  const anchor = await deck.nth(1).boundingBox();
+  for (const [i, id] of [...new Set(shoeDeck)].entries()) {
+    await deck.nth(shoeDeck.indexOf(id)).click();
+    if (!i) await p.waitForFunction(() => document.querySelector('.match-clock').textContent !== '00:00');
+    await deck.nth(shoeDeck.lastIndexOf(id)).click();
+    if (!i) {
+      assert.equal(await p.locator('.match-score').innerText(), 'Score 100');
+      assert.equal(await p.locator('.just-matched').count(), 2);
+      await deck.first().waitFor({ state: 'hidden' });
+      assert.deepEqual(await deck.nth(1).boundingBox(), anchor);
+      await p.locator('.board-size').selectOption('24');
+      assert.equal(await p.locator('.match-score').innerText(), 'Score 0');
+      await p.locator('.board-size').selectOption('30');
+      assert.equal(await p.locator('.match-score').innerText(), 'Score 100');
+      assert.equal(await p.locator('.just-matched').count(), 0);
+    }
   }
+  assert.equal(await p.locator('.match-score').innerText(), 'Score 2200');
   await click('Play again');
-  assert.equal(await p.locator('.pairs .motif').count(), 16);
+  assert.equal(await clock.innerText(), '00:00');
+  assert.equal(await p.locator('.match-score').innerText(), 'Score 0');
+  assert.equal(await p.locator('.pairs .motif').count(), 30);
   await p.locator('header .home').click();
 
   await p.setViewportSize({ width: 320, height: 680 });
@@ -403,6 +441,7 @@ try {
   await click('Home');
   await check();
   await click('All games');
+  await click('Scenes');
   await p.locator('[data-place="2"]').click();
   await checkControls();
   await check();

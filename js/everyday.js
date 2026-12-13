@@ -89,7 +89,7 @@ const normalized = (text) =>
     .replace(/[\p{M}\p{Cf}\p{P}\sـ]/gu, '');
 const synonyms = new Map(
   [
-    ['lobster', ['خرچنگ دریایی', 'لابستر', 'شاه میگوی دریایی']],
+    ['lobster', ['خرچنگ', 'خرچنگ دریایی', 'لابستر', 'شاه‌میگو', 'شاه میگوی دریایی']],
     ['shrimp', ['prawn']],
     ['fridge', ['refrigerator', 'یخچال فریزر']],
     ['tahchin', ['ته چین', 'tah chin']],

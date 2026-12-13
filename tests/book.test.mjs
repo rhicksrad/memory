@@ -10,7 +10,49 @@ import {
   tripKey,
   practiceKey,
 } from '../js/chapters.js';
-import { daily, lesson, relatedPhoto } from '../js/everyday.js';
+import { daily, first, lesson, relatedPhoto, vocabulary } from '../js/everyday.js';
+import { dealPairs, matchSizes, pairShoes } from '../js/pair-decks.js';
+
+test('every board has distinct pairs, familiar art and complete bilingual labels', () => {
+  assert.deepEqual(matchSizes, [8, 12, 16, 24, 30]);
+  assert.throws(() => dealPairs(32, true), RangeError);
+  for (const isSample of [true, false]) {
+    for (const size of matchSizes) {
+      const deck = dealPairs(size, isSample);
+      const ids = [...new Set(deck)];
+      assert.equal(deck.length, size);
+      assert.equal(ids.length, size / 2);
+      assert(ids.some((id) => id >= 8 && id <= 11));
+      for (const id of ids) {
+        assert.equal(deck.filter((card) => card === id).length, 2);
+        if (id < 0) {
+          assert(!isSample && size > 16);
+          const [fa, en, url] = pairShoes[id];
+          assert(fa && en);
+          assert.match(url, /^data:image\/svg\+xml,/);
+        } else if (id >= first) assert(vocabulary[id - first]);
+        else assert(sample.pictures[id]);
+      }
+    }
+  }
+  for (const column of [0, 1, 2]) {
+    const tiles = Object.values(pairShoes);
+    assert.equal(new Set(tiles.map((tile) => tile[column])).size, tiles.length);
+  }
+});
+
+test('resuming a large shoe board preserves its exact deal, matches and first open card', () => {
+  const deck = dealPairs(30, false);
+  const open = deck.findIndex((id) => id < 0 && id !== -1);
+  const task = { scene: 3, type: 'match', deck, found: [-1], open };
+  const state = { trip: { tasks: [task], at: 0 } };
+  switchTrip(state, practiceKey(0), () => plan(0, 3, {}, {}));
+  const restored = JSON.parse(JSON.stringify(state));
+  switchTrip(restored, practiceKey(3), () => assert.fail('unexpected redeal'));
+  assert.deepEqual(restored.trip.tasks[0], task);
+  assert.equal(pairShoes[restored.trip.tasks[0].deck[open]][1], pairShoes[deck[open]][1]);
+});
+
 test('each activity keeps its own place across restarts, including a daily review', () => {
   const tasks = daily(0, 3, { 24: { due: 0 } });
   assert.equal(tasks.at(-1).review, true);

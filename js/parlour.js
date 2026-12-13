@@ -29,28 +29,32 @@ function fresh(mode, round = 0) {
   if (mode === 'ladder') return { round, steps: [] };
   return newBoard(round);
 }
-const lines = (...children) => h('div', { class: 'fa-line', lang: 'fa', dir: 'rtl' }, children);
-const tile = (label, run, cls = '', props = {}) =>
-  h(
-    'button',
-    { type: 'button', onClick: run, class: 'porcelain ' + cls, lang: 'fa', dir: 'rtl', ...props },
-    label,
-  );
 const gold = (n) => h('small', { class: 'corner' }, n);
-const digits = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
 
-export function parlour(mode, state, { page, btn, actions, txt, places, save, render, placeTitle }) {
-  const g = (state[mode] ??= fresh(mode));
+export function parlour(
+  mode,
+  state,
+  { boards, page, btn, actions, txt, places, save, render, placeTitle },
+) {
+  const english = Boolean(state.lang);
+  const script = english ? { lang: 'en', dir: 'ltr' } : { lang: 'fa', dir: 'rtl' };
+  const digits = (n) => (english ? String(n) : String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]));
+  const blank = english ? '_' : 'ـ';
+  const lines = (...children) => h('div', { class: 'fa-line', ...script }, children);
+  const tally = (pair) => h('strong', { class: 'tally', ...script }, pair[state.lang]);
+  const tile = (label, run, cls = '', props = {}) =>
+    h('button', { type: 'button', onClick: run, class: 'porcelain ' + cls, ...script, ...props }, label);
+  const g = (boards[mode] ??= fresh(mode));
   const play = (action) => {
-    if (mode === 'cipher') playCipher(g, action);
-    else if (mode === 'covered') playCovered(g, action);
-    else if (mode === 'ladder') playLadder(g, action);
-    else playBoard(mode, g, action);
+    if (mode === 'cipher') playCipher(g, action, english);
+    else if (mode === 'covered') playCovered(g, action, english);
+    else if (mode === 'ladder') playLadder(g, action, english);
+    else playBoard(mode, g, action, english);
     save();
     render();
   };
   const next = () => {
-    state[mode] = fresh(mode, g.round + 1);
+    boards[mode] = fresh(mode, g.round + 1);
     save();
     render();
   };
@@ -71,22 +75,23 @@ export function parlour(mode, state, { page, btn, actions, txt, places, save, re
   const keys = (items, count = 4) =>
     h(
       'div',
-      { class: 'keys', style: { gridTemplateColumns: 'repeat(' + count + ', minmax(0,1fr))' }, dir: 'rtl' },
+      { class: 'keys', style: { gridTemplateColumns: 'repeat(' + count + ', minmax(0,1fr))' }, ...script },
       items,
     );
   if (mode === 'covered') {
-    const { word, en, keys: letters } = covered(g.round);
-    const guesses = [...word].map((c) => (g.used.includes(c) ? c : 'ـ'));
+    const { word, en, fa, clue, keys: letters } = covered(g.round, english);
+    const guesses = [...word].map((c) => (g.used.includes(c) ? c : blank));
+    // Use only the board language for clues. Show the translation after solving.
     const prompt = g.done
-      ? [word, en]
-      : g.help
-        ? ['معنی انگلیسی', en]
-        : ['حروف واژه را حدس بزنید', 'Guess the letters'];
+      ? [fa, en]
+      : english
+        ? [null, g.help ? clue : 'Guess the English word']
+        : [g.help ? clue : 'کلمهٔ فارسی را حدس بزنید', null];
     const misses = [...g.used].filter((c) => !word.includes(c));
     return show(
       prompt,
       panel(
-        lines(guesses.map((c) => h('span', { class: 'single' + (c !== 'ـ' ? ' inked' : '') }, c))),
+        lines(guesses.map((c) => h('span', { class: 'single' + (c !== blank ? ' inked' : '') }, c))),
         !g.done &&
           keys(
             letters.map((c) =>
@@ -96,13 +101,13 @@ export function parlour(mode, state, { page, btn, actions, txt, places, save, re
             ),
             5,
           ),
-        g.done ? txt(['حدس‌های دیگر', 'Other guesses'], 'tally') : null,
-        misses.length ? lines(misses.join(' · ')) : null,
+        g.done && misses.length ? tally(['حدس‌های دیگر', 'Other guesses']) : null,
+        g.done && misses.length ? lines(misses.join(' · ')) : null,
       ),
       !g.done &&
         actions(
           btn(
-            ['معنی', 'Meaning'],
+            g.help ? ['بستن راهنما', 'Hide clue'] : ['راهنما', 'Clue'],
             () => {
               g.help = !g.help;
               save();
@@ -111,12 +116,12 @@ export function parlour(mode, state, { page, btn, actions, txt, places, save, re
             '',
             { 'aria-pressed': String(!!g.help) },
           ),
-          key(['یک حرف', 'A letter'], 'hint'),
+          key(['نمایش یک حرف', 'Show a letter'], 'hint'),
         ),
     );
   }
   if (mode === 'cipher') {
-    const { phrase, letters, keys: lettersShown } = cipher(g.round);
+    const { phrase, letters, keys: lettersShown } = cipher(g.round, english);
     const full = Object.keys(g.map).length === letters.length;
     const prompt = g.done
       ? ['ضرب‌المثل کامل شد', 'Saying solved']
@@ -132,7 +137,7 @@ export function parlour(mode, state, { page, btn, actions, txt, places, save, re
         [...w].map((c) => {
           const id = letters.indexOf(c);
           return tile(
-            [gold(digits(id + 1)), g.map[id] || 'ـ'],
+            [gold(digits(id + 1)), g.map[id] || blank],
             () => play(id),
             'symbol' + (g.at === id ? ' lit' : ''),
             { 'aria-pressed': String(g.at === id) },
@@ -146,7 +151,7 @@ export function parlour(mode, state, { page, btn, actions, txt, places, save, re
       g.done
         ? panel(lines(phrase))
         : panel(
-            h('div', { class: 'coded', dir: 'rtl', lang: 'fa' }, grouped),
+            h('div', { class: 'coded', ...script }, grouped),
             keys(
               lettersShown.map((c) =>
                 tile(c, () => play(c), Object.values(g.map).includes(c) ? 'inked' : ''),
@@ -163,13 +168,16 @@ export function parlour(mode, state, { page, btn, actions, txt, places, save, re
     );
   }
   if (mode === 'ladder') {
-    const { start, goal, current, options, tip, done } = ladder(g);
+    const { start, goal, current, options, tip, done } = ladder(g, english);
     const blocked = !done && (g.steps.length >= 4 || !options.length || (g.hint && !tip));
     const prompt = done
       ? ['به مقصد رسیدید', 'You reached the goal']
       : blocked
         ? ['یک قدم برگردید', 'Go back a step']
-        : ['در چهار گام به «' + goal + '» برسید', 'Change one letter each step'];
+        : [
+            'در چهار گام به «' + goal + '» برسید',
+            'Reach ' + goal + ' in 4 steps. Change one letter at a time.',
+          ];
     const path = [start, ...g.steps];
     return show(
       prompt,
@@ -188,14 +196,16 @@ export function parlour(mode, state, { page, btn, actions, txt, places, save, re
               options.map((w) => tile(w, () => play(w), g.hint && w === tip ? 'lit' : '')),
               2,
             )
-          : lines(current + ' ← ' + goal),
+          : done
+            ? null
+            : lines(current + (english ? ' → ' : ' ← ') + goal),
       ),
       !done && actions(key(undo, 'undo', !g.steps.length, blocked), key(hint, 'hint', blocked)),
     );
   }
   const duel = mode === 'duet',
     trail = mode === 'trail';
-  const { letters, solutions } = wordBoard(mode, g.round);
+  const { letters, solutions } = wordBoard(mode, g.round, english);
   const word = g.path.map((i) => letters[i]).join('');
   const player = (i) => (i ? ['نفر دوم', 'Player 2'] : ['نفر اول', 'Player 1']);
   const scores = duel
@@ -203,7 +213,11 @@ export function parlour(mode, state, { page, btn, actions, txt, places, save, re
         'div',
         { class: 'scores' },
         g.points.map((n, i) =>
-          h('span', { class: i === g.turn % 2 && !g.done ? 'lit' : '' }, player(i)[state.lang] + ' · ' + n),
+          h(
+            'span',
+            { class: i === g.turn % 2 && !g.done ? 'lit' : '' },
+            player(i)[state.lang] + ' · ' + digits(n),
+          ),
         ),
       )
     : null;
@@ -230,13 +244,13 @@ export function parlour(mode, state, { page, btn, actions, txt, places, save, re
               : ['پنج واژهٔ سه‌حرفی یا بلندتر بسازید', 'Find five words of 3+ letters'];
   const found = lines(g.found.slice(-6).join(' · '));
   if (g.done) {
-    const more = solutions.filter((s) => !g.found.includes(s.word)).slice(0, 4);
+    const more = duel ? [] : solutions.filter((s) => !g.found.includes(s.word)).slice(0, 4);
     return show(
       duel ? winner : [digits(g.found.length) + ' واژه ساختید', g.found.length + ' words found'],
       panel(
         scores,
         found,
-        more.length ? txt(['واژه‌های دیگر', 'More possibilities'], 'tally') : null,
+        more.length ? tally(['واژه‌های دیگر', 'More possibilities']) : null,
         more.length ? lines(more.map((s) => s.word).join(' · ')) : null,
       ),
     );
@@ -247,7 +261,7 @@ export function parlour(mode, state, { page, btn, actions, txt, places, save, re
       const unavailable = trail && g.path.length && !adjacent(g.path.at(-1), i);
       const selected = position >= 0;
       return tile(
-        [c, selected ? gold(digits(position + 1)) : duel && i === g.turn ? gold('+2') : null],
+        [c, selected ? gold(digits(position + 1)) : duel && i === g.turn ? gold('+' + digits(2)) : null],
         () => play(i),
         selected ? 'inked' : duel && i === g.turn ? 'lit' : unavailable ? 'faint' : '',
         {
@@ -265,8 +279,11 @@ export function parlour(mode, state, { page, btn, actions, txt, places, save, re
         'div',
         { class: 'spelt' },
         lines(word || '···'),
-        !duel ? h('span', { class: 'total', dir: 'ltr' }, g.found.length + ' / 5') : null,
-        duel ? h('span', { class: 'total', dir: 'ltr' }, g.turn + 1 + ' / 6') : null,
+        h(
+          'span',
+          { class: 'total', dir: 'ltr' },
+          digits(duel ? g.turn + 1 : g.found.length) + ' / ' + digits(duel ? 6 : 5),
+        ),
       ),
       cards,
       g.found.length ? found : null,

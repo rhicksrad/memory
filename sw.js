@@ -1,7 +1,7 @@
 import { sample, backdropFiles } from './js/chapters.js';
 // Offline support: cache the app shell, serve it cache-first, and refresh
 // the cache in the background so updates arrive on the next visit.
-const VERSION = 'kim-v22';
+const VERSION = 'kim-v23';
 const SHELL = [
   ...backdropFiles,
   ...sample.pictures.map((id) => 'assets/art/' + id + '.webp'),
@@ -9,6 +9,10 @@ const SHELL = [
   './',
   'index.html',
   'js/book.js',
+  'js/pair-decks.js',
+  'js/en-groups.js',
+  'js/en-cross.js',
+  'js/classics-en.js',
   'js/puzzles.js',
   'js/classics.js',
   'js/parlour.js',

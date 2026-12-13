@@ -1,4 +1,4 @@
-// Offline release builder. All three paths must be outside this checkout.
+// Offline release builder. All input and output paths must be outside this checkout.
 import {
   readFileSync as read,
   writeFileSync as write,
@@ -12,24 +12,44 @@ import { fileURLToPath } from 'node:url';
 import { resolve, dirname, sep } from 'node:path';
 import { randomBytes, createCipheriv, createHash } from 'node:crypto';
 import { validate, backdropFiles } from '../js/chapters.js';
-const [source, keyPath, output] = process.argv.slice(2).map((p) => resolve(p));
+const [source, keyPath, output, voicePath] = process.argv.slice(2).map((p) => resolve(p));
 const root = realpathSync(fileURLToPath(new URL('..', import.meta.url)));
 if (!output || existsSync(output))
   throw Error('Supply a private edition, key path and unused output directory');
-for (const path of [source, keyPath, output]) {
+for (const path of [source, keyPath, output, voicePath].filter(Boolean)) {
   const actual = realpathSync(existsSync(path) ? path : dirname(path));
   if (actual === root || actual.startsWith(root + sep))
     throw Error('Private input, key and output must stay outside this repo');
 }
 process.chdir(root);
 const text = (p) => read(p, 'utf8');
-const data = text(source).split('<script id="edition" type="application/json">')[1]?.split('</script>')[0];
+let data = text(source).split('<script id="edition" type="application/json">')[1]?.split('</script>')[0];
 let edition;
 try {
   edition = JSON.parse(data);
 } catch {
   // Never include a snippet of the private source in a parsing error.
   throw Error('Invalid private edition JSON');
+}
+if (voicePath) {
+  try {
+    const { version, clips } = JSON.parse(text(voicePath));
+    if (
+      version !== 1 ||
+      !clips ||
+      typeof clips !== 'object' ||
+      Array.isArray(clips) ||
+      !Object.keys(clips).length ||
+      !Object.values(clips).every(
+        (clip) => typeof clip === 'string' && /^data:audio\/mpeg;base64,[A-Za-z0-9+/]+=*$/.test(clip),
+      )
+    )
+      throw Error();
+    edition.voices = clips;
+    data = JSON.stringify(edition);
+  } catch {
+    throw Error('Invalid English voice pack');
+  }
 }
 const { reminders } = validate(edition);
 if (reminders !== undefined) {
@@ -65,6 +85,10 @@ for (const path of [
   ...backdropFiles,
   'css/book.css',
   'js/book.js',
+  'js/pair-decks.js',
+  'js/en-groups.js',
+  'js/en-cross.js',
+  'js/classics-en.js',
   'js/puzzles.js',
   'js/classics.js',
   'js/parlour.js',
