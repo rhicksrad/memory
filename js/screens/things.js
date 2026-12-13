@@ -1,7 +1,7 @@
 // Adding and managing the player's own content.
 import * as store from '../store.js';
 import { h, button, render, screen, play, announce, linkBtn } from '../ui.js';
-import { bi } from '../i18n.js';
+import { bi, tx } from '../i18n.js';
 import { GOALS, goalById, SAYINGS, RELATIONS } from '../content.js';
 import { painting } from '../art.js';
 
@@ -84,6 +84,7 @@ export function showAddForm(kind) {
   const say = (fa, en) => { msg.replaceChildren(bi(fa, en)); };
   const field = (id, label, help, attrs = {}) => {
     const input = h('input', { type: 'text', id, dir: 'auto', ...attrs });
+    input.addEventListener('input', () => msg.replaceChildren());
     fields.push(input);
     return [h('label', { for: id }, bi(label[0], label[1]), help ? bi(help[0], help[1], { cls: 'help' }) : null), input];
   };
@@ -98,6 +99,7 @@ export function showAddForm(kind) {
       const f = fileInput.files[0];
       if (!f) return;
       try {
+        msg.replaceChildren();
         photo = await resizePhoto(f);
         preview.src = photo;
         preview.hidden = false;
@@ -106,7 +108,7 @@ export function showAddForm(kind) {
         say('این عکس باز نشد. لطفاً عکس دیگری را امتحان کنید.', 'That picture could not be opened. Please try another one.');
       }
     });
-    const rel = h('select', { id: 'rel' }, h('option', { value: '' }, '—'), RELATIONS.map(([fa, en], i) => h('option', { value: String(i) }, `${fa} · ${en}`)));
+    const rel = h('select', { id: 'rel', onChange: () => msg.replaceChildren() }, h('option', { value: '' }, '—'), RELATIONS.map(([fa, en], i) => h('option', { value: String(i) }, tx(fa, en))));
     body = [
       preview,
       h('label', { class: 'btn btn-block btn-big' }, pickLabel, fileInput),
@@ -157,7 +159,8 @@ export function showAddForm(kind) {
     const values = fields.map((f) => f.value.trim());
     const data = build(values);
     if (!data) {
-      say('لطفاً هر دو جا را پر کنید.', 'Please fill in both boxes.');
+      if (kind === 'person') say('لطفاً نام را بنویسید.', 'Please enter their name.');
+      else say('لطفاً هر دو جا را پر کنید.', 'Please fill in both boxes.');
       fields.find((f) => !f.value.trim())?.focus();
       return;
     }
@@ -272,11 +275,11 @@ export function showEdit(id) {
   }
   let photo = item.photo;
   const msg = h('p', { class: 'feedback gentle', role: 'status' });
-  const useFa = !!item.promptFa;
-  const q = h('input', { type: 'text', id: 'q', dir: 'auto', value: useFa ? item.promptFa : item.prompt });
+  const q = h('input', { type: 'text', id: 'q', dir: 'auto', value: item.prompt, lang: 'en' });
+  const qFa = item.promptFa && h('input', { type: 'text', id: 'q-fa', dir: 'rtl', lang: 'fa', value: item.promptFa });
   const a = h('input', { type: 'text', id: 'a', dir: 'auto', value: item.answer, 'data-autofocus': true });
   const d = h('input', { type: 'text', id: 'd', dir: 'auto', value: item.detail || '' });
-  const preview = h('img', { class: 'photo', alt: '', src: photo || '', hidden: !photo });
+  const preview = h('img', { class: 'photo', alt: '', src: photo || null, hidden: !photo });
   const fileInput = h('input', { type: 'file', accept: 'image/*', class: 'sr-only' });
   fileInput.addEventListener('change', async () => {
     const f = fileInput.files[0];
@@ -298,8 +301,8 @@ export function showEdit(id) {
     const ok = store.update((s) => {
       const it = s.items.find((x) => x.id === id);
       if (!it) return;
-      if (useFa) it.promptFa = q.value.trim();
-      else it.prompt = q.value.trim();
+      it.prompt = q.value.trim();
+      if (qFa) it.promptFa = qFa.value.trim();
       it.answer = a.value.trim();
       it.detail = d.value.trim();
       it.photo = photo;
@@ -318,8 +321,9 @@ export function showEdit(id) {
       { title: ['تغییر', 'Change'], bg: 'paper' },
       bi('تغییر دادن', 'Change this', { tag: 'h1' }),
       item.kind === 'person' || photo ? [preview, h('label', { class: 'btn btn-block' }, photo ? bi('یک عکس دیگر انتخاب کنید', 'Choose a different photo') : bi('اضافه کردن عکس', 'Add a photo'), fileInput)] : null,
-      h('label', { for: 'q' }, bi('سؤال', 'The question')),
+      h('label', { for: 'q' }, qFa ? bi('سؤال به انگلیسی', 'Question in English') : bi('سؤال', 'The question')),
       q,
+      qFa ? [h('label', { for: 'q-fa' }, bi('سؤال به فارسی', 'Question in Farsi')), qFa] : null,
       h('label', { for: 'a' }, bi('جواب', 'The answer')),
       a,
       h('label', { for: 'd' }, bi('یادداشتی کنار جواب (اختیاری)', 'A note to go with the answer (optional)')),

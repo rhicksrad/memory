@@ -69,6 +69,7 @@ export function runWords({ rounds = 8, onFinish, easeOff = false } = {}) {
     }, 'btn-quiet');
 
     function showAnswer() {
+      choices.reveal();
       tiles.forEach((t, k) => {
         t.disabled = true;
         if (cats[k].name === cat) t.classList.add('is-right');
@@ -90,7 +91,7 @@ export function runWords({ rounds = 8, onFinish, easeOff = false } = {}) {
         const p = pick(PRAISE);
         fb.replaceChildren(bi(p[0], p[1]));
         play('good');
-        if (store.get().settings.sound) setTimeout(() => sayEnglish(word), 500);
+        if (store.get().settings.sound) setTimeout(() => { if (fb.isConnected) sayEnglish(word); }, 500);
         hintBtn.remove();
         nextBtn.hidden = false;
         nextBtn.focus();
@@ -110,13 +111,16 @@ export function runWords({ rounds = 8, onFinish, easeOff = false } = {}) {
       else finish();
     }, 'btn-primary btn-big', { hidden: true });
 
+    const choices = hiddenChoices(h('div', { class: `grid ${cats.length === 3 ? 'cols-3' : ''}` }, tiles), {
+      clue: [`گروهش با «${CATEGORY_FA[cat].charAt(0)}» شروع می‌شود.`, `Its group starts with “${cat.charAt(0)}”.`],
+    });
     render(
       screen(
-        { title: TITLE },
+        { title: TITLE, game: true },
         bi(`کلمهٔ ${i + 1} از ${deck.length}`, `Word ${i + 1} of ${deck.length}`, { tag: 'p', cls: 'progress-text' }),
         bi('این کلمه مال کدام گروه است؟', 'Which group does this word belong to?', { tag: 'p' }),
         h('div', { class: 'word word-pair', 'aria-live': 'polite' }, pair),
-        hiddenChoices(h('div', { class: `grid ${cats.length === 3 ? 'cols-3' : ''}` }, tiles), { clue: [`گروهش با «${CATEGORY_FA[cat].charAt(0)}» شروع می‌شود.`, `Its group starts with “${cat.charAt(0)}”.`] }).el,
+        choices.el,
         fb,
         h('div', { class: 'stack' }, nextBtn, hintBtn, button(['گوش کنید', 'Listen'], () => sayEnglish(word), 'btn-quiet listen')),
       ),
@@ -135,11 +139,11 @@ export function runWords({ rounds = 8, onFinish, easeOff = false } = {}) {
   }
 
   function finish() {
-    store.markPlayedToday();
+    store.markGamePlayed('words');
     if (onFinish) return onFinish({ firstTry, total: deck.length });
     render(
       screen(
-        { title: TITLE },
+        { title: TITLE, game: true },
         praiseBlock(['خیلی خوب بود.', 'Nicely done.']),
         bi(`${deck.length} کلمه را در گروه‌های ${cats.map((c) => CATEGORY_FA[c.name]).join('، ')} گذاشتید.`, `You sorted ${deck.length} words into ${cats.map((c) => c.name.toLowerCase()).join(', ')}.`, { tag: 'p' }),
         h('div', { class: 'stack' }, button(['یک دور دیگر', 'Another round'], () => runWords({ rounds }), 'btn-primary btn-big'), h('a', { class: 'btn btn-big', href: '#/' }, bi('برگشت به خانه', 'Back to the start'))),

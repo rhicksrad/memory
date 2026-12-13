@@ -13,7 +13,7 @@ const headers = Object.fromEntries(
     .filter(Boolean)
     .map((line) => line.trim().split(': ')),
 );
-for (const engine of [chromium, webkit]) {
+for (const engine of process.argv.includes('--chromium-only') ? [chromium] : [chromium, webkit]) {
   const server = http.createServer((req, res) => {
     if (req.url === '/index.html') {
       res.writeHead(308, { Location: '/' });

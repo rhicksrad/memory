@@ -2,11 +2,8 @@
 // recorded in assets/art/PROVENANCE.json.
 import { h } from './ui.js';
 import { bi } from './i18n.js';
-
-export function artPath(id) {
-  const [kind, name] = id.split('/');
-  return `assets/art/${kind}/${name}.webp`;
-}
+import { artPath, VIGNETTES } from './classic-art.js';
+export { artPath, VIGNETTES };
 
 const SIZES = { scenes: [1920, 1080], rooms: [1920, 1080], bg: [1920, 1080], cards: [1200, 900] };
 
@@ -36,8 +33,6 @@ export function themeOfDay(date = new Date()) {
   const day = Math.floor(new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() / 864e5);
   return THEMES[((day % THEMES.length) + THEMES.length) % THEMES.length];
 }
-
-export const VIGNETTES = ['teapot', 'songbird', 'forgetmenots', 'sunrise'];
 
 // A calm, centered moment between cards, with a small painting.
 let vi = 0;

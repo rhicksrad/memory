@@ -4,7 +4,7 @@
 // take turns: from Farsi to English (pick the English word), and from English
 // to meaning (pick the picture). A wrong tap just shows the right one.
 import * as store from '../store.js';
-import { h, button, render, screen, play, sayEnglish, shuffle, pick } from '../ui.js';
+import { h, button, cardProgress, render, screen, play, sayEnglish, shuffle, pick } from '../ui.js';
 import { wordFlip, bi, en as enText, PRAISE } from '../i18n.js';
 import { painting, praiseBlock } from '../art.js';
 import { VOCAB, PAIR_LEVELS } from '../vocab.js';
@@ -42,10 +42,10 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
   if (!ids.length) {
     render(
       screen(
-        { title: TITLE },
+        { title: TITLE, game: true },
         bi('فعلاً همه را مرور کرده‌اید', 'All caught up', { tag: 'h1' }),
-        bi('کلمه‌ها یکی دو روز دیگر برمی‌گردند.', 'The words will come back in a day or two.', { tag: 'p' }),
-        h('div', { class: 'stack' }, onFinish ? button(['بعدی', 'Next'], () => onFinish({}), 'btn-primary btn-big') : h('a', { class: 'btn btn-primary btn-big', href: '#/' }, bi('برگشت به خانه', 'Back to the start'))),
+        bi('وقتی زمان مرور برسد، کلمه‌ها دوباره می‌آیند.', 'Your words will return when they’re due for review.', { tag: 'p' }),
+        h('div', { class: 'stack' }, onFinish ? button(['بازگشت به بازی‌ها', 'Back to games'], () => onFinish({}), 'btn-primary btn-big') : h('a', { class: 'btn btn-primary btn-big', href: '#/' }, bi('برگشت به خانه', 'Back to the start'))),
       ),
     );
     return;
@@ -54,12 +54,6 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
   const queue = new SessionQueue(ids.map((id) => ({ id, isNew: isNew(s.vocab.cards[id] || newSchedule(0)) })));
   const total = ids.length;
   let turn = 0;
-
-  function header() {
-    const seen = total - new Set(queue.cards.map((c) => c.id)).size;
-    const n = Math.min(seen + 1, total);
-    return bi(`${n} از ${total}`, `${n} of ${total}`, { tag: 'p', cls: 'progress-text' });
-  }
 
   function next() {
     if (queue.done) return finish();
@@ -95,8 +89,8 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
   function showLearn(v) {
     render(
       screen(
-        { title: TITLE },
-        header(),
+        { title: TITLE, game: true },
+        cardProgress(queue, ids),
         bi('یک کلمهٔ تازه:', 'A new word:', { tag: 'p' }),
         wordCard(v),
         bi('چند لحظه نگاهش کنید و بلند بگویید. کمی بعد دوباره می‌آید.', 'Take a moment with it and say it out loud. It will come back in a little while.', { tag: 'p', cls: 'muted' }),
@@ -150,8 +144,8 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
     }
     render(
       screen(
-        { title: TITLE },
-        header(),
+        { title: TITLE, game: true },
+        cardProgress(queue, ids),
         cfg.picture ? wordCard(v, { showEn: false }) : h('div', { class: 'word' }, h('span', { lang: 'fa', dir: 'rtl' }, v.fa)),
         bi('به انگلیسی چه می‌شود؟', 'What is it in English?', { tag: 'p', cls: 'prompt' }),
         hiddenChoices(h('div', { class: `grid ${options.length > 2 ? 'cols-2' : ''}` }, tiles), { clue: letterClue(v.en) }).el,
@@ -193,8 +187,8 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
     }
     render(
       screen(
-        { title: TITLE },
-        header(),
+        { title: TITLE, game: true },
+        cardProgress(queue, ids),
         h('div', { class: 'word' }, enText(v.en)),
         h('div', { class: 'stack' }, listenBtn(v.en)),
         bi('کدام است؟', 'Which one is it?', { tag: 'p', cls: 'prompt' }),
@@ -219,8 +213,8 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
   function showLearnX(v) {
     render(
       screen(
-        { title: TITLE },
-        header(),
+        { title: TITLE, game: true },
+        cardProgress(queue, ids),
         h('div', { class: 'x-card' },
           kindTag(v),
           wordFlip(enText(v.en, 'x-en'), h('span', { class: 'x-fa', lang: 'fa', dir: 'rtl' }, v.fa)),
@@ -245,7 +239,7 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
       play('good');
     } else {
       fb.className = 'feedback gentle';
-      fb.replaceChildren(bi(`جواب: «${v.en}»، یعنی ${v.fa}.`, `The answer is “${v.en}”.`));
+      fb.replaceChildren(bi(`جواب: «${v.en}»، یعنی ${v.fa}.`, `“${v.en}” means ${v.fa}.`));
       play('soft');
     }
     fb.append(h('span', { class: 'fb-ex', lang: 'en', dir: 'ltr' }, v.ex));
@@ -270,14 +264,14 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
     }
     render(
       screen(
-        { title: TITLE },
-        header(),
+        { title: TITLE, game: true },
+        cardProgress(queue, ids),
         kindTag(v),
         h('div', { class: 'x-card' },
           bi(`معنی: ${v.fa}`, '', { tag: 'p', cls: 'x-hint' }),
           h('p', { class: 'x-gap', lang: 'en', dir: 'ltr' }, gapOf(v)),
         ),
-        bi('کدام جای خالی را پر می‌کند؟', 'Which fills the gap?', { tag: 'p', cls: 'prompt' }),
+        bi('کدام جای خالی را پر می‌کند؟', 'Which words fill the gap?', { tag: 'p', cls: 'prompt' }),
         hiddenChoices(h('div', { class: 'stack choices' }, tiles), { clue: letterClue(v.ans) }).el,
         fb,
         h('div', { class: 'stack' }, nextBtn),
@@ -304,15 +298,15 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
     }
     render(
       screen(
-        { title: TITLE },
-        header(),
+        { title: TITLE, game: true },
+        cardProgress(queue, ids),
         kindTag(v),
         h('div', { class: 'x-card' },
           h('p', { class: 'x-en', lang: 'en', dir: 'ltr' }, v.en),
           h('p', { class: 'ex-en', lang: 'en', dir: 'ltr' }, v.ex),
         ),
         h('div', { class: 'stack' }, listenBtn(v.ex)),
-        bi('یعنی چه؟', 'What does it mean?', { tag: 'p', cls: 'prompt' }),
+        bi('یعنی چه؟', 'Which Farsi meaning matches?', { tag: 'p', cls: 'prompt' }),
         hiddenChoices(h('div', { class: 'stack choices' }, tiles), { clue: [`معنی‌اش با «${v.fa.split(/\s+/)[0]}» شروع می‌شود.`, `In Farsi, its meaning starts with “${v.fa.split(/\s+/)[0]}”.`] }).el,
         fb,
         h('div', { class: 'stack' }, nextBtn),
@@ -339,11 +333,11 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
   }
 
   function finish() {
-    store.markPlayedToday();
+    store.markGamePlayed('pairs');
     if (onFinish) return onFinish({ practiced: total });
     render(
       screen(
-        { title: TITLE },
+        { title: TITLE, game: true },
         praiseBlock(['آفرین.', 'Well done.']),
         bi(`امروز ${total} کلمه را تمرین کردید. در روزهای آینده دوباره می‌آیند تا در یادتان بمانند.`, `You practiced ${total} words today. They’ll come back over the next few days so they stay in mind.`, { tag: 'p' }),
         h('div', { class: 'stack' }, h('a', { class: 'btn btn-primary btn-big', href: '#/' }, bi('برگشت به خانه', 'Back to the start')), h('a', { class: 'btn btn-big', href: '#/add/word' }, bi('اضافه کردن کلمهٔ خودم', 'Add a word of my own'))),

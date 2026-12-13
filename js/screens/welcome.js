@@ -16,11 +16,12 @@ export function showWelcome() {
       sceneBanner('scenes/welcome', ['به «به خاطر بسپار» خوش آمدید', 'Welcome to Keep in Mind']),
       bi('چند بازی آرام برای تمرین به یاد آوردن آدم‌ها و چیزهایی که برایتان مهم‌اند، و یاد گرفتن کلمه‌های انگلیسی در کنار فارسی.',
         'A few calm games to practice remembering the people and things that matter to you, and to learn English words alongside Farsi.', { tag: 'p' }),
-      bi('هیچ زمان‌سنجی در کار نیست و چیزی را از دست نمی‌دهید. هر وقت خواستید، می‌توانید دست بکشید.',
-        'There are no timers and nothing to lose. You can stop whenever you like.', { tag: 'p' }),
+      bi('برای پاسخ دادن عجله‌ای نیست و چیزی را از دست نمی‌دهید. هر وقت خواستید، می‌توانید دست بکشید.',
+        'There’s no time limit on answers and nothing to lose. You can stop whenever you like.', { tag: 'p' }),
       bi('هر چه اضافه کنید، فقط روی همین دستگاه می‌ماند.', 'Everything you add stays on this device.', { tag: 'p', cls: 'muted' }),
       speakButton('به «به خاطر بسپار» خوش آمدید. چند بازی آرام برای تمرین حافظه و یادگیری انگلیسی.', 'Welcome to Keep in Mind. A few calm games to practice remembering, and to learn English words alongside Farsi.'),
-      nav(button(['شروع کنیم', 'Let’s begin'], next, 'btn-primary btn-big', { 'data-autofocus': true })),
+      nav(button(['شروع کنیم', 'Let’s begin'], next, 'btn-primary btn-big', { 'data-autofocus': true }),
+        linkBtn('./', ['بازگشت به کتاب', 'Back to the storybook'], 'btn-quiet')),
     ],
     () => {
       const cur = store.get().settings.lang;
@@ -123,7 +124,7 @@ export function showWelcome() {
           'The games work best with your own people and things. Adding one takes a minute.', { tag: 'p' }),
         nav(
           firstKind ? linkBtn(`#/add/${firstKind}`, ['اولی را اضافه کنم', 'Add my first one'], 'btn-primary btn-big', { onClick: finish }) : null,
-          linkBtn('#/', firstKind ? ['حالا نه، بازی‌ها را نشانم بده', 'Not now, show me the games'] : ['بازی‌ها را نشانم بده', 'Show me the games'], firstKind ? 'btn-big' : 'btn-primary btn-big', { onClick: finish }),
+          linkBtn('#/session', firstKind ? ['حالا نه، بازی‌ها را نشانم بده', 'Not now, show me the games'] : ['بازی‌ها را نشانم بده', 'Show me the games'], firstKind ? 'btn-big' : 'btn-primary btn-big', { onClick: finish }),
         ),
       ];
     },

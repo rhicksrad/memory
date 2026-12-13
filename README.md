@@ -29,7 +29,7 @@ All games opens Scenes. Games label your current step, round or page. The ten pu
 - In Tile duel, two players take turns on one device. A word earns a point per letter and two extra points for using the gold tile. Both players can agree to count a word outside the list. Each gets three turns.
 - Word ladder changes one letter per step. Reach the gold word in four steps. Guess letters uncovers all occurrences of a letter. Secret saying uses the same number for each occurrence of a letter. Select a number to change its letter.
 
-Puzzle rounds depend on stable vocabulary, clue order and shuffle seeds. Keep existing round data stable when expanding the word lists or version the saved puzzles. Run `npm test` for generation and scoring, then `npm run test:e2e` for browser checks.
+Puzzle rounds depend on stable vocabulary, clue order and shuffle seeds. Keep existing round data stable when expanding the word lists or version the saved puzzles. Run `npm test` for generation and scoring, then `npm run test:e2e` for [browser checks](docs/playthrough.md).
 
 The sixteen game covers use three WebP sheets in `assets/art/games`. Their letter tiles are rendered in the current alphabet. The prompts and checksums are in `assets/art/PROVENANCE.json`.
 

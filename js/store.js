@@ -87,12 +87,12 @@ export function removeItem(id) {
   });
 }
 
-export function markPlayedToday(now = Date.now()) {
+export function markGamePlayed(id, now = Date.now()) {
   const key = dayKey(now);
-  if (state.playedDays.includes(key)) return;
   update((s) => {
-    s.playedDays.push(key);
-    s.playedDays = s.playedDays.slice(-400);
+    if (!s.playedDays.includes(key)) s.playedDays = [...s.playedDays, key].slice(-400);
+    if (s.today.day !== key) s.today = { day: key, games: [] };
+    if (!s.today.games.includes(id)) s.today.games.push(id);
   });
 }
 

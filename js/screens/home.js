@@ -18,7 +18,11 @@ function rowLink(href, ic, title, sub) {
 }
 
 export function brandBar() {
-  return h('header', { class: 'brand' }, icon('logo', { size: '2.4rem' }), bi('به خاطر بسپار', 'Keep in Mind', { cls: 'brand-name' }));
+  return h('header', { class: 'brand' },
+    icon('logo', { size: '2rem' }),
+    bi('بازی‌های قبلی', 'Classic games', { cls: 'brand-name' }),
+    linkBtn('./', ['کتاب', 'Storybook'], 'btn-quiet'),
+  );
 }
 
 export function showHome() {

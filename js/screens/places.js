@@ -20,10 +20,13 @@ function token(obj, extra = '') {
 // The room with a hotspot over each place.
 function roomView(room, { contents = new Map(), onTap = null } = {}) {
   const spots = room.places.filter((p) => onTap || contents.has(p.en)).map((p) => {
-    const inner = [contents.has(p.en) ? token(contents.get(p.en)) : null, bi(p.fa, p.en, { cls: 'spot-label' })];
+    const taken = contents.has(p.en);
+    const n = room.places.indexOf(p) + 1;
+    const inner = [taken ? token(contents.get(p.en)) : null, bi(p.fa, p.en, { cls: 'spot-label' }),
+      onTap && !taken ? bi(n, n, { cls: 'spot-number', attrs: { 'aria-hidden': 'true' } }) : null];
     const style = { left: `${p.x}%`, top: `${p.y}%`, width: `${p.w}%`, height: `${p.h}%` };
     return onTap
-      ? h('button', { type: 'button', class: 'spot', style, onClick: (e) => onTap(p, e.currentTarget) }, inner)
+      ? h('button', { type: 'button', class: 'spot', disabled: taken, 'aria-label': tx(`${n}. ${p.fa}`, `${n}. ${p.en}`), style, onClick: (e) => onTap(p, e.currentTarget) }, inner)
       : h('div', { class: 'spot is-static', style }, inner);
   });
   return h('div', { class: 'room' }, painting(`rooms/${room.id}`, { alt: tx(`نقاشی ${room.fa}`, `A painting of ${room.en}`), eager: true }), spots);
@@ -55,13 +58,13 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
     const lines = objects.map((o) => sentence(o, where.get(o.en)));
     render(
       screen(
-        { title: TITLE },
+        { title: TITLE, game: true },
         roundLine(room),
         objects.length === 1 ? bi('ببینید این را کجا گذاشته‌اند.', 'Look where this has been put.', { tag: 'h1' }) : bi('ببینید این‌ها را کجا گذاشته‌اند.', 'Look where these have been put.', { tag: 'h1' }),
         roomView(room, { contents }),
         h('ul', { class: 'look-lines' }, lines.map(([f, e]) => h('li', { class: 'prompt' }, bi(f, e)))),
         bi('هر قدر که دوست دارید نگاه کنید.', 'Take as long as you like.', { tag: 'p', cls: 'muted' }),
-        h('div', { class: 'stack' }, button(['آماده‌ام', 'I’m ready'], () => countdown(() => ask(room, shuffle(objects), where, 0, true)), 'btn-primary btn-big', { 'data-autofocus': true }), speakButton(lines.map((l) => l[0]).join(' '), lines.map((l) => l[1]).join(' '))),
+        h('div', { class: 'stack' }, button(['آماده‌ام', 'I’m ready'], () => countdown(room, () => ask(room, shuffle(objects), where, 0, true)), 'btn-primary btn-big', { 'data-autofocus': true }), speakButton(lines.map((l) => l[0]).join(' '), lines.map((l) => l[1]).join(' '))),
       ),
     );
     speak(lines.map((l) => l[0]).join(' '), lines.map((l) => l[1]).join(' '));
@@ -69,7 +72,7 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
 
   // A quiet pause with nothing to look at, so the picture has time to fade
   // before the question.
-  function countdown(then) {
+  function countdown(room, then) {
     const total = window.__kimFast ? 1 : 15;
     let left = total;
     const num = h('span', { class: 'count-num', 'aria-hidden': 'true' }, String(left));
@@ -77,9 +80,10 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
     const live = h('p', { class: 'sr-only', 'aria-live': 'polite' }, `${left} seconds`);
     render(
       screen(
-        { title: TITLE, bg: 'garden' },
+        { title: TITLE, game: true, bg: 'garden' },
+        roundLine(room),
         bi('کمی صبر کنید…', 'Wait a moment…', { tag: 'h1' }),
-        bi('چیزی برای دیدن نیست. نفس بکشید؛ بعد می‌پرسیم هر چیز کجا بود.', 'Nothing to see here. Take a breath; then we’ll ask where each thing was.', { tag: 'p' }),
+        bi('یک نفس بکشید. بعد می‌پرسیم هر چیز کجا بود.', 'Take a breath. When the circle empties, we’ll ask where each thing was.', { tag: 'p' }),
         h('div', { class: 'countdown' }, ring),
         live,
       ),
@@ -105,7 +109,9 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
     const found = new Map(order.slice(0, k).map((o) => [where.get(o.en).en, o]));
     let view;
 
-    const nextBtn = button(k + 1 < order.length ? ['بعدی', 'Next'] : ['تمام', 'Done'], () => {
+    const nextLabel = k + 1 < order.length ? ['وسیلهٔ بعدی', 'Next item'] :
+      round + 1 < rounds ? ['دور بعدی', 'Next round'] : ['تمام', 'Finish'];
+    const nextBtn = button(nextLabel, () => {
       const still = perfect && !missed;
       if (k + 1 < order.length) ask(room, order, where, k + 1, still);
       else endRound(still);
@@ -120,6 +126,9 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
       view.querySelectorAll('.spot').forEach((sp) => (sp.disabled = true));
       spotEl.classList.add(cls);
       spotEl.prepend(token(obj, 'pop'));
+      spotEl.querySelector('.spot-number')?.remove();
+      choices.remove();
+      instruction.remove();
       hintBtn.remove();
       hintRow?.remove();
       view.classList.remove('spots-hidden');
@@ -153,6 +162,13 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
     }
 
     view = roomView(room, { contents: found, onTap: choose });
+    // Small screens have room for numbered markers and a separate tap list.
+    const instruction = bi('روی جای آن در نقاشی بزنید.', 'Tap its place in the painting.', { tag: 'p', cls: 'muted' });
+    const choices = h('div', { class: 'place-choices', hidden: hidesChoices() },
+      room.places.map((p, i) => found.has(p.en) ? null : button(
+        [`${i + 1}. ${p.fa}`, `${i + 1}. ${p.en}`], () => view.querySelectorAll('.spot')[i].click(),
+      )),
+    );
     // Medium and Hard: the places aren't marked until "Show hint".
     let hintRow = null;
     if (hidesChoices()) {
@@ -168,6 +184,7 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
           return;
         }
         view.classList.remove('spots-hidden');
+        choices.hidden = false;
         hb.remove();
       }, 'btn');
       hintRow = hb;
@@ -175,12 +192,14 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
     const q = [`${obj.fa} کجا بود؟`, `Where ${obj.plural ? 'were' : 'was'} the ${obj.en}?`];
     render(
       screen(
-        { title: TITLE },
+        { title: TITLE, game: true },
         roundLine(room),
         h('div', { class: 'target' }, token(obj, 'big'), bi(q[0], q[1], { tag: 'h1', cls: 'target-q' })),
+        order.length > 1 ? bi(`وسیلهٔ ${k + 1} از ${order.length}`, `Item ${k + 1} of ${order.length}`, { tag: 'p', cls: 'progress-text' }) : null,
+        instruction,
         view,
+        choices,
         fb,
-        hidesChoices() ? bi('روی جایش در نقاشی بزنید.', 'Tap its place in the painting.', { tag: 'p', cls: 'muted' }) : null,
         h('div', { class: 'stack' }, nextBtn, hintRow, hintBtn, speakButton(q[0], q[1])),
       ),
     );
@@ -203,11 +222,11 @@ export function runPlaces({ rounds = 4, onFinish, easeOff = false } = {}) {
   }
 
   function finish() {
-    store.markPlayedToday();
+    store.markGamePlayed('places');
     if (onFinish) return onFinish({ rounds, allFound });
     render(
       screen(
-        { title: TITLE },
+        { title: TITLE, game: true },
         praiseBlock(['خوب بازی کردید.', 'Well played.']),
         allFound > 0
           ? bi(`در ${allFound} دور از ${rounds} دور، همه چیز را پیدا کردید.`, `You found everything in ${allFound} of ${rounds} rounds.`, { tag: 'p' })

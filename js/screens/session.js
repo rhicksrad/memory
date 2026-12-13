@@ -2,8 +2,9 @@
 // it ends, with what's been played today ticked, until "Done for today".
 // After a few days away the games start a step easier, without comment.
 import * as store from '../store.js';
-import { h, render, screen, setBg } from '../ui.js';
+import { h, render, screen, setBg, returnToGames } from '../ui.js';
 import { bi } from '../i18n.js';
+import { gameCovers } from '../classic-art.js';
 import { painting, sceneBanner, themeOfDay } from '../art.js';
 import { daysSinceLastPlay } from '../progress.js';
 import { dayKey } from '../scheduler.js';
@@ -17,30 +18,23 @@ import { runSpeed } from './speed.js';
 const TITLE = ['بازی امروز', 'Today’s games'];
 
 export const GAMES = [
-  { id: 'pairs', art: 'pairs', fa: 'دو زبان', en: 'Two languages', subFa: 'اصطلاح‌ها و کلمه‌های انگلیسی', subEn: 'English idioms and words', run: (done, ease) => runPairs({ onFinish: done, maxItems: ease ? 4 : 6 }) },
-  { id: 'practice', art: 'practice', fa: 'آدم‌ها و چیزهای من', en: 'My people and things', subFa: 'عکس‌ها و یادداشت‌های خودتان', subEn: 'Your own photos and notes', run: (done, ease) => runPractice({ onFinish: done, maxItems: ease ? 4 : 6 }) },
-  { id: 'places', art: 'places', fa: 'کجا رفت؟', en: 'Where did it go?', subFa: 'جای وسایل را به یاد بیاورید', subEn: 'Remember where things are', run: (done, ease) => runPlaces({ rounds: 2, onFinish: done, easeOff: ease }) },
-  { id: 'words', art: 'words', fa: 'دسته‌بندی کلمه‌ها', en: 'Word sort', subFa: 'هر کلمه را در گروهش بگذارید', subEn: 'Put words in groups', run: (done, ease) => runWords({ rounds: 6, onFinish: done, easeOff: ease }) },
-  { id: 'speed', art: 'find', fa: 'پیدا کن', en: 'Quick find', subFa: 'جفتش را پیدا کنید', subEn: 'Spot the match', run: (done) => runSpeed({ rounds: 8, onFinish: done }) },
+  { id: 'pairs', fa: 'دو زبان', en: 'Two languages', subFa: 'اصطلاح‌ها و کلمه‌های انگلیسی', subEn: 'English idioms and words', run: (done, ease) => runPairs({ onFinish: done, maxItems: ease ? 4 : 6 }) },
+  { id: 'practice', fa: 'آدم‌ها و چیزهای من', en: 'My people and things', subFa: 'عکس‌ها و یادداشت‌های خودتان', subEn: 'Your own photos and notes', run: (done, ease) => runPractice({ onFinish: done, maxItems: ease ? 4 : 6 }) },
+  { id: 'places', fa: 'کجا رفت؟', en: 'Where did it go?', subFa: 'جای وسایل را به یاد بیاورید', subEn: 'Remember where things are', run: (done, ease) => runPlaces({ rounds: 2, onFinish: done, easeOff: ease }) },
+  { id: 'words', fa: 'دسته‌بندی کلمه‌ها', en: 'Word sort', subFa: 'هر کلمه را در گروهش بگذارید', subEn: 'Put words in groups', run: (done, ease) => runWords({ rounds: 6, onFinish: done, easeOff: ease }) },
+  { id: 'speed', fa: 'پیدا کن', en: 'Quick find', subFa: 'جفتش را پیدا کنید', subEn: 'Spot the match', run: (done) => runSpeed({ rounds: 8, onFinish: done }) },
 ];
 
 function playedToday(s) {
   return s.today?.day === dayKey(Date.now()) ? s.today.games : [];
 }
 
-function markGame(id) {
-  const key = dayKey(Date.now());
-  store.update((s) => {
-    const games = s.today?.day === key ? s.today.games : [];
-    s.today = { day: key, games: games.includes(id) ? games : [...games, id] };
-  });
-  store.markPlayedToday();
-}
-
-export function runSession() {
+export function runSession(gameId) {
   const s = store.get();
   const gap = daysSinceLastPlay(s.playedDays);
   const ease = gap !== null && gap >= 3;
+  const selected = GAMES.find((g) => g.id === gameId);
+  if (selected) return selected.run(returnToGames, ease);
   const theme = themeOfDay();
   const played = playedToday(s);
 
@@ -48,11 +42,16 @@ export function runSession() {
     const done = played.includes(g.id);
     return h(
       'button',
-      { type: 'button', class: `game-card choose-card ${done ? 'is-done' : ''}`, 'data-game': g.id, onClick: () => g.run((r) => { if (!r || r.practiced !== 0) markGame(g.id); runSession(); }, ease) },
-      painting(`cards/${g.art}`, { eager: true }),
+      { type: 'button', class: `game-card choose-card ${done ? 'is-done' : ''}`, 'data-game': g.id, onClick: () => {
+        history.pushState({ fromGames: true }, '', `#/session/${g.id}`);
+        runSession(g.id);
+      } },
+      painting(gameCovers[g.id], { eager: true }),
       h('span', { class: 'game-card-text' },
         bi(g.fa, g.en, { cls: 'game-title' }),
-        bi(g.subFa, g.subEn, { cls: 'game-sub' }),
+        g.id === 'pairs' && s.settings.english === 'basic'
+          ? bi('کلمه‌های روزمره با تصویر', 'Everyday words with pictures', { cls: 'game-sub' })
+          : bi(g.subFa, g.subEn, { cls: 'game-sub' }),
         done ? bi('امروز بازی شد ✓', 'Played today ✓', { cls: 'game-done' }) : null,
       ),
     );

@@ -31,7 +31,8 @@ export function runSpeed({ rounds = 10, onFinish } = {}) {
     function choose(f, el) {
       const s0 = store.get();
       if (f !== target) {
-        // Just a soft nudge. Keep looking.
+        fb.className = 'feedback gentle';
+        fb.replaceChildren(bi('دوباره نگاه کنید. عکس مثل نمونه را پیدا کنید.', 'Keep looking for the same picture.'));
         missed = true;
         el.classList.remove('nudge');
         void el.offsetWidth;
@@ -57,6 +58,7 @@ export function runSpeed({ rounds = 10, onFinish } = {}) {
         }
       });
       setTimeout(() => {
+        if (!fb.isConnected) return;
         i += 1;
         if (i < rounds) showRound();
         else finish();
@@ -65,10 +67,10 @@ export function runSpeed({ rounds = 10, onFinish } = {}) {
 
     render(
       screen(
-        { title: TITLE },
+        { title: TITLE, game: true },
         bi(`${i + 1} از ${rounds}`, `${i + 1} of ${rounds}`, { tag: 'p', cls: 'progress-text' }),
-        h('div', { class: 'target' }, bi('این را پیدا کنید:', 'Find this one:'), h('span', { class: 'target-pic', 'data-target': target.id }, painting(`finds/${target.id}`, { alt: tx(target.fa, target.en) })), wordFlip(h('span', { class: 'target-name', lang: 'en', dir: 'ltr' }, target.en), h('span', { class: 'target-name', lang: 'fa', dir: 'rtl' }, target.fa))),
-        h('div', { class: `grid ${size > 4 ? 'cols-3' : ''}` }, tiles),
+        h('div', { class: 'target find-target' }, bi('این را پیدا کنید:', 'Find this one:'), h('span', { class: 'target-pic', 'data-target': target.id }, painting(`finds/${target.id}`, { alt: tx(target.fa, target.en) })), wordFlip(h('span', { class: 'target-name', lang: 'en', dir: 'ltr' }, target.en), h('span', { class: 'target-name', lang: 'fa', dir: 'rtl' }, target.fa))),
+        h('div', { class: `grid find-grid ${size > 4 ? 'cols-3' : ''}` }, tiles),
         fb,
       ),
     );
@@ -76,20 +78,20 @@ export function runSpeed({ rounds = 10, onFinish } = {}) {
   }
 
   function finish() {
-    store.markPlayedToday();
+    store.markGamePlayed('speed');
     const best = Math.min(...times);
     const s = store.get();
     const isNewBest = s.speed.best === null || best < s.speed.best;
     if (isNewBest) store.update((st) => (st.speed.best = best));
-    if (onFinish) return onFinish({ rounds });
     const showTimes = s.settings.showTimes;
+    if (onFinish && !showTimes) return onFinish({ rounds });
     render(
       screen(
-        { title: TITLE },
+        { title: TITLE, game: true },
         praiseBlock(['خوب پیدا کردید.', 'Good spotting.']),
         bi(`هر ${rounds} تا را پیدا کردید.`, `You found all ${rounds}.`, { tag: 'p' }),
-        showTimes ? bi(`سریع‌ترین پیدا کردنِ امروز: ${(best / 1000).toFixed(1)} ثانیه.`, `Your quickest find today: ${(best / 1000).toFixed(1)} seconds.${isNewBest && s.speed.best !== null ? ' Your quickest yet.' : ''}`, { tag: 'p' }) : null,
-        h('div', { class: 'stack' }, button(['دوباره بازی کنیم', 'Play again'], () => runSpeed({ rounds }), 'btn-primary btn-big'), h('a', { class: 'btn btn-big', href: '#/' }, bi('برگشت به خانه', 'Back to the start'))),
+        showTimes ? bi(`بهترین زمان شما در این بازی: ${(best / 1000).toFixed(1)} ثانیه.`, `Your quickest find this game: ${(best / 1000).toFixed(1)} seconds.${isNewBest && s.speed.best !== null ? ' Your quickest yet.' : ''}`, { tag: 'p' }) : null,
+        h('div', { class: 'stack' }, onFinish ? button(['بازگشت به بازی‌ها', 'Back to games'], onFinish, 'btn-primary btn-big') : button(['دوباره بازی کنیم', 'Play again'], () => runSpeed({ rounds }), 'btn-primary btn-big'), h('a', { class: 'btn btn-big', href: '#/' }, bi('برگشت به خانه', 'Back to the start'))),
       ),
     );
   }

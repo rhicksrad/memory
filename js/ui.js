@@ -86,27 +86,45 @@ export function render(...children) {
   const root = app();
   root.replaceChildren(...children.flat(Infinity).filter(Boolean));
   window.scrollTo(0, 0);
-  const focus = root.querySelector('[data-autofocus]') || root.querySelector('h1');
+  const title = root.querySelector('.topbar-title .l1, h1 .l1');
+  document.title = title ? `${title.textContent} · Keep in Mind` : 'Keep in Mind';
+  const focus = root.querySelector('[data-autofocus]') || root.querySelector('h1') || root.querySelector('.topbar-title');
   if (focus) {
-    if (!focus.hasAttribute('tabindex') && focus.tagName === 'H1') focus.setAttribute('tabindex', '-1');
+    if (focus.matches('h1, .topbar-title')) focus.tabIndex = -1;
     focus.focus({ preventScroll: true });
   }
 }
 
-// Every screen but home has the same top bar: a way back to the start and a
-// clear way to stop.
-export function topBar({ title, showDone = true } = {}) {
+// A bookmarked game may have no game picker in its browser history.
+export function returnToGames() {
+  if (history.state?.fromGames) history.back();
+  else location.replace('#/session');
+}
+
+// Learn, recall and review can revisit the same item. A count based on the
+// number left in the queue would read "1 of 3" for several different cards.
+export function cardProgress(queue, ids) {
+  const { id, mode } = queue.current;
+  const phase = mode === 'learn' ? ['یادگیری', 'Learn'] :
+    queue.results.has(id) ? ['مرور', 'Review'] : ['یادآوری', 'Recall'];
+  const n = ids.indexOf(id) + 1;
+  return bi(`${phase[0]} · کارت ${n} از ${ids.length}`, `${phase[1]} · Card ${n} of ${ids.length}`, { tag: 'p', cls: 'progress-text' });
+}
+
+export function topBar({ title, showDone = true, game = false } = {}) {
   const back = first() === 'fa' ? '→' : '←';
   return h(
     'header',
     { class: 'topbar' },
-    h('a', { class: 'btn btn-quiet', href: '#/' }, h('span', { 'aria-hidden': 'true', class: 'arrow' }, back), bi('خانه', 'Start')),
+    game
+      ? button(['بازی‌ها', 'Games'], returnToGames, 'btn-quiet')
+      : h('a', { class: 'btn btn-quiet', href: '#/' }, h('span', { 'aria-hidden': 'true', class: 'arrow' }, back), bi('خانه', 'Home')),
     title ? bi(title[0], title[1], { cls: 'topbar-title' }) : h('span'),
     showDone ? h('a', { class: 'btn btn-quiet', href: '#/done' }, bi('برای امروز کافی است', 'Done for today')) : h('span'),
   );
 }
 
-// opts: { title: [fa, en], showDone, bg }
+// opts: { title: [fa, en], showDone, game, bg }
 export function screen(opts, ...body) {
   setBg(opts.bg || 'tiles');
   return [topBar(opts), h('main', { class: 'screen', id: 'main' }, ...body)];

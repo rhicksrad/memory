@@ -48,16 +48,14 @@ export function reminderIcs({ time, reason, now = new Date() }) {
 
 function download(name, text, type) {
   const blob = new Blob([text], { type });
-  const a = h('a', { href: URL.createObjectURL(blob), download: name });
+  const a = h('a', { href: URL.createObjectURL(blob), download: name, hidden: true });
   document.body.append(a);
   a.click();
-  setTimeout(() => {
-    URL.revokeObjectURL(a.href);
-    a.remove();
-  }, 1000);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-export function showSettings() {
+export function showSettings(restored = false) {
   const s = store.get();
   const msg = h('p', { class: 'feedback', role: 'status' });
 
@@ -108,7 +106,7 @@ export function showSettings() {
       store.importData(await f.text());
       applySettings();
       play('good');
-      showSettings();
+      showSettings(true);
       announce('Your backup has been restored.');
     } catch {
       msg.replaceChildren(bi('این فایل، پشتیبان «به خاطر بسپار» نیست.', 'That file is not a Keep in Mind backup.'));
@@ -152,6 +150,7 @@ export function showSettings() {
     screen(
       { title: ['تنظیمات', 'Settings'], bg: 'paper' },
       bi('تنظیمات', 'Settings', { tag: 'h1' }),
+      restored ? bi('پشتیبان شما بازگردانده شد.', 'Your backup has been restored.', { tag: 'p', cls: 'feedback good' }) : null,
 
       bi('زبان', 'Language', { tag: 'h2' }),
       bi('کدام زبان اول بیاید؟', 'Which language should come first?', { tag: 'p' }),

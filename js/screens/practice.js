@@ -2,7 +2,7 @@
 // Think of the answer, ask for a hint if you like, then look. The player says
 // whether they knew it; a wrong answer is never shown or marked.
 import * as store from '../store.js';
-import { h, button, render, screen, play, speak, speakButton, pick, sayEnglish } from '../ui.js';
+import { h, button, cardProgress, render, screen, play, speak, speakButton, pick, sayEnglish } from '../ui.js';
 import { bi, PRAISE } from '../i18n.js';
 import { praiseBlock } from '../art.js';
 import { pickSessionItems, SessionQueue, review, isNew } from '../scheduler.js';
@@ -18,15 +18,15 @@ export function runPractice({ onFinish, maxItems } = {}) {
     const hasAny = s.items.length > 0;
     render(
       screen(
-        { title: TITLE },
+        { title: TITLE, game: true },
         hasAny ? bi('فعلاً همه را مرور کرده‌اید', 'All caught up', { tag: 'h1' }) : bi('هنوز چیزی برای تمرین نیست', 'Nothing to practice yet', { tag: 'h1' }),
         hasAny
-          ? bi('هر چه اضافه کرده‌اید، فعلاً تازه در یادتان است. یکی دو روز دیگر برمی‌گردد.', 'Everything you’ve added is fresh in mind for now. It will come back in a day or two.', { tag: 'p' })
+          ? bi('هر چه اضافه کرده‌اید، فعلاً تازه در یادتان است. وقتی زمان مرور برسد، دوباره می‌آید.', 'Everything you’ve added is fresh in mind for now. Your cards will return when they’re due for review.', { tag: 'p' })
           : bi('یک آدم، یک جا، یک برنامه یا یک کلمه اضافه کنید تا اینجا بیاید.', 'Add a person, a place, a routine or a word, and it will show up here.', { tag: 'p' }),
         h(
           'div',
           { class: 'stack' },
-          onFinish ? button(['بعدی', 'Next'], () => onFinish({ practiced: 0 }), 'btn-primary btn-big') : null,
+          onFinish ? button(['بازگشت به بازی‌ها', 'Back to games'], () => onFinish({ practiced: 0 }), 'btn-primary btn-big') : null,
           h('a', { class: `btn btn-big ${onFinish ? '' : 'btn-primary'}`, href: '#/add' }, bi('اضافه کردن آدم یا چیزی تازه', 'Add a person or thing')),
         ),
       ),
@@ -58,12 +58,6 @@ export function runPractice({ onFinish, maxItems } = {}) {
     return h('div', { class: 'answer', role: 'status' }, h('span', { dir: 'auto', lang: item.kind === 'word' ? 'en' : null }, item.answer), detail);
   }
 
-  function header() {
-    const seen = total - new Set(queue.cards.map((c) => c.id)).size;
-    const n = Math.min(seen + 1, total);
-    return bi(`${n} از ${total}`, `${n} of ${total}`, { tag: 'p', cls: 'progress-text' });
-  }
-
   function next() {
     if (queue.done) return finish();
     const card = queue.current;
@@ -75,8 +69,8 @@ export function runPractice({ onFinish, maxItems } = {}) {
   function showLearn(item) {
     render(
       screen(
-        { title: TITLE },
-        header(),
+        { title: TITLE, game: true },
+        cardProgress(queue, ids),
         bi('چیز تازه‌ای برای به خاطر سپردن:', 'Something new to remember:', { tag: 'p' }),
         photo(item),
         promptBlock(item),
@@ -101,8 +95,8 @@ export function runPractice({ onFinish, maxItems } = {}) {
     }, 'btn-big');
     render(
       screen(
-        { title: TITLE },
-        header(),
+        { title: TITLE, game: true },
+        cardProgress(queue, ids),
         photo(item),
         promptBlock(item),
         bi('جواب را در ذهن بیاورید یا بلند بگویید. بعد نگاه کنید.', 'Think of the answer, or say it out loud. Then have a look.', { tag: 'p', cls: 'muted' }),
@@ -118,8 +112,8 @@ export function runPractice({ onFinish, maxItems } = {}) {
     play('reveal');
     render(
       screen(
-        { title: TITLE },
-        header(),
+        { title: TITLE, game: true },
+        cardProgress(queue, ids),
         photo(item),
         promptBlock(item),
         answerBlock(item),
@@ -153,14 +147,17 @@ export function runPractice({ onFinish, maxItems } = {}) {
       play('good');
       interlude(pick(PRAISE), null);
     } else {
-      interlude(['اشکالی ندارد.', 'That’s fine.'], [`${item.answer}. کمی بعد دوباره سراغش می‌آییم.`, `${item.answer}. We’ll come back to it in a moment.`]);
+      const again = queue.cards.some((card) => card.id === item.id);
+      interlude(['اشکالی ندارد.', 'That’s fine.'], again
+        ? [`${item.answer}. کمی بعد دوباره سراغش می‌آییم.`, `${item.answer}. We’ll come back to it in a moment.`]
+        : [`${item.answer}. روز دیگری دوباره تمرین می‌کنیم.`, `${item.answer}. We’ll practice this another day.`]);
     }
   }
 
   function interlude(title, text) {
     render(
       screen(
-        { title: TITLE },
+        { title: TITLE, game: true },
         praiseBlock(title, text ? 'forgetmenots' : undefined),
         text ? bi(text[0], text[1], { tag: 'p', cls: 'answer' }) : null,
         h('div', { class: 'stack' }, button(queue.done ? ['تمام', 'Finish'] : ['بعدی', 'Next'], next, 'btn-primary btn-big', { 'data-autofocus': true })),
@@ -169,12 +166,12 @@ export function runPractice({ onFinish, maxItems } = {}) {
   }
 
   function finish() {
-    store.markPlayedToday();
+    store.markGamePlayed('practice');
     const result = { practiced: total, remembered: rememberedCount };
     if (onFinish) return onFinish(result);
     render(
       screen(
-        { title: TITLE },
+        { title: TITLE, game: true },
         praiseBlock(['فعلاً تمام شد.', 'All done for now.']),
         bi(`${total} مورد را تمرین کردید. در روزهای آینده دوباره می‌آیند تا تازه بمانند.`, `You practiced ${total} ${total === 1 ? 'thing' : 'things'}. They’ll come back over the next few days so they stay fresh.`, { tag: 'p' }),
         h('div', { class: 'stack' }, h('a', { class: 'btn btn-primary btn-big', href: '#/' }, bi('برگشت به خانه', 'Back to the start')), h('a', { class: 'btn btn-big', href: '#/add' }, bi('اضافه کردن چیز تازه', 'Add something new'))),

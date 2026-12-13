@@ -20,7 +20,7 @@ function showDone() {
       { showDone: false, bg: 'night' },
       sceneBanner('scenes/rest', name ? [`ممنون، ${name}.`, `Thank you, ${name}.`] : ['ممنون.', 'Thank you.'], ['برای امروز کافی است', 'Done for today']),
       h('div', { class: 'night-card' },
-        bi('برای امروز همین بود. همه چیز ذخیره شده است.', 'That’s all for today. Everything is saved.', { tag: 'p' }),
+        bi('برای امروز همین بود. کارت‌های ذخیره‌شده و بازی‌های تمام‌شده را اینجا نگه می‌داریم.', 'That’s all for today. Your saved cards and completed games stay here.', { tag: 'p' }),
         bi('هر وقت دوست داشتید برگردید. هر روزی که بازی کنید حساب است، و جا انداختن یک روز اشکالی ندارد.', 'Come back whenever you like. Any day you play counts, and missing a day is fine.', { tag: 'p' }),
       ),
       h('div', { class: 'stack' }, linkBtn('#/', ['برگشت به خانه', 'Back to the start'], 'btn-primary btn-big')),
@@ -52,10 +52,19 @@ function route() {
       return;
     }
   }
-  (routes[name] || showHome)(arg);
+  (Object.hasOwn(routes, name) ? routes[name] : showHome)(arg);
 }
 
 applySettings();
+// A skip link should move keyboard focus within the game, not change routes.
+document.querySelector('.skip')?.addEventListener('click', (event) => {
+  event.preventDefault();
+  const content = document.getElementById('main');
+  if (content) {
+    content.tabIndex = -1;
+    content.focus();
+  }
+});
 window.addEventListener('hashchange', route);
 route();
 

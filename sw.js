@@ -1,11 +1,12 @@
 import { audioFile } from './js/voice-files.js';
 import clips from './js/george-index.js?packed';
-import { sample, backdropFiles } from './js/chapters.js';
+import { sample } from './js/chapters.js';
+import { classicArtFiles } from './js/classic-art.js';
 // Offline support: cache the app shell, serve it cache-first, and refresh
 // the cache in the background so updates arrive on the next visit.
-const VERSION = 'kim-v29';
+const VERSION = 'kim-v30';
 const SHELL = [
-  ...backdropFiles,
+  ...classicArtFiles,
   'assets/art/games/scenes.webp',
   'assets/art/games/puzzles.webp',
   'assets/art/games/letters.webp',
@@ -41,6 +42,7 @@ const SHELL = [
   'js/ui.js',
   'js/icons.js',
   'js/art.js',
+  'js/classic-art.js',
   'js/i18n.js',
   'js/vocab.js',
   'js/advanced.js',
