@@ -1,6 +1,36 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sample, plan, schedule, validate } from '../js/chapters.js';
+import { sample, plan, schedule, validate, switchTrip, tripKey, practiceKey } from '../js/chapters.js';
+import { daily, lesson } from '../js/everyday.js';
+test('each activity keeps its own place across restarts, including a daily review', () => {
+  const tasks = daily(0, 3, { 24: { due: 0 } });
+  assert.equal(tasks.at(-1).review, true);
+  const old = { tasks, at: tasks.length - 1 };
+  const state = { trip: old };
+  const noRestart = () => assert.fail('restarted an existing game');
+  switchTrip(state, 'daily', noRestart);
+  const match = practiceKey(3);
+  switchTrip(state, match, () => plan(3, 3, {}, {}));
+  Object.assign(state.trip.tasks[0], { deck: [4, 2, 3, 4, 3, 2], found: [4], open: [2] });
+  const deck = state.trip;
+  const set = practiceKey(0, 0);
+  switchTrip(state, set, () => lesson(0));
+  state.trip.at = 1;
+  state.trip.tasks[1].stage = 2;
+  const practice = state.trip;
+  const restored = JSON.parse(JSON.stringify(state));
+  for (const [id, trip] of [
+    ['daily', old],
+    [match, deck],
+    [set, practice],
+  ]) {
+    switchTrip(restored, id, noRestart);
+    assert.equal(tripKey(restored.trip), id);
+    assert.deepEqual(restored.trip, trip);
+    assert.equal(restored.paused[id], undefined);
+    assert.equal(Object.keys(restored.paused).length, 2);
+  }
+});
 test('choose a place or take a short, medium or full tour', () => {
   for (const [m, count] of [
     [3, 1],
@@ -38,6 +68,10 @@ test('family books cannot contain external image URLs', () => {
     album: [['الف', 'A', data]],
   };
   assert.equal(validate(b), b);
+  assert.throws(() => validate({ ...b, albumLabels: [] }));
+  assert.throws(() => validate({ ...b, albumLabels: [['single']] }));
+  const labelled = { ...b, albumLabels: [['عکس', 'Photo']] };
+  assert.equal(validate(labelled), labelled);
   const legacy = { ...b, examples: undefined };
   assert.equal(validate(legacy), legacy);
   assert.throws(() => validate({ ...b, examples: ['one'] }));

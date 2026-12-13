@@ -10,7 +10,7 @@ import {
   exampleParts,
   wordMatches,
 } from './everyday.js';
-import { sample, groups, schedule, plan, validate } from './chapters.js';
+import { sample, groups, schedule, plan, validate, tripKey, practiceKey, switchTrip } from './chapters.js';
 import { localMedia } from './book-storage.js';
 import { h, shuffle } from './ui.js';
 
@@ -66,6 +66,7 @@ function icon(name) {
   path.setAttribute(
     'd',
     {
+      bookmark: 'M6 3H18V21L12 17L6 21Z',
       clock: 'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12 M12 6V12L16 15',
       search: 'M16 16L22 22 M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10',
       letter: 'M2 5H22V19H2Z M2 5L12 13L22 5',
@@ -104,6 +105,7 @@ function page(title, ...body) {
     run,
     finish,
     browse,
+    albumIndex,
     pictures,
     recentWords,
     lookup,
@@ -213,9 +215,50 @@ function browse() {
   view = browse;
   album(photoPage);
 }
+const albumKey = () => 'album-page-v1-' + book.id;
+const allPhotos = ['همهٔ عکس‌ها', 'All photos'];
 function openAlbum() {
-  photoPage = {};
+  let pos = 0;
+  try {
+    const saved = Number(localStorage.getItem(albumKey()));
+    if (Number.isInteger(saved) && book.album[saved]) pos = saved;
+  } catch {
+    warning = true;
+  }
+  photoPage = { pos };
   browse();
+}
+function rememberPhoto(pos) {
+  try {
+    localStorage.setItem(albumKey(), String(pos));
+  } catch {
+    warning = true;
+  }
+}
+function albumIndex() {
+  view = albumIndex;
+  const current = photoPage.pos;
+  page(
+    allPhotos,
+    h(
+      'div',
+      { class: 'album-index' },
+      book.album.map((entry, pos) => {
+        const label = book.albumLabels?.[pos] || entry;
+        return btn(
+          h('span', { class: 'print' }, h('img', { src: entry[2], alt: '' }), txt(label)),
+          () => {
+            photoPage = { pos };
+            rememberPhoto(pos);
+            browse();
+          },
+          'print-button',
+          { 'aria-current': pos === current ? 'true' : null },
+        );
+      }),
+    ),
+    actions(btn(['بازگشت به عکس', 'Back to photo'], browse, 'primary')),
+  );
 }
 const wordTitle = ['پیدا کردن واژه', 'Find a word'];
 const placeTitle = ['بازی‌های دیگر', 'More games'];
@@ -246,6 +289,7 @@ function shortcuts() {
       ),
       () => {
         query = '';
+        resultOffset = 0;
         pictures();
       },
       'word-link',
@@ -278,6 +322,18 @@ function duration() {
     ),
   );
 }
+const continueTitle = ['ادامهٔ بازی', 'Continue playing'];
+const todayTitle = ['بازی امروز', 'Today’s game'];
+function hasGame(id) {
+  return tripKey(state.trip) === id || !!state.paused?.[id];
+}
+function bookmark() {
+  return h(
+    'span',
+    { class: 'bookmark', role: 'img', 'aria-label': ['ادامه دارد', 'In progress'][state.lang] },
+    icon('bookmark'),
+  );
+}
 function home() {
   view = home;
   const trip = state.trip;
@@ -304,7 +360,7 @@ function home() {
           'span',
           { class: 'launch' },
           icon('play'),
-          txt(trip ? ['ادامهٔ بازی', 'Continue playing'] : ['بازی امروز', 'Play today']),
+          txt(trip ? continueTitle : ['بازی امروز', 'Play today']),
         ),
         trip ? run : startDaily,
         'primary',
@@ -315,7 +371,12 @@ function home() {
     null,
     hero,
     shortcuts(),
-    btn(h('span', { class: 'launch' }, icon('grid'), txt(placeTitle)), places, 'more'),
+    h(
+      'div',
+      { class: 'other-games' },
+      btn(h('span', { class: 'launch' }, icon('grid'), txt(placeTitle)), places, 'more'),
+      trip && tripKey(trip) !== 'daily' ? btn(todayTitle, startDaily, 'today-link') : null,
+    ),
     book === sample ? btn(['باز کردن کتاب خانوادگی', 'Import family edition'], importPage, 'plain') : null,
   );
 }
@@ -328,8 +389,14 @@ function places() {
       { class: 'places' },
       book.titles.map((title, i) =>
         btn(
-          h('span', {}, h('span', { class: 'landscape' }, art(i)), txt(title)),
-          i === 5 ? openAlbum : () => begin(i, true),
+          h(
+            'span',
+            {},
+            h('span', { class: 'landscape' }, art(i)),
+            txt(title),
+            hasGame(practiceKey(i)) ? bookmark() : null,
+          ),
+          i === 5 ? openAlbum : () => begin(i),
           'place',
           {
             'data-place': i,
@@ -340,34 +407,14 @@ function places() {
   );
 }
 function startDaily() {
-  state.trip = { tasks: daily(state.round, state.minutes, state.history), at: 0 };
+  switchTrip(state, 'daily', () => daily(state.round, state.minutes, state.history));
   save();
   run();
 }
-function begin(scene, single = false, set) {
-  const paused = state.trip?.tasks[state.trip.at];
-  if (paused && !paused.review && paused.scene === scene && paused.set === set) return run();
-  if (state.trip) {
-    view = () => begin(scene, single, set);
-    page(
-      ['بازی قبلی را ادامه بدهیم؟', 'Continue your last game?'],
-      art(state.trip.tasks[state.trip.at].scene),
-      btn(['ادامهٔ بازی', 'Continue playing'], run, 'primary'),
-      txt(['یا بازی تازه را شروع کنیم؟', 'Or start a new game?'], 'sub'),
-      btn(titleFor({ scene, set }), () => {
-        state.trip = null;
-        begin(scene, single, set);
-      }),
-    );
-    return;
-  }
-  state.trip = {
-    tasks:
-      set == null
-        ? plan(scene, single ? 3 : state.minutes, state.history, state.visits)
-        : lesson(set, state.visits['set' + set] || 0),
-    at: 0,
-  };
+function begin(scene, set) {
+  switchTrip(state, practiceKey(scene, set), () =>
+    set == null ? plan(scene, 3, state.history, state.visits) : lesson(set, state.visits['set' + set] || 0),
+  );
   save();
   run();
 }
@@ -397,7 +444,8 @@ function advance(credit) {
     state.visits[k] = (state.visits[k] || 0) + 1;
   }
   if (t.at === t.tasks.length) {
-    state.trip = null;
+    state.trip = state.paused?.daily ?? null;
+    if (state.trip) delete state.paused.daily;
     state.games++;
     save();
     finish();
@@ -437,7 +485,10 @@ function finish() {
           btn(h('span', { class: 'listen' }, icon('letter'), txt(noteTitle)), note, 'note-link'),
         ]
       : [txt(book.closing, 'prompt'), recordings(['voice'])]),
-    actions(btn(homeLabel, home, 'primary'), btn(['یک بازی دیگر', 'Play more'], startDaily)),
+    actions(
+      btn(homeLabel, home, 'primary'),
+      state.trip ? btn(continueTitle, run) : btn(['یک بازی دیگر', 'Play more'], startDaily),
+    ),
   );
 }
 function photoLine(line) {
@@ -506,6 +557,7 @@ let selectedWord,
   selectedTopic,
   selectedSet,
   query = '',
+  resultOffset = 0,
   wordList,
   returnGrid;
 // The lookup shelf stores local IDs only. Searching never writes a query or awards credit.
@@ -574,6 +626,7 @@ function pictures() {
     maxlength: 70,
     enterkeyhint: 'search',
     onInput: () => {
+      resultOffset = 0;
       query = input.value;
       update();
     },
@@ -606,6 +659,7 @@ function pictures() {
       ...ids.map((id) => {
         const photo = photos[id - names.length];
         const open = () => {
+          resultOffset = holder.scrollTop;
           if (!photo) return selectWord(id, regular, pictures);
           photoIndex = photo.i;
           lineIndex = photo.j;
@@ -638,9 +692,14 @@ function pictures() {
         : null,
     ),
   );
+  if (query && resultOffset) holder.scrollTop = resultOffset;
 }
-function shelfButton(title, id, open) {
-  return btn(h('span', { class: 'shelf' }, tile(id, false), txt(title)), open, 'topic');
+function shelfButton(title, id, open, paused = false) {
+  return btn(
+    h('span', { class: 'shelf' }, tile(id, false), txt(title), paused ? bookmark() : null),
+    open,
+    'topic',
+  );
 }
 function library() {
   view = library;
@@ -650,15 +709,21 @@ function library() {
       'div',
       { class: 'shelves' },
       topics.map((topic, i) =>
-        shelfButton(topic.title, first + i * 36 + [3, 0, 1, 0, 0, 0, 3, 24][i], () => {
-          selectedTopic = i;
-          shelves();
-        }),
+        shelfButton(
+          topic.title,
+          first + i * 36 + [3, 0, 1, 0, 0, 0, 3, 24][i],
+          () => {
+            selectedTopic = i;
+            shelves();
+          },
+          topic.sets.some((_, j) => hasGame(practiceKey(0, i * 6 + j))),
+        ),
       ),
     ),
     actions(
       btn(['واژه‌های آشنا', 'Favourites'], () => {
         query = '';
+        resultOffset = 0;
         pictures();
       }),
     ),
@@ -674,10 +739,15 @@ function shelves() {
       { class: 'shelves sections' },
       topic.sets.map((set, i) => {
         const index = selectedTopic * 6 + i;
-        return shelfButton(set.title, sets[index].ids[0], () => {
-          selectedSet = index;
-          spread();
-        });
+        return shelfButton(
+          set.title,
+          sets[index].ids[0],
+          () => {
+            selectedSet = index;
+            spread();
+          },
+          hasGame(practiceKey(0, index)),
+        );
       }),
     ),
     actions(btn(topicsTitle, library)),
@@ -690,7 +760,11 @@ function spread() {
     set.title,
     board(set.ids.map(pictureButton), 'spread'),
     actions(
-      btn(['بازی با این واژه‌ها', 'Play these words'], () => begin(0, true, selectedSet), 'primary'),
+      btn(
+        hasGame(practiceKey(0, selectedSet)) ? continueTitle : ['بازی با این واژه‌ها', 'Play these words'],
+        () => begin(0, selectedSet),
+        'primary',
+      ),
       btn(back, shelves),
     ),
   );
@@ -721,6 +795,13 @@ function lookup() {
           )
         : null,
       grid,
+      pos > 0
+        ? btn(
+            ['واژهٔ قبلی', 'Previous word'],
+            () => selectWord(wordList[pos - 1], wordList, returnGrid),
+            'previous-word',
+          )
+        : null,
     ),
   );
 }
@@ -1245,6 +1326,7 @@ function album(task) {
     task.pos = pos;
     task.read = read;
     if (view === run) save();
+    else rememberPhoto(pos);
     view();
   };
   const caption = entry[3]
@@ -1280,11 +1362,16 @@ function album(task) {
             : ['پایان آلبوم', 'Finish album'],
         () => {
           if (!last) turn(index + 1);
-          else if (view === browse) home();
-          else advance();
+          else if (view === browse) {
+            rememberPhoto(0);
+            home();
+          } else advance();
         },
         'primary',
       ),
+      view === browse && entry[2] && book.album.length > 1
+        ? btn(allPhotos, albumIndex, 'photo-index-link')
+        : null,
       index ? btn(['صفحهٔ قبل', 'Previous page'], () => turn(index - 1)) : null,
     ),
   );
@@ -1437,6 +1524,7 @@ function settings() {
             await Promise.all(slots.map((name) => localMedia(book.id + '-' + name, null)));
             localStorage.removeItem(key());
             localStorage.removeItem(recentKey());
+            localStorage.removeItem(albumKey());
             openBook(sample);
           } catch {
             status.textContent = 'Storage unavailable';

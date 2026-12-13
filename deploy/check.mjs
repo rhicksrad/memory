@@ -113,6 +113,21 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await progress(), saved);
     // A visit to the album, including zoom, must preserve the paused game offline.
     await p.locator('.album-button').click();
+    const allPhotos = p.locator('.photo-index-link');
+    if (await allPhotos.count()) {
+      await allPhotos.click();
+      const prints = p.locator('.print-button');
+      await prints.last().click();
+      const title = await p.locator('.snapshot img').getAttribute('alt');
+      await p.locator('header .home').click();
+      await p.reload();
+      await p.locator('.album-button').click();
+      assert.equal(await p.locator('.snapshot img').getAttribute('alt'), title);
+      await allPhotos.click();
+      assert.equal(await prints.last().getAttribute('aria-current'), 'true');
+      await prints.first().click();
+      assert.equal(await progress(), saved);
+    }
     if (await p.getByText('Photo words', { exact: true }).count()) {
       await p.getByText('Photo words', { exact: true }).click();
       await p.locator('.photo-line .answer').waitFor();

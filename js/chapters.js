@@ -102,6 +102,7 @@ export function validate(b) {
     !image(b.cover) ||
     !Array.isArray(b.album) ||
     !b.album.length ||
+    (b.albumLabels != null && (!list(b.albumLabels, b.album.length) || !b.albumLabels.every(pair))) ||
     !b.album.every((a) => pair(a) && image(a[2]) && (!a[3] || pair(a[3]))) ||
     (b.photoWords != null &&
       (!list(b.photoWords, b.album.length) ||
@@ -150,4 +151,31 @@ export function plan(start, minutes, history, visits, now = Date.now()) {
     if (minutes === 3 || minutes === 10) tasks.push({ scene, type: 'word', id: ids[1] });
   }
   return tasks;
+}
+
+// Derive the bookmark from the original tasks, including games saved by earlier versions.
+// A daily trip may be stopped on its review, or on a retry after its last set.
+export function tripKey(trip) {
+  if (!trip) return null;
+  if (trip.tasks.some((t) => t.completedRound != null)) return 'daily';
+  const { scene, set } = trip.tasks[0];
+  return practiceKey(scene, set);
+}
+export function practiceKey(scene, set) {
+  return set == null ? 'scene-' + scene : 'set-' + set;
+}
+
+// One slot per activity, with no copies of the active trip or of the book's media.
+export function switchTrip(state, key, makeTasks) {
+  const active = tripKey(state.trip);
+  if (active === key) return;
+  if (active) {
+    state.paused ??= {};
+    state.paused[active] = state.trip;
+  }
+  const saved = state.paused?.[key];
+  if (saved?.tasks?.[saved.at]) {
+    state.trip = saved;
+    delete state.paused[key];
+  } else state.trip = { tasks: makeTasks(), at: 0 };
 }
