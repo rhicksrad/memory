@@ -180,6 +180,7 @@ function page(title, ...body) {
     note,
   ].includes(view);
   root.classList.toggle('welcome', main);
+  root.classList.toggle('preferences', view === settings || view === importPage);
   root.classList.toggle('dictionary', view === pictures);
   root.classList.toggle('lesson', view === run && state.trip.tasks[state.trip.at].set != null);
   root.classList.toggle('reading', view === lookup);
@@ -396,6 +397,7 @@ function duration() {
           state.minutes = m;
           save();
           settings();
+          root.querySelector('.time[aria-pressed=true]').focus();
         },
         'time',
         { 'aria-pressed': String(m === state.minutes) },
@@ -1546,10 +1548,10 @@ function lookup() {
     returnGrid === spread ? sets[selectedSet].title : returnGrid === recentWords ? recentTitle : wordTitle,
     illustration(selectedWord, true),
     h('section', { class: 'reading-copy' },
-      h('div', { class: 'word-position' },
+      saveControl(selectedWord, h('div', { class: 'word-position' },
         state.lang ? 'Word ' + (pos + 1) + ' of ' + wordList.length
-          : 'واژهٔ ' + (pos + 1).toLocaleString('fa-IR') + ' از ' + wordList.length.toLocaleString('fa-IR')),
-      ...translation(selectedWord)),
+          : 'واژهٔ ' + (pos + 1).toLocaleString('fa-IR') + ' از ' + wordList.length.toLocaleString('fa-IR'))),
+      ...translation(selectedWord, false)),
     actions(
       pos > 0 ? btn(h('span', {class: 'step'}, icon('previous'), txt(['قبلی', 'Previous'])),
         () => selectWord(wordList[pos - 1], wordList, returnGrid),
@@ -1575,7 +1577,7 @@ function englishLine(id, blank = false) {
     : phrase;
   return h('span', { class: 'english-line', dir: 'ltr', lang: 'en' }, text);
 }
-function translation(id) {
+function translation(id, withSave = true) {
   const [fa, en, , phrase] = wordAt(id);
   const meaning = exampleFor(id);
   const playLine = (content, spoken, rate, cls) => {
@@ -1587,8 +1589,9 @@ function translation(id) {
     englishLine(id),
     meaning ? h('span', { lang: 'fa', dir: 'rtl' }, meaning) : null,
   );
+  const word = playLine(txt([fa, en], 'answer'), en, 0.64, 'say-word');
   return [
-    saveControl(id, playLine(txt([fa, en], 'answer'), en, 0.64, 'say-word')),
+    withSave ? saveControl(id, word) : word,
     playLine(example, phrase, 0.84, 'say-example'),
   ];
 }
@@ -2405,14 +2408,18 @@ function settings() {
   const status = h('div', { role: 'status' });
   const toggle = (field, p) =>
     btn(
-      p,
+      h('span', { class: 'switch-content' }, txt(p), h('span', { class: 'switch-value', 'aria-hidden': true },
+        (state[field] ? ['روشن', 'On'] : ['خاموش', 'Off'])[state.lang])),
       () => {
+        const y = scrollY;
         state[field] = !state[field];
         save();
         settings();
+        scrollTo(0, y);
+        root.querySelector('[data-preference="' + field + '"]').focus({preventScroll:true});
       },
       'switch',
-      { 'aria-pressed': String(state[field]) },
+      { 'aria-pressed': String(state[field]), 'data-preference': field },
     );
   const file = (label, accept, fn) => {
     const input = h('input', {
@@ -2447,10 +2454,13 @@ function settings() {
     ['تنظیمات', 'Settings'],
     txt(['مدت بازی', 'Game length'], 'divider', 'h2'),
     duration(),
+    txt(['نمایش و صدا', 'Display and sound'], 'divider', 'h2'),
     toggle('large', ['نوشتهٔ بزرگ‌تر', 'Larger text']),
     toggle('contrast', ['کنتراست بالا', 'High contrast']),
-    toggle('sound', ['تلفظ خودکار', 'Automatic pronunciation']),
-    txt(['فایل‌های صوتی فقط روی این دستگاه می‌مانند.', 'Audio stays on this device.'], 'sub'),
+    toggle('sound', ['تلفظ خودکار', 'Read words aloud']),
+    txt(['کتاب خانوادگی', 'Family edition'], 'divider', 'h2'),
+    !embedded ? btn(['باز کردن کتاب خانوادگی', 'Import family edition'], importPage) : null,
+    txt(['فایل‌های صوتی فقط روی این دستگاه می‌مانند.', 'Personal recordings stay on this device.'], 'sub'),
     ...slots.map((name, i) =>
       file(
         [
@@ -2473,8 +2483,7 @@ function settings() {
       } catch {
         status.textContent = 'Storage unavailable';
       }
-    }),
-    !embedded ? btn(['باز کردن کتاب خانوادگی', 'Import family edition'], importPage) : null,
+    }, 'remove-media'),
     !embedded && book !== sample
       ? btn(['برداشتن کتاب از این دستگاه', 'Remove imported book'], async () => {
           if (
@@ -2494,7 +2503,7 @@ function settings() {
           } catch {
             status.textContent = 'Storage unavailable';
           }
-        })
+        }, 'remove-media')
       : null,
     status,
     !embedded ? h('a', { href: '?classic' }, txt(['بازی‌های قبلی', 'Classic games'])) : null,

@@ -74,6 +74,14 @@ try {
   const side = await locationOfPairs();
   if (!edition) {
     assert.equal(await p.locator('html').getAttribute('lang'), 'en');
+    for (const [width, height] of [[320,568], [844,390], [1440,900]]) {
+      await p.setViewportSize({width,height});
+      assert(await p.evaluate(() => [...document.querySelectorAll('.shortcuts button, .hero .primary')].every(b => {
+        const r = b.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth;
+      })), 'Home actions should fit at ' + width + ' by ' + height);
+    }
+    await p.setViewportSize({width:375,height:640});
     await p.locator('header [lang=fa].plain').click();
     assert.equal(await p.locator('html').getAttribute('lang'), 'fa');
   }
@@ -108,7 +116,7 @@ try {
   const name = p.locator('.say-word .answer [lang=en]');
   const firstName = await name.innerText();
   if (!edition) {
-    const flip = p.locator('.save-row .word-flip');
+    const flip = p.locator('.say-word + .word-flip');
     await flip.click();
     assert.equal(await name.isVisible(), false);
     assert.equal(await p.locator('.say-word [lang=fa]').innerText(), 'گلابی');
@@ -446,7 +454,10 @@ try {
   await p.setViewportSize({ width: 320, height: 680 });
   await p.locator('header .icon').click();
   await click('Larger text');
+  assert.equal(await p.locator('[data-preference=large]').getAttribute('aria-pressed'), 'true');
+  assert(await p.locator('[data-preference=large]').evaluate(b => b === document.activeElement));
   await click('High contrast');
+  await check();
   await click('Home');
   await check();
   await click('All games');
