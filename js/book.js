@@ -78,6 +78,7 @@ function icon(name) {
   path.setAttribute(
     'd',
     {
+      heart: 'M12 21 3.5 12.4C-1 7.5 5.3 0 10.5 4.9L12 6.4 13.5 4.9C18.7 0 25 7.5 20.5 12.4Z',
       bookmark: 'M6 3H18V21L12 17L6 21Z',
       clock: 'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12 M12 6V12L16 15',
       search: 'M16 16L22 22 M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10',
@@ -115,6 +116,7 @@ const topicScenes = ['bazaar', 'tea', 'courtyard', 'home', 'orchard', 'garden', 
 const gameScenes = ['tea', 'dinner', 'coast', 'bazaar', 'music', 'album'];
 function setting() {
   if (state.contrast) return 'night';
+  if (view === myWords || view === savedCard) return 'orchard';
   if (view === run) {
     const { scene, set } = state.trip.tasks[state.trip.at];
     return set == null ? gameScenes[scene] : topicScenes[Math.floor(set / 6)];
@@ -136,6 +138,8 @@ function page(title, ...body) {
     albumIndex,
     pictures,
     recentWords,
+    myWords,
+    savedCard,
     lookup,
     places,
     library,
@@ -408,7 +412,7 @@ function home() {
       'div',
       { class: 'other-games' },
       btn(h('span', { class: 'launch' }, icon('grid'), txt(placeTitle)), places, 'more'),
-      trip && tripKey(trip) !== 'daily' ? btn(todayTitle, startDaily, 'today-link') : null,
+      trip && tripKey(trip) !== 'daily' ? btn(todayTitle, startDaily, 'today-link') : savedLink(),
     ),
     book === sample ? btn(['باز کردن کتاب خانوادگی', 'Import family edition'], importPage, 'plain') : null,
   );
@@ -518,7 +522,7 @@ function finish() {
         : art(0),
     ...(line
       ? [
-          photoLine(line),
+          photoLine(line, photoId(index, j)),
           btn(h('span', { class: 'listen' }, icon('letter'), txt(noteTitle)), note, 'note-link'),
         ]
       : [txt(book.closing, 'prompt'), recordings(['voice'])]),
@@ -528,7 +532,8 @@ function finish() {
     ),
   );
 }
-function photoLine(line) {
+const photoId = (i, j) => 'photo-' + i + '-' + j;
+function photoLine(line, id) {
   const listen = (pair, cls, rate) =>
     window.speechSynthesis
       ? btn(
@@ -540,7 +545,7 @@ function photoLine(line) {
   return h(
     'div',
     { class: 'photo-line' },
-    listen(line, 'answer', 0.68),
+    saveControl(id, listen(line, 'answer', 0.68)),
     listen(line.slice(2), 'phrase', 0.86),
   );
 }
@@ -557,7 +562,7 @@ function photoWords() {
   page(
     ['واژه‌های عکس', 'Photo words'],
     detailPhoto(photoIndex, lineIndex),
-    photoLine(lines[lineIndex]),
+    photoLine(lines[lineIndex], photoId(photoIndex, lineIndex)),
     actions(
       btn(
         last
@@ -594,7 +599,7 @@ function wordMemory() {
   page(
     book.albumLabels?.[i] || book.album[i],
     detailPhoto(i, j),
-    photoLine(book.photoWords[i][j]),
+    photoLine(book.photoWords[i][j], photoId(i, j)),
     actions(
       btn(
         origin === run ? ['بازگشت به بازی', 'Back to game'] : ['بازگشت به واژه', 'Back to word'],
@@ -654,6 +659,129 @@ function rememberWord(id) {
     warning = true;
   }
 }
+// A short, ungraded look through chosen words. Snapshot one page so removing
+// a heart doesn't skip a card, move a button or disturb a paused game.
+const myTitle = ['واژه‌های من', 'My words'];
+const savedKey = () => 'my-words-v1-' + book.id;
+const perPage = 6;
+let savedIds, photoEntries, shelfOffset, review;
+function saveControl(id, content) {
+  const heart = btn(
+    null,
+    () => {
+      if (savedIds.includes(id)) savedIds = savedIds.filter((other) => other !== id);
+      else savedIds.unshift(id);
+      refresh();
+      try {
+        localStorage.setItem(savedKey(), JSON.stringify(savedIds));
+      } catch {
+        warning = true;
+        document.querySelector('#live').textContent = ['ذخیره‌سازی ممکن نیست.', 'Saving unavailable.'][
+          state.lang
+        ];
+      }
+    },
+    'save-word',
+  );
+  function refresh() {
+    const on = savedIds.includes(id);
+    const label = (on ? ['ذخیره شد', 'Saved'] : ['ذخیره', 'Save'])[state.lang];
+    heart.setAttribute('aria-pressed', String(on));
+    heart.setAttribute('aria-label', ['ذخیره در واژه‌های من', 'Save to My words'][state.lang]);
+    heart.replaceChildren(icon('heart'), h('span', {}, label));
+  }
+  refresh();
+  return h('div', { class: 'save-row' }, content, heart);
+}
+function savedLink() {
+  if (!savedIds.length) return null;
+  return btn(
+    h('span', { class: 'listen' }, icon('heart'), txt(myTitle)),
+    () => {
+      query = '';
+      resultOffset = 0;
+      shelfOffset = 0;
+      myWords();
+    },
+    'saved-link',
+  );
+}
+function myWords() {
+  if (!savedIds.length) return pictures();
+  view = myWords;
+  shelfOffset = Math.min(shelfOffset, Math.floor((savedIds.length - 1) / perPage) * perPage);
+  const ids = savedIds.slice(shelfOffset, shelfOffset + perPage);
+  const start = (pos, practise) => {
+    review = { ids, pos, practise, shown: !practise };
+    savedCard();
+    if (review.shown && state.sound) speak(savedPair(ids[pos])[1]);
+  };
+  const turn = (delta) => {
+    shelfOffset += delta;
+    myWords();
+  };
+  page(
+    myTitle,
+    h(
+      'div',
+      { class: 'keepsakes' + (ids.length <= 3 ? ' few' : '') },
+      ids.map((id, pos) => {
+        const photo = photoEntries.get(id);
+        const art = photo
+          ? h('img', { class: 'tile', src: book.album[photo.i][2], alt: '' })
+          : tile(id, false);
+        return btn(
+          h('span', { class: 'keepsake' }, thumbnail(art), txt(savedPair(id))),
+          () => start(pos, false),
+          'kept-word',
+        );
+      }),
+    ),
+    actions(
+      btn(['تمرین', 'Practise'], () => start(0, true), 'primary'),
+      shelfOffset + perPage < savedIds.length
+        ? btn(['صفحهٔ بعد', 'Next page'], () => turn(perPage), 'more-words')
+        : null,
+      shelfOffset
+        ? btn(['صفحهٔ قبل', 'Previous page'], () => turn(-perPage), 'earlier-words')
+        : btn(wordTitle, pictures),
+    ),
+  );
+}
+const savedPair = (id) => photoEntries.get(id)?.line ?? wordAt(id);
+function savedCard() {
+  view = savedCard;
+  const { ids, pos, shown, practise } = review;
+  const id = ids[pos],
+    photo = photoEntries.get(id),
+    [fa, en] = savedPair(id);
+  const more = pos + 1 < ids.length;
+  const open = (nextPos, reveal) => {
+    review.pos = nextPos;
+    review.shown = reveal;
+    savedCard();
+    if (reveal && state.sound) speak(savedPair(ids[nextPos])[1]);
+  };
+  page(
+    myTitle,
+    photo ? detailPhoto(photo.i, photo.j) : illustration(id, shown),
+    ...(shown
+      ? photo
+        ? [photoLine(photo.line, id)]
+        : translation(id)
+      : [txt([fa, ''], 'answer'), txt(['به انگلیسی چه می‌شود؟', 'What’s this in English?'], 'prompt')]),
+    actions(
+      !shown
+        ? btn(['دیدن پاسخ', 'Show the word'], () => open(pos, true), 'primary')
+        : more
+          ? btn(['واژهٔ بعدی', 'Next word'], () => open(pos + 1, !practise), 'primary')
+          : null,
+      btn(savedIds.length ? myTitle : wordTitle, myWords, shown && !more ? 'primary' : ''),
+      pos > 0 ? btn(['واژهٔ قبلی', 'Previous word'], () => open(pos - 1, true), 'previous-word') : null,
+    ),
+  );
+}
+
 function recentWords() {
   view = recentWords;
   const entries =
@@ -680,18 +808,31 @@ function selectWord(id, list, origin) {
 }
 const topicsTitle = ['موضوع‌ها', 'Topics'];
 const back = ['بازگشت', 'Back'];
+const shortCaptions = new Map([
+  ['کفش پاشنه‌بلند', 'پاشنه بلند'],
+  ['کفش ورزشی', 'کتانی'],
+  ['چتر ساحلی', 'چتر'],
+]);
+const thumbnail = (art) => h('span', { class: 'thumbnail' }, art);
 function pictureButton(id, _, list) {
   const origin = view;
-  return btn(tile(id, false), () => selectWord(id, list, origin), 'card', {
+  // Short labels on picture tiles only. Keep the full word on the listening card.
+  const fa = wordAt(id)[0];
+  const caption = h(
+    'span',
+    { class: 'picture-label', lang: 'fa', dir: 'rtl' },
+    shortCaptions.get(fa) ?? fa,
+  );
+  const button = btn(thumbnail(tile(id, false)), () => selectWord(id, list, origin), 'card', {
     'aria-label': wordAt(id)[state.lang],
   });
+  button.append(caption);
+  return button;
 }
 function pictures() {
   view = pictures;
   const names = [...book.words, ...vocabulary];
-  const photos = (book.photoWords || []).flatMap((section, i) =>
-    section.map((line, j) => ({ line, i, j })),
-  );
+  const photos = [...photoEntries.values()];
   const searchList = names.concat(photos.map((p) => p.line));
   const holder = h('div', { class: 'results' });
   const label = ['جستجو به فارسی یا انگلیسی', 'Search in Farsi or English'][state.lang];
@@ -768,6 +909,7 @@ function pictures() {
     holder,
     actions(
       btn(['مرور موضوع‌ها', 'Browse by topic'], library, 'primary'),
+      savedLink(),
       recent.length
         ? btn(h('span', { class: 'listen' }, icon('clock'), txt(recentTitle)), recentWords, 'recent-link')
         : null,
@@ -802,7 +944,7 @@ function library() {
       ),
     ),
     actions(
-      btn(['واژه‌های آشنا', 'Favourites'], () => {
+      btn(wordTitle, () => {
         query = '';
         resultOffset = 0;
         pictures();
@@ -915,7 +1057,7 @@ function translation(id) {
     meaning ? h('span', { lang: 'fa', dir: 'rtl' }, meaning) : null,
   );
   return [
-    playLine(txt([fa, en], 'answer'), en, 0.64, 'say-word'),
+    saveControl(id, playLine(txt([fa, en], 'answer'), en, 0.64, 'say-word')),
     playLine(example, phrase, 0.84, 'say-example'),
   ];
 }
@@ -1004,7 +1146,7 @@ function choose(task, prompt, ids, target, lead) {
       task.set == null ? titleFor(task) : feedback,
       task.set == null ? txt(feedback, 'prompt') : null,
       illustration(target, true),
-      ...(task.set == null ? [txt(wordAt(target), 'answer')] : translation(target)),
+      ...translation(target),
       actions(
         btn(next, proceed, 'primary'),
         !ok
@@ -1633,6 +1775,7 @@ function settings() {
             await Promise.all(slots.map((name) => localMedia(book.id + '-' + name, null)));
             localStorage.removeItem(key());
             localStorage.removeItem(recentKey());
+            localStorage.removeItem(savedKey());
             localStorage.removeItem(albumKey());
             openBook(sample);
           } catch {
@@ -1648,6 +1791,11 @@ function openBook(b) {
   book = b;
   state = initial();
   recent = [];
+  savedIds = [];
+  photoEntries = new Map();
+  book.photoWords?.forEach((section, i) =>
+    section.forEach((line, j) => photoEntries.set(photoId(i, j), { line, i, j })),
+  );
   try {
     const raw = JSON.parse(localStorage.getItem(key()));
     if (raw && raw.history && raw.visits && (!raw.trip || raw.trip.tasks?.[raw.trip.at]))
@@ -1659,6 +1807,11 @@ function openBook(b) {
     recent = (Array.isArray(saved) ? saved : previous)
       .filter((id) => Number.isInteger(id) && id >= 0 && id < first + vocabulary.length)
       .slice(0, 12);
+    const ids = JSON.parse(localStorage.getItem(savedKey()));
+    if (Array.isArray(ids))
+      savedIds = [...new Set(ids)].filter(
+        (id) => photoEntries.has(id) || (Number.isInteger(id) && id >= 0 && id < first + vocabulary.length),
+      );
   } catch {
     warning = true;
   }
