@@ -191,6 +191,24 @@ for (const engine of [chromium, webkit]) {
       assert(box && box.y >= 0 && box.y + box.height <= height, 'Album navigation out of view');
     }
     await p.locator('header .home').click();
+    for (const [game, selector] of Object.entries({
+      hidden: '.letter-bank',
+      links: '.word-bank',
+      cross: '.cross-grid',
+      hunt: '.hunt-grid',
+      rack: '.rack',
+      trail: '.trail',
+      duet: '.duet',
+      ladder: '.ladder',
+      covered: '.covered',
+      cipher: '.cipher',
+    })) {
+      await p.locator('.more').click();
+      await p.locator('[data-shelf="' + (selector === '.' + game ? 2 : 1) + '"]').click();
+      await p.locator('[data-puzzle="' + game + '"]').click();
+      await p.waitForSelector(selector);
+      await p.locator('header .home').click();
+    }
     await p.getByText('Continue playing').click();
     await p.waitForSelector('.tray');
     assert.deepEqual(errors, []);

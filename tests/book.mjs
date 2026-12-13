@@ -1,3 +1,5 @@
+import { crossword, wordSearch, hiddenWord, linkPuzzle } from '../js/puzzles.js';
+import { cipher, covered, ladder, wordBoard } from '../js/classics.js';
 import { chromium, webkit } from 'playwright';
 import { serve } from '../tools/serve.mjs';
 import { pathToFileURL } from 'node:url';
@@ -26,7 +28,7 @@ async function checkControls() {
     const background = getComputedStyle(document.body, '::before').backgroundImage;
     if (!/art\/(scenes|bg)\/(?!tiles)/.test(background)) throw new Error('Missing painted setting');
     const buttons = document.querySelectorAll(
-      '.playing .primary, .play-actions button, .board button, .picture-index button, .shelves button, .recent-grid button, .missing-choices button, .phrase-pair button, .say-word, .say-example, .save-word, .kept-word',
+      '.playing .primary, .play-actions button, .board button, .picture-index button, .shelves button, .recent-grid button, .missing-choices button, .phrase-pair button, .say-word, .say-example, .save-word, .kept-word, .hunt-cell, .cross-cell, .cross-bank button, .letter-bank button, .link-word, .board-size, .place, .shelf-tab, .porcelain',
     );
     return [...buttons]
       .filter((button) => {
@@ -145,7 +147,7 @@ try {
   const choices = await p
     .locator('.missing-choices .tile')
     .evaluateAll((tiles) => tiles.map((tile) => tile.getBoundingClientRect().width));
-  assert.equal(choices.length, 2);
+  assert.equal(choices.length, 4);
   assert(choices.every((w) => w >= 60));
   const original = await p.locator('.tray').innerHTML();
   await click('Home');
@@ -217,7 +219,7 @@ try {
   await check();
   const options = p.locator('.phrase-pair .card');
   const labels = await options.allTextContents();
-  assert.equal(labels.length, 2);
+  assert.equal(labels.length, 4);
   const widths = await options
     .locator('.tile')
     .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
@@ -244,15 +246,15 @@ try {
     }
     if (t.includes('Find the matching pairs')) {
       await click('Show pairs');
-      assert.equal(await p.locator('.pairs .tile').count(), 6);
+      assert.equal(await p.locator('.pairs .tile').count(), 12);
       await checkControls();
       await click('Keep playing');
-      assert.equal(await p.locator('.pairs .motif').count(), 6);
+      assert.equal(await p.locator('.pairs .motif').count(), 12);
       const deck = await p.evaluate(
         () =>
           JSON.parse(
             localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('story-v1-'))),
-          ).trip.tasks.find((t) => t.deck && t.found.length < 3).deck,
+          ).trip.tasks.find((t) => t.deck && t.found.length < t.deck.length / 2).deck,
       );
       for (const id of new Set(deck)) {
         await p.locator('.card').nth(deck.indexOf(id)).click();
@@ -265,6 +267,113 @@ try {
     else await p.locator('.card').first().click();
   }
   assert(finished);
+  // Each puzzle should work on its own without replacing the daily bookmark.
+  const visit = async (id) => {
+    await p.locator('.more').click();
+    await p
+      .locator('[data-shelf="' + (['cross', 'hunt', 'hidden', 'links'].includes(id) ? 1 : 2) + '"]')
+      .click();
+    await checkControls();
+    await p.locator('[data-puzzle="' + id + '"]').click();
+    await checkControls();
+  };
+  const pick = (sel, c) => p.locator(sel).getByText(c, { exact: true }).first().click();
+  for (const mode of [
+    'cross',
+    'hunt',
+    'hidden',
+    'links',
+    'rack',
+    'trail',
+    'duet',
+    'covered',
+    'ladder',
+    'cipher',
+  ]) {
+    await p.setViewportSize({ width: 320, height: 568 });
+    await visit(mode);
+    await check();
+    await p.setViewportSize({ width: 667, height: 320 });
+    await checkControls();
+    await p.setViewportSize({ width: 375, height: 640 });
+    if (mode === 'cross') {
+      const known = new Set();
+      for (const entry of crossword(0)) {
+        for (const [j, i] of entry.cells.entries())
+          if (!known.has(i)) {
+            await pick('.cross-bank', entry.word[j]);
+            known.add(i);
+          }
+        await primary();
+      }
+    } else if (mode === 'hunt') {
+      for (const [i, line] of wordSearch(0).lines.entries()) {
+        const cells = p.locator('.hunt-cell');
+        await cells.nth(line.path[0]).click();
+        if (!i) {
+          await p.reload();
+          await visit('hunt');
+          assert.equal(await cells.nth(line.path[0]).getAttribute('aria-pressed'), 'true');
+        }
+        await cells.nth(line.path.at(-1)).click();
+      }
+    } else if (mode === 'hidden') {
+      for (const c of hiddenWord(0).answer) await pick('.letter-bank', c);
+      await primary();
+      await p.locator('.say-word').waitFor();
+    } else if (mode === 'links') {
+      for (const { words } of linkPuzzle(0).groups) {
+        for (const word of words) await pick('.word-bank', word);
+        await primary();
+      }
+    } else if (mode === 'covered') {
+      for (const c of new Set(covered(0).word)) await pick('.keys', c);
+    } else if (mode === 'cipher') {
+      for (const c of cipher(0).letters) await pick('.keys', c);
+      await primary();
+    } else if (mode === 'ladder') {
+      const g = { round: 0, steps: [] };
+      for (let j = 0; j < 4; j++) {
+        const next = ladder(g).tip;
+        await pick('.keys', next);
+        g.steps.push(next);
+      }
+    } else {
+      for (const { path } of wordBoard(mode, 0).solutions.slice(0, mode === 'duet' ? 6 : 5)) {
+        for (const i of path) await p.locator('.keys button').nth(i).click();
+        await primary();
+      }
+      if (mode !== 'duet') await click('Finish');
+    }
+    await checkControls();
+    await p.getByText(mode === 'hidden' ? 'Next word' : 'Next round', { exact: true }).waitFor();
+    await primary();
+    await p.locator('header .home').click();
+  }
+  await p.locator('.more').click();
+  await p.locator('[data-place="3"]').click();
+  assert.equal(await p.locator('.pairs .card').count(), 12);
+  for (const size of [8, 16]) {
+    await click(String(size));
+    assert.equal(await p.locator('.pairs .card').count(), size);
+    await p.setViewportSize({ width: 667, height: 320 });
+    await checkControls();
+    await p.setViewportSize({ width: 320, height: 568 });
+    await checkControls();
+  }
+  const shoeDeck = await p.evaluate(
+    () =>
+      JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('story-v1-'))))
+        .trip.tasks[0].deck,
+  );
+  for (const id of new Set(shoeDeck)) {
+    await p.locator('.pairs .card').nth(shoeDeck.indexOf(id)).click();
+    await p.locator('.pairs .card').nth(shoeDeck.lastIndexOf(id)).click();
+  }
+  await click('Play again');
+  assert.equal(await p.locator('.pairs .motif').count(), 16);
+  await p.locator('header .home').click();
+
   await p.setViewportSize({ width: 320, height: 680 });
   await p.locator('header .icon').click();
   await click('Larger text');
