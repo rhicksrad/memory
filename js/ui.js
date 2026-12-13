@@ -1,3 +1,4 @@
+import { narrate, stopSpeech } from './narration.js';
 import * as store from './store.js';
 import { icon } from './icons.js';
 import { bi, first, applyDir } from './i18n.js';
@@ -52,32 +53,10 @@ export function play(name) {
 }
 
 // ---- Read aloud ----------------------------------------------------------
-// Reads in Farsi where the device has a Farsi voice, and always in English,
-// so the player hears how English words sound.
-function voiceFor(lang) {
-  const vs = window.speechSynthesis.getVoices();
-  return vs.find((v) => v.lang.toLowerCase().replace('_', '-').startsWith(lang)) || null;
-}
-
-export function hasVoice(lang) {
-  return 'speechSynthesis' in window && !!voiceFor(lang);
-}
-
-// parts: [[lang, text], ...]
+// Keep the selected language order, including optional device Farsi.
 export function speakParts(parts, { force = false, rate = 0.9 } = {}) {
   if (!force && !store.get().settings.readAloud) return;
-  if (!('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  for (const [lang, text] of parts) {
-    if (!text) continue;
-    const v = voiceFor(lang);
-    if (lang === 'fa' && !v) continue; // no Farsi voice on this device
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang === 'fa' ? 'fa-IR' : 'en-US';
-    if (v) u.voice = v;
-    u.rate = lang === 'en' ? rate * 0.92 : rate;
-    window.speechSynthesis.speak(u);
-  }
+  narrate(parts.map(([lang, text]) => [lang, text, lang === 'en' ? rate * 0.92 : rate]));
 }
 
 export function speak(fa, en, force = false) {
@@ -86,7 +65,6 @@ export function speak(fa, en, force = false) {
 }
 
 export function speakButton(fa, en) {
-  if (!('speechSynthesis' in window)) return null;
   return h('button', { type: 'button', class: 'btn btn-quiet speak', onClick: () => speak(fa, en, true) }, icon('speaker', { size: '1.6rem' }), bi('بلند بخوان', 'Read this out loud'));
 }
 
@@ -104,7 +82,7 @@ export function setBg(name) {
 }
 
 export function render(...children) {
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  stopSpeech();
   const root = app();
   root.replaceChildren(...children.flat(Infinity).filter(Boolean));
   window.scrollTo(0, 0);

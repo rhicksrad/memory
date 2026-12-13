@@ -26,9 +26,12 @@ async function checkControls() {
   const hidden = await p.evaluate(async () => {
     await document.fonts.ready;
     const background = getComputedStyle(document.body, '::before').backgroundImage;
-    if (!/art\/(scenes|bg)\/(?!tiles)/.test(background)) throw new Error('Missing painted setting');
+    const reading = document.querySelector('#app:is(.dictionary, .reading, .collection, .welcome)');
+    if (reading && !document.documentElement.classList.contains('contrast')) {
+      if (!background.includes('radial-gradient')) throw new Error('Missing reading background');
+    } else if (!/art\/(scenes|bg)\/(?!tiles)/.test(background)) throw new Error('Missing painted setting');
     const buttons = document.querySelectorAll(
-      '.playing .primary, .play-actions button, .board button, .picture-index button, .shelves button, .recent-grid button, .missing-choices button, .phrase-pair button, .say-word, .say-example, .save-word, .kept-word, .hunt-cell, .cross-cell, .cross-bank button, .letter-bank button, .link-word, .board-size, .place, .shelf-tab, .porcelain',
+      '.playing .primary, .play-actions button, .board button, .shelves button, .recent-grid button, .missing-choices button, .phrase-pair button, .say-word, .say-example, .save-word, .kept-word, .hunt-cell, .cross-cell, .cross-bank button, .letter-bank button, .link-word, .board-size, .place, .shelf-tab, .porcelain',
     );
     return [...buttons]
       .filter((button) => {
@@ -62,20 +65,51 @@ try {
   const locationOfPairs = () =>
     p.locator('.pair-link').evaluate((b) => b.getBoundingClientRect().x > innerWidth * 0.45);
   const side = await locationOfPairs();
-  await click('English');
+  if (!edition) {
+    assert.equal(await p.locator('html').getAttribute('lang'), 'en');
+    await p.locator('header [lang=fa].plain').click();
+    assert.equal(await p.locator('html').getAttribute('lang'), 'fa');
+  }
+  if ((await p.locator('html').getAttribute('lang')) === 'fa') await click('English');
   assert.equal(await locationOfPairs(), side);
   await check();
   await click('Find a word');
   await checkControls();
-  assert.equal(await p.locator('.picture-index button').count(), 16);
+  assert.equal(await p.locator('.picture-index .card').count(), 16);
   await check();
   assert.equal(await p.locator('.picture-label:visible').count(), 16);
   assert(
     await p.locator('.picture-index .tile').evaluateAll((tiles) => tiles.every((t) => t.offsetWidth >= 28)),
   );
-  await p.locator('.picture-index button').first().click();
+  if (!edition) {
+    const tile = p.locator('.picture-index .word-tile').first();
+    await tile.locator('.word-flip').click();
+    assert.equal(await tile.locator('.picture-label:visible').innerText(), 'گلابی');
+    assert.equal(await p.locator('.picture-label:visible[lang=en]').count(), 15);
+    await tile.locator('.word-flip').click();
+  }
+  // The larger picture grid scrolls independently of search and navigation.
+  const grid = p.locator('.results');
+  await grid.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  const bottom = await grid.evaluate(el => el.scrollTop);
+  assert(bottom > 0);
+  await p.locator('.picture-index .card').last().click();
+  await click('All pictures');
+  assert.equal(await grid.evaluate(el => el.scrollTop), bottom);
+  await grid.evaluate(el => { el.scrollTop = 0; });
+  await p.locator('.picture-index .card').first().click();
   const name = p.locator('.say-word .answer [lang=en]');
   const firstName = await name.innerText();
+  if (!edition) {
+    const flip = p.locator('.save-row .word-flip');
+    await flip.click();
+    assert.equal(await name.isVisible(), false);
+    assert.equal(await p.locator('.say-word [lang=fa]').innerText(), 'گلابی');
+    assert.equal(await p.locator('html').getAttribute('lang'), 'en');
+    assert(await p.locator('.say-example .english-line').isVisible());
+    await flip.click();
+    assert.equal(await name.innerText(), firstName);
+  }
   await click('Next word');
   await checkControls();
   assert.notEqual(await name.innerText(), firstName);
@@ -86,7 +120,7 @@ try {
   await click('All pictures');
   await click('Recent words');
   await checkControls();
-  assert.equal(await p.locator('.recent-grid button').count(), 2);
+  assert.equal(await p.locator('.recent-grid button:not(.word-flip)').count(), 3);
   await p.locator('.recent-grid button').first().click();
   await p.locator('.play-actions').getByText('Recent words').click();
   await click('Find a word');
@@ -234,6 +268,10 @@ try {
   await check();
   const options = p.locator('.phrase-pair .card');
   const labels = await options.allTextContents();
+  const optionFlip = p.locator('.phrase-pair .word-flip').first();
+  await optionFlip.click();
+  assert(await options.first().locator('[lang=fa]').isVisible());
+  await optionFlip.click();
   assert.equal(labels.length, 4);
   const widths = await options
     .locator('.tile')
@@ -241,7 +279,9 @@ try {
   assert(widths.every((w) => w > 70));
   assert.equal(await p.locator('.sentence-clue .blank').count(), 1);
   await click('Show me');
-  assert(await p.locator('.say-example [lang="fa"]').innerText());
+  await p.locator('.say-example + .word-flip').click();
+  assert(await p.locator('.say-example [lang="fa"]').isVisible());
+  await p.locator('.say-example + .word-flip').click();
   assert.equal(await p.locator('.english-line strong').innerText(), 'grapes');
   await click('Look again');
   assert.deepEqual(await options.allTextContents(), labels);
@@ -427,6 +467,15 @@ try {
   } else await context.setOffline(true);
   await p.reload();
   await p.waitForSelector('.hero');
+  // Decode a real George clip from the offline cache, without device speech.
+  assert.equal(await p.evaluate(async () => {
+    const {default: clips} = await import('./js/george-index.js');
+    const audio = new Audio('assets/george/' + clips.pear + '.mp3');
+    return new Promise(resolve => {
+      audio.oncanplay = () => resolve(audio.duration > 0);
+      audio.onerror = () => resolve(false);
+    });
+  }), true);
   await primary();
   await p.locator('main').waitFor();
   assert.deepEqual(errors, []);

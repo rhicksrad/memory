@@ -127,7 +127,7 @@ export function showSettings() {
     location.hash = '#/';
   }, 'btn-quiet');
 
-  const langRow = h('div', { class: 'row' },
+  const langRow = h('div', { class: 'row language-options' },
     [['fa', ['اول فارسی', 'Farsi first']], ['en', ['اول انگلیسی', 'English first']]].map(([v, label]) => {
       const on = (s.settings.lang === 'en' ? 'en' : 'fa') === v;
       return button(label, () => {
@@ -154,7 +154,7 @@ export function showSettings() {
       bi('تنظیمات', 'Settings', { tag: 'h1' }),
 
       bi('زبان', 'Language', { tag: 'h2' }),
-      bi('همه چیز به هر دو زبان است. کدام اول بیاید؟', 'Everything is in both languages. Which comes first?', { tag: 'p' }),
+      bi('کدام زبان اول بیاید؟', 'Which language should come first?', { tag: 'p' }),
       langRow,
       bi('بازی', 'Games', { tag: 'h2' }),
       difficultyPicker(showSettings),
@@ -165,7 +165,7 @@ export function showSettings() {
       bi('اندازهٔ نوشته', 'Text size', { tag: 'p' }),
       sizeRow,
       h('label', { class: 'choice' }, contrast, bi('تضاد خیلی زیاد (زرد روی سیاه)', 'Extra-high contrast (yellow on black)')),
-      toggle(['سؤال‌ها را بلند بخوان', 'Read questions out loud'], 'readAloud', ['با صدای خود دستگاه. اگر دستگاه صدای فارسی نداشته باشد، فقط انگلیسی خوانده می‌شود.', 'Uses your device’s voice. If it has no Farsi voice, only the English is read.']),
+      toggle(['سؤال‌ها را بلند بخوان', 'Read questions out loud'], 'readAloud', ['جورج انگلیسی را می‌خواند. فارسی با صدای دستگاه، در صورت وجود، خوانده می‌شود.', 'George reads English. Farsi uses your device’s voice when available.']),
       toggle(['صداها', 'Sounds'], 'sound', ['صدای آرام وقتی درست می‌زنید، و تلفظ کلمه‌های انگلیسی.', 'Soft sounds when you get one, and English words said out loud.']),
       toggle(['زمان‌هایم را در «پیدا کن» نشان بده', 'Show my times in Quick find'], 'showTimes', ['فقط سریع‌ترین زمانتان نشان داده می‌شود.', 'Only your quickest time is shown.']),
 

@@ -47,6 +47,12 @@ export function runPractice({ onFinish, maxItems } = {}) {
     return item.promptFa ? bi(item.promptFa, item.prompt, { tag: 'p', cls: 'prompt' }) : h('p', { class: 'prompt', dir: 'auto' }, item.prompt);
   }
 
+  function spokenAnswer(item, includeDetail = false) {
+    // The missing half of a Persian saying belongs to the Farsi voice.
+    if (item.deck === 'sayings-fa') return item.prompt + '. ' + item.detail;
+    return item.prompt + ' ' + item.answer + (includeDetail && item.detail ? '. ' + item.detail : '');
+  }
+
   function answerBlock(item) {
     const detail = item.detailFa || item.detail ? bi(item.detailFa || '', item.detail || '', { cls: 'detail' }) : null;
     return h('div', { class: 'answer', role: 'status' }, h('span', { dir: 'auto', lang: item.kind === 'word' ? 'en' : null }, item.answer), detail);
@@ -76,11 +82,11 @@ export function runPractice({ onFinish, maxItems } = {}) {
         promptBlock(item),
         answerBlock(item),
         bi('چند لحظه با آن بمانید. اگر دوست دارید، بلند بگویید. کمی بعد دوباره می‌آید.', 'Take a moment with it. Say it out loud if you like. It will come back in a little while.', { tag: 'p', cls: 'muted' }),
-        speakButton(`${item.promptFa || item.prompt} ${item.answer}`, `${item.prompt} ${item.answer}. ${item.detail || ''}`),
+        speakButton(`${item.promptFa || item.prompt} ${item.answer}`, spokenAnswer(item, true)),
         h('div', { class: 'stack' }, button(['یادم ماند', 'Got it'], () => { play('tap'); queue.learned(); next(); }, 'btn-primary btn-big', { 'data-autofocus': true })),
       ),
     );
-    speak(`${item.promptFa || item.prompt} ${item.answer}`, `${item.prompt} ${item.answer}`);
+    speak(`${item.promptFa || item.prompt} ${item.answer}`, spokenAnswer(item));
   }
 
   function showRecall(item) {
@@ -127,6 +133,7 @@ export function runPractice({ onFinish, maxItems } = {}) {
       ),
     );
     if (item.kind === 'word' && store.get().settings.sound) sayEnglish(item.answer);
+    else if (item.deck === 'sayings-fa') speak(`${item.answer}. یادتان آمد؟`, item.detail + ' Did you remember it?');
     else speak(`${item.answer}. یادتان آمد؟`, `${item.answer}. Did you remember it?`);
   }
 

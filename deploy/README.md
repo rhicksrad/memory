@@ -7,11 +7,13 @@ The static family site has a separate origin and release process from public Git
 Use Node 22 or newer. Supply three absolute paths outside this repository. The output directory must be new. The key path is created with 32 random bytes encoded as base64url on first build. Preserve it outside the checkout. Supplying the same path on subsequent builds preserves pairing. A new IV is generated on every build.
 
 ```sh
-node deploy/build.mjs "$HOME/edition.html" "$HOME/family.key" "$HOME/site-v1"
+node deploy/build.mjs "$HOME/edition.html" "$HOME/family.key" "$HOME/site-v1" --george
 npm ci
 npx playwright install chromium webkit
 node deploy/check.mjs "$HOME/site-v1" "$HOME/family.key"
 ```
+
+With `--george`, run Voice Studio on 127.0.0.1 port 7865 and have FFmpeg on PATH. The builder renders family words, examples, photo details and reward captions locally and includes them only inside encrypted book.bin. Omit the flag for a build without a generator. Public George clips still work and missing family lines use device speech.
 
 Verify both engines passed. The local check uses a temporary loopback server, checks the site headers, tries an invalid link, pairs a device and turns off the server before checking offline resume. No credentials are printed. Do not enable Playwright tracing or debug logs with a real key.
 

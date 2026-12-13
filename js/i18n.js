@@ -1,7 +1,8 @@
 // Two languages, side by side. Keep in Mind is made for a native Farsi
 // speaker who is learning English, so every line is shown in both: the
 // player's first language on top, the other just under it. Which one comes
-// first is a setting (Farsi by default).
+// first is a setting (English by default).
+import { flipButton } from './flip.js';
 import * as store from './store.js';
 import { h } from './ui.js';
 
@@ -58,4 +59,9 @@ export function todayLine(date = new Date()) {
     /* older browsers: no date line */
   }
   return { fa: faDate, en: enDate };
+}
+
+// Keep the language choice local to this vocabulary item.
+export function wordFlip(english, farsi) {
+  return h('div', { class: 'word-switch' }, english, farsi, flipButton(english, farsi, first() === 'fa'));
 }

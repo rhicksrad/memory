@@ -29,6 +29,7 @@ for (const engine of [chromium, webkit]) {
         ...headers,
         'Content-Type':
           {
+            mp3: 'audio/mpeg',
             js: 'text/javascript',
             css: 'text/css',
             html: 'text/html',
@@ -91,7 +92,7 @@ for (const engine of [chromium, webkit]) {
       );
     const saved = await progress();
     await p.locator('.word-link').click();
-    const pictures = p.locator('.picture-index button');
+    const pictures = p.locator('.picture-index .card');
     assert.equal(await pictures.count(), 16);
     for (const i of [0, 4, 15]) {
       await pictures.nth(i).click();
@@ -142,9 +143,11 @@ for (const engine of [chromium, webkit]) {
     });
     await p.locator('.topic').last().click();
     await p.locator('.topic').last().click();
-    await p.locator('.spread button').last().click();
+    await p.locator('.spread .card').last().click();
     await p.getByText('Piano', { exact: true }).waitFor();
+    await p.locator('.say-example + .word-flip').click();
     await p.locator('.say-example [lang="fa"]').waitFor();
+    await p.locator('.say-example + .word-flip').click();
     await p.locator('.say-example .english-line strong').waitFor();
     await p.locator('header .home').click();
     assert.equal(await progress(), saved);

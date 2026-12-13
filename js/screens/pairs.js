@@ -5,7 +5,7 @@
 // to meaning (pick the picture). A wrong tap just shows the right one.
 import * as store from '../store.js';
 import { h, button, render, screen, play, sayEnglish, shuffle, pick } from '../ui.js';
-import { bi, en as enText, PRAISE } from '../i18n.js';
+import { wordFlip, bi, en as enText, PRAISE } from '../i18n.js';
 import { painting, praiseBlock } from '../art.js';
 import { VOCAB, PAIR_LEVELS } from '../vocab.js';
 import { ADVANCED, KINDS, gapOf } from '../advanced.js';
@@ -82,9 +82,12 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
       { class: 'word-card' },
       h('span', { class: 'word-pic' }, painting(v.art, { alt: '', eager: true })),
       h('div', { class: 'word-names' },
-        h('span', { class: 'w-fa', lang: 'fa', dir: 'rtl' }, v.fa),
-        showEn ? h('span', { class: 'w-en', lang: 'en', dir: 'ltr' }, v.en) : null,
-        showEn ? h('span', { class: 'w-say', lang: 'fa', dir: 'rtl' }, `تلفظ: ${v.say}`) : null,
+        showEn ? wordFlip(
+          enText(v.en, 'w-en'),
+          h('span', { lang: 'fa', dir: 'rtl' },
+            h('span', { class: 'w-fa' }, v.fa),
+            h('span', { class: 'w-say' }, `تلفظ: ${v.say}`)),
+        ) : h('span', { class: 'w-fa', lang: 'fa', dir: 'rtl' }, v.fa),
       ),
     );
   }
@@ -210,7 +213,7 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
   }
 
   function example(v) {
-    return h('div', { class: 'example' }, h('p', { class: 'ex-en', lang: 'en', dir: 'ltr' }, v.ex), h('p', { class: 'ex-fa', lang: 'fa', dir: 'rtl' }, v.exFa));
+    return h('div', { class: 'example' }, wordFlip(enText(v.ex, 'ex-en'), h('span', { class: 'ex-fa', lang: 'fa', dir: 'rtl' }, v.exFa)));
   }
 
   function showLearnX(v) {
@@ -220,8 +223,7 @@ export function runPairs({ onFinish, maxItems = 6 } = {}) {
         header(),
         h('div', { class: 'x-card' },
           kindTag(v),
-          h('p', { class: 'x-en', lang: 'en', dir: 'ltr' }, v.en),
-          h('p', { class: 'x-fa', lang: 'fa', dir: 'rtl' }, v.fa),
+          wordFlip(enText(v.en, 'x-en'), h('span', { class: 'x-fa', lang: 'fa', dir: 'rtl' }, v.fa)),
           example(v),
         ),
         bi('جمله را یک بار بلند بخوانید. کمی بعد دوباره می‌آید.', 'Read the sentence out loud once. It will come back in a little while.', { tag: 'p', cls: 'muted' }),

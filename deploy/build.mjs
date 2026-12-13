@@ -1,3 +1,5 @@
+import clips from '../js/george-index.js';
+import { voiceEdition } from '../tools/render-george.mjs';
 // Offline release builder. All three paths must be outside this checkout.
 import {
   readFileSync as read,
@@ -54,9 +56,11 @@ const key = Buffer.from(text(keyPath).trim(), 'base64url');
 if (key.length !== 32) throw Error('Wrong key length');
 if (reminders && reminders.capability === key.toString('base64url'))
   throw Error('The reminder capability must be independent of the pairing key');
+const content = process.argv.includes('--george')
+  ? JSON.stringify(await voiceEdition(edition, clips)) : data;
 const iv = randomBytes(12);
 const cipher = createCipheriv('aes-256-gcm', key, iv);
-const payload = Buffer.concat([iv, cipher.update(data, 'utf8'), cipher.final(), cipher.getAuthTag()]);
+const payload = Buffer.concat([iv, cipher.update(content, 'utf8'), cipher.final(), cipher.getAuthTag()]);
 mkdirSync(output);
 const out = (name, body) => write(resolve(output, name), body);
 for (const path of [
@@ -65,6 +69,10 @@ for (const path of [
   ...backdropFiles,
   'css/book.css',
   'js/book.js',
+  'js/flip.js',
+  'js/narration.js',
+  'js/george-index.js',
+  'assets/george',
   'js/puzzles.js',
   'js/classics.js',
   'js/parlour.js',

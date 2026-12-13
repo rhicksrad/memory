@@ -1,5 +1,5 @@
 {
-  "name": "به خاطر بسپار · Keep in Mind",
+  "name": "Keep in Mind · به خاطر بسپار",
   "short_name": "Keep in Mind",
   "description": "بازی‌های آرام برای به یاد آوردن آدم‌ها و چیزهای مهم، و یادگیری انگلیسی. Calm games to practice remembering, in Farsi and English.",
   "start_url": "./",
@@ -31,6 +31,6 @@
       "type": "image/svg+xml"
     }
   ],
-  "lang": "fa",
+  "lang": "en",
   "dir": "auto"
 }

@@ -210,3 +210,11 @@ export const FINDS = [
   { id: 'butterfly', en: 'butterfly', fa: 'پروانه' },
   { id: 'acorn', en: 'acorn', fa: 'میوهٔ بلوط' },
 ];
+
+const at = (p) => `${p.prep} ${p.en.toLowerCase()}`;
+const verb = (o) => (o.plural ? 'are' : 'is');
+
+// One short sentence per object, in both languages.
+export function sentence(o, p) {
+  return [`${o.fa} ${p.faPrep} ${p.fa} است.`, `The ${o.en} ${verb(o)} ${at(p)}.`];
+}

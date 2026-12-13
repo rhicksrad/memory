@@ -495,3 +495,23 @@ button.game-card { font: inherit; padding: 0; cursor: pointer; text-align: inher
 .count-ring { --p: 1; width: 11rem; height: 11rem; border-radius: 50%; display: grid; place-items: center;
   background: conic-gradient(var(--primary) calc(var(--p) * 360deg), rgba(31, 59, 99, 0.12) 0); box-shadow: var(--shadow); transition: background 0.9s linear; }
 .count-num { width: 8.6rem; height: 8.6rem; border-radius: 50%; background: var(--surface); display: grid; place-items: center; font-size: 3.4rem; font-weight: 700; color: var(--primary); font-family: var(--display); }
+
+/* English-first navigation. Keep both language names in the chooser. */
+html[lang=en] :is(.btn, .row-link, .tile) .bi > .t-fa.l2 { display: none; }
+html[lang=en] .language-options .btn .bi > .t-fa.l2 { display: block; }
+.word-switch { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 0; }
+.word-switch > span { min-width: 0; overflow-wrap: anywhere; }
+.word-switch .w-say { display: block; }
+.word-flip {
+  flex: none;
+  min-height: 44px;
+  min-width: 54px;
+  border: 2px solid currentColor;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--primary);
+  font-size: 17px;
+  font-weight: 700;
+  padding: 3px;
+  cursor: pointer;
+}

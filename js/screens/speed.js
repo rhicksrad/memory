@@ -3,7 +3,7 @@
 // and only ever as a personal best.
 import * as store from '../store.js';
 import { h, button, render, screen, play, shuffle, pick, sayEnglish } from '../ui.js';
-import { bi, tx, PRAISE } from '../i18n.js';
+import { wordFlip, bi, tx, PRAISE } from '../i18n.js';
 import { FINDS } from '../content.js';
 import { painting, praiseBlock } from '../art.js';
 import { adjustLevel } from '../scheduler.js';
@@ -67,7 +67,7 @@ export function runSpeed({ rounds = 10, onFinish } = {}) {
       screen(
         { title: TITLE },
         bi(`${i + 1} از ${rounds}`, `${i + 1} of ${rounds}`, { tag: 'p', cls: 'progress-text' }),
-        h('div', { class: 'target' }, bi('این را پیدا کنید:', 'Find this one:'), h('span', { class: 'target-pic', 'data-target': target.id }, painting(`finds/${target.id}`, { alt: tx(target.fa, target.en) })), bi(target.fa, target.en, { cls: 'target-name' })),
+        h('div', { class: 'target' }, bi('این را پیدا کنید:', 'Find this one:'), h('span', { class: 'target-pic', 'data-target': target.id }, painting(`finds/${target.id}`, { alt: tx(target.fa, target.en) })), wordFlip(h('span', { class: 'target-name', lang: 'en', dir: 'ltr' }, target.en), h('span', { class: 'target-name', lang: 'fa', dir: 'rtl' }, target.fa))),
         h('div', { class: `grid ${size > 4 ? 'cols-3' : ''}` }, tiles),
         fb,
       ),

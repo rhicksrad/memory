@@ -1,3 +1,5 @@
+import { flipButton } from './flip.js';
+import { speak, stopSpeech, useEditionVoices } from './narration.js';
 import { ladder } from './classics.js';
 import { games, parlour } from './parlour.js';
 import {
@@ -50,7 +52,7 @@ let book,
   view;
 const key = () => 'story-v1-' + book.id;
 const initial = () => ({
-  lang: 0,
+  lang: 1,
   large: false,
   contrast: false,
   sound: true,
@@ -91,6 +93,9 @@ function icon(name) {
   path.setAttribute(
     'd',
     {
+      forward: 'M4 12H20 M13 5L20 12L13 19',
+      previous: 'M20 12H4 M11 5L4 12L11 19',
+      globe: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M2 12H22 M12 2C6 7 6 17 12 22C18 17 18 7 12 2Z',
       heart: 'M12 21 3.5 12.4C-1 7.5 5.3 0 10.5 4.9L12 6.4 13.5 4.9C18.7 0 25 7.5 20.5 12.4Z',
       bookmark: 'M6 3H18V21L12 17L6 21Z',
       clock: 'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12 M12 6V12L16 15',
@@ -111,7 +116,7 @@ function icon(name) {
 }
 const symbol = (name, p, fn) => btn(icon(name), fn, 'icon', { 'aria-label': p[state.lang] });
 function stop() {
-  window.speechSynthesis?.cancel();
+  stopSpeech();
   if (track) {
     track.pause();
     track.remove();
@@ -175,6 +180,10 @@ function page(title, ...body) {
     note,
   ].includes(view);
   root.classList.toggle('welcome', main);
+  root.classList.toggle('dictionary', view === pictures);
+  root.classList.toggle('lesson', view === run && state.trip.tasks[state.trip.at].set != null);
+  root.classList.toggle('reading', view === lookup);
+  root.classList.toggle('collection', [library, shelves, spread, recentWords, myWords].includes(view));
   root.classList.toggle(
     'quiet',
     view === places ||
@@ -190,6 +199,7 @@ function page(title, ...body) {
   const paintingURL = new URL('assets/art/' + path + '.webp', document.baseURI);
   html.style.setProperty('--painting', 'url("' + paintingURL.href + '")');
   html.style.setProperty('--focus', focalPoint + '%');
+  document.title = [book.title[state.lang], book.title[1 - state.lang]].join(' · ');
   html.dir = state.lang ? 'ltr' : 'rtl';
   html.lang = state.lang ? 'en' : 'fa';
   html.className = [state.large ? 'large' : '', state.contrast ? 'contrast' : ''].join(' ');
@@ -201,7 +211,7 @@ function page(title, ...body) {
       : btn(h('span', { class: 'home' }, icon('home'), state.lang ? 'Home' : 'خانه'), home, 'plain'),
     inGame ? txt(title, 'brand', 'h1') : txt(book.title, 'brand'),
     btn(
-      state.lang ? 'فارسی' : 'English',
+      h('span', { class: 'language' }, icon('globe'), state.lang ? 'فارسی' : 'English'),
       () => {
         state.lang = 1 - state.lang;
         save();
@@ -233,6 +243,7 @@ function page(title, ...body) {
     ),
   );
   root.querySelector('.postcard')?.attachLights();
+  if (main) top.querySelector('.brand').prepend(rosette());
   scrollTo(0, 0);
   const focus = root.querySelector('h1') || root.querySelector('main');
   focus.tabIndex = -1;
@@ -353,15 +364,15 @@ function shortcuts() {
       action,
       cls,
     );
-  const shoes = sampleBook ? 8 : book.words.findIndex(([, en]) => /heel/i.test(en));
+  const shoes = sampleBook ? 2 : book.words.findIndex(([, en]) => /heel/i.test(en));
   const pair = shoes >= 0 ? shoes : 8;
   return h(
     'div',
     { class: 'shortcuts' },
-    card(pairTitle(), 'pair-link', [tile(pair, false), tile(pair, false)], () => begin(3)),
-    card(placeTitle, 'more', [cardBack(), cardBack()], () => {
-      shelf = 0;
-      places();
+    card(wordTitle, 'word-link', tile(4, false), () => {
+      query = '';
+      resultOffset = 0;
+      pictures();
     }),
     card(
       book.titles[5],
@@ -369,10 +380,10 @@ function shortcuts() {
       sampleBook ? art(5) : h('img', { src: book.album[0][2], alt: '' }),
       openAlbum,
     ),
-    card(wordTitle, 'word-link', tile(4, false), () => {
-      query = '';
-      resultOffset = 0;
-      pictures();
+    card(pairTitle(), 'pair-link', [tile(pair, false), tile(pair, false)], () => begin(3)),
+    card(placeTitle, 'more', [cardBack(), cardBack()], () => {
+      shelf = 0;
+      places();
     }),
   );
 }
@@ -409,6 +420,26 @@ export function installCompanion(service) {
   companion = service;
   if (view === home) home();
 }
+// A small floral tile from the book's palette.
+function rosette() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const mark = document.createElementNS(ns, 'svg');
+  mark.setAttribute('viewBox', '-22 -22 44 44');
+  mark.setAttribute('class', 'rosette');
+  mark.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 8; i++) {
+    const petal = document.createElementNS(ns, 'path');
+    petal.setAttribute('d', 'M0 -5Q-7 -10 0 -21Q7 -10 0 -5');
+    petal.setAttribute('transform', 'rotate(' + i * 45 + ')');
+    petal.setAttribute('fill', i % 2 ? '#bb722f' : 'currentColor');
+    mark.append(petal);
+  }
+  const centre = document.createElementNS(ns, 'circle');
+  centre.setAttribute('r', '3.7');
+  centre.setAttribute('fill', '#bb722f');
+  mark.append(centre);
+  return mark;
+}
 function home() {
   // Browsing a side game doesn't take over Continue. This survives a reload.
   if ('previewReturn' in state) {
@@ -442,6 +473,7 @@ function home() {
 
   const last = state.resumeOrder?.find((id) => (id === 'story' ? !!trip : inProgress(id)));
   const puzzle = inProgress(last) ? puzzleList()[last] : null;
+  const wordCount = state.minutes === 10 ? 18 : state.minutes === 5 ? 12 : 6;
   const heading = puzzle?.title ?? (current ? titleFor(current) : (book.greetings?.[s] ?? book.greeting));
   const hero = h(
     'section',
@@ -457,6 +489,11 @@ function home() {
       'div',
       { class: 'invitation' },
       txt(heading, 'heading', 'h1'),
+      puzzle || trip ? null : h('div', { class: 'session-note' }, icon('clock'),
+        state.lang ? state.minutes + ' min' : state.minutes.toLocaleString('fa-IR') + ' دقیقه',
+        h('span', { 'aria-hidden': true }, '·'),
+        state.lang ? wordCount + ' words'
+          : wordCount.toLocaleString('fa-IR') + ' واژه'),
       btn(
         h(
           'span',
@@ -474,7 +511,6 @@ function home() {
     hero,
     shortcuts(),
     companion?.shortcut(state.lang),
-    book === sample ? btn(['باز کردن کتاب خانوادگی', 'Import family edition'], importPage, 'plain') : null,
   );
 }
 const hiddenTitle = ['واژهٔ پنهان', 'Hidden word'];
@@ -1039,15 +1075,19 @@ function finish() {
   );
 }
 const photoId = (i, j) => 'photo-' + i + '-' + j;
+function flippable(control, cls = '') {
+  const english = control.querySelector(':is(.text, .example-text) > [lang=en]');
+  const farsi = control.querySelector(':is(.text, .example-text) > [lang=fa]');
+  if (!english || !farsi) return control;
+  return h('div', { class: 'flip-row ' + cls }, control, flipButton(english, farsi, !state.lang));
+}
 function photoLine(line, id) {
   const listen = (pair, cls, rate) =>
-    window.speechSynthesis
-      ? btn(
-          h('span', { class: 'listen' }, icon('sound'), txt(pair, cls)),
-          () => speak(pair[1], rate),
-          'photo-listen',
-        )
-      : txt(pair, cls);
+    flippable(btn(
+      h('span', { class: 'listen' }, icon('sound'), txt(pair, cls)),
+      () => speak(pair[1], rate),
+      'photo-listen',
+    ));
   return h(
     'div',
     { class: 'photo-line' },
@@ -1085,17 +1125,6 @@ function photoWords() {
       btn(lineIndex ? ['واژهٔ قبلی', 'Previous word'] : back, lineIndex ? () => turn(-1) : returnTo),
     ),
   );
-}
-function speak(text, rate = 0.84) {
-  if (!window.speechSynthesis) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'en-CA';
-  u.rate = rate;
-  const local = speechSynthesis.getVoices().filter((v) => v.localService && v.lang.startsWith('en'));
-  const voice = local.find((v) => v.lang === 'en-CA') || local.find((v) => v.default) || local[0];
-  if (voice) u.voice = voice;
-  speechSynthesis.speak(u);
 }
 // This detour never starts a game or changes the album bookmark.
 let linkedPhoto;
@@ -1236,11 +1265,11 @@ function myWords() {
         const art = photo
           ? h('img', { class: 'tile', src: book.album[photo.i][2], alt: '' })
           : tile(id, false);
-        return btn(
+        return flippable(btn(
           h('span', { class: 'keepsake' }, thumbnail(art), txt(savedPair(id))),
           () => start(pos, false),
           'kept-word',
-        );
+        ), 'flip-kept');
       }),
     ),
     actions(
@@ -1293,9 +1322,9 @@ function recentWords() {
   const entries =
     recent.length <= 3
       ? recent.map((id) =>
-          btn(h('span', { class: 'preview-word' }, tile(id, false), txt(wordAt(id))), () =>
+          flippable(btn(h('span', { class: 'preview-word' }, tile(id, false), txt(wordAt(id))), () =>
             selectWord(id, recent, recentWords),
-          ),
+          )),
         )
       : recent.map(pictureButton);
   page(
@@ -1322,18 +1351,20 @@ const shortCaptions = new Map([
 const thumbnail = (art) => h('span', { class: 'thumbnail' }, art);
 function pictureButton(id, _, list) {
   const origin = view;
-  // Short labels on picture tiles only. Keep the full word on the listening card.
-  const fa = wordAt(id)[0];
-  const caption = h(
-    'span',
-    { class: 'picture-label', lang: 'fa', dir: 'rtl' },
-    shortCaptions.get(fa) ?? fa,
-  );
-  const button = btn(thumbnail(tile(id, false)), () => selectWord(id, list, origin), 'card', {
-    'aria-label': wordAt(id)[state.lang],
-  });
-  button.append(caption);
-  return button;
+  const [fa, en] = wordAt(id);
+  const english = h('span', { class: 'picture-label', lang: 'en', dir: 'ltr' }, en);
+  if (en.length >= 10) english.classList.add('long-label');
+  // Allow a natural line break on the narrowest four-column screens.
+  const split = { Pomegranate: 4, Watermelon: 5 }[en];
+  if (typeof split === 'number') english.replaceChildren(en.slice(0, split), h('wbr'), en.slice(split));
+  const farsi = h('span', { class: 'picture-label', lang: 'fa', dir: 'rtl' }, shortCaptions.get(fa) ?? fa);
+  const button = btn(thumbnail(tile(id, false)), () => {
+    if (origin === pictures) resultOffset = root.querySelector('.results').scrollTop;
+    selectWord(id, list, origin);
+  }, 'card');
+  button.append(english, farsi);
+  const flip = flipButton(english, farsi, !state.lang, true);
+  return h('div', { class: 'word-tile' }, button, flip);
 }
 function pictures() {
   view = pictures;
@@ -1395,16 +1426,16 @@ function pictures() {
           photoWords();
           if (state.sound) speak(photo.line[1]);
         };
-        return btn(
+        return flippable(btn(
           h(
             'span',
             { class: 'result' },
             photo ? h('img', { class: 'tile', alt: '', src: book.album[photo.i][2] }) : tile(id, false),
             txt(searchList[id]),
-            icon(window.speechSynthesis ? 'sound' : 'zoom'),
+            icon('sound'),
           ),
           open,
-        );
+        ));
       }),
     );
   }
@@ -1421,7 +1452,7 @@ function pictures() {
         : null,
     ),
   );
-  if (query && resultOffset) holder.scrollTop = resultOffset;
+  if (resultOffset) holder.scrollTop = resultOffset;
 }
 function shelfButton(title, id, open, paused = false) {
   return btn(
@@ -1509,28 +1540,23 @@ function lookup() {
         ? ['نتایج جستجو', 'Results']
         : ['همهٔ تصویرها', 'All pictures'],
     returnGrid,
-    hasNext ? '' : 'primary',
+    hasNext ? 'back-grid' : 'back-grid primary',
   );
   page(
     returnGrid === spread ? sets[selectedSet].title : returnGrid === recentWords ? recentTitle : wordTitle,
     illustration(selectedWord, true),
-    ...translation(selectedWord),
+    h('section', { class: 'reading-copy' },
+      h('div', { class: 'word-position' },
+        state.lang ? 'Word ' + (pos + 1) + ' of ' + wordList.length
+          : 'واژهٔ ' + (pos + 1).toLocaleString('fa-IR') + ' از ' + wordList.length.toLocaleString('fa-IR')),
+      ...translation(selectedWord)),
     actions(
-      hasNext
-        ? btn(
-            ['واژهٔ بعدی', 'Next word'],
-            () => selectWord(wordList[pos + 1], wordList, returnGrid),
-            'primary',
-          )
-        : null,
+      pos > 0 ? btn(h('span', {class: 'step'}, icon('previous'), txt(['قبلی', 'Previous'])),
+        () => selectWord(wordList[pos - 1], wordList, returnGrid),
+        'previous-word', { 'aria-label': state.lang ? 'Previous word' : 'واژهٔ قبلی' }) : null,
       grid,
-      pos > 0
-        ? btn(
-            ['واژهٔ قبلی', 'Previous word'],
-            () => selectWord(wordList[pos - 1], wordList, returnGrid),
-            'previous-word',
-          )
-        : null,
+      hasNext ? btn(h('span', {class: 'step'}, txt(['واژهٔ بعدی', 'Next word']), icon('forward')),
+        () => selectWord(wordList[pos + 1], wordList, returnGrid), 'primary next-word') : null,
     ),
   );
 }
@@ -1553,8 +1579,7 @@ function translation(id) {
   const [fa, en, , phrase] = wordAt(id);
   const meaning = exampleFor(id);
   const playLine = (content, spoken, rate, cls) => {
-    if (!window.speechSynthesis) return h('div', { class: cls }, content);
-    return btn(h('span', { class: 'say-line' }, content, icon('sound')), () => speak(spoken, rate), cls);
+    return flippable(btn(h('span', { class: 'say-line' }, content, icon('sound')), () => speak(spoken, rate), cls));
   };
   const example = h(
     'span',
@@ -1568,12 +1593,17 @@ function translation(id) {
   ];
 }
 function sentenceClue(id) {
-  return h(
-    'div',
-    { class: 'sentence-clue' },
-    h('span', { lang: 'fa', dir: 'rtl' }, exampleFor(id)),
-    englishLine(id, true),
-  );
+  const english = englishLine(id, true);
+  const farsi = h('span', { lang: 'fa', dir: 'rtl' }, exampleFor(id));
+  return h('div', { class: 'sentence-clue' }, english, farsi, flipButton(english, farsi, !state.lang));
+}
+function wordChoice(id, select) {
+  const [fa, en] = wordAt(id);
+  const english = h('span', { lang: 'en', dir: 'ltr' }, en);
+  const farsi = h('span', { lang: 'fa', dir: 'rtl' }, fa);
+  const content = h('span', { class: 'option-content' }, tile(id, false), english, farsi);
+  return h('div', { class: 'word-tile' },
+    btn(content, () => select(id), 'card'), flipButton(english, farsi, false, true));
 }
 function word(task) {
   const { scene, id } = task,
@@ -1681,18 +1711,7 @@ function choose(task, prompt, ids, target, lead) {
           h(
             'div',
             { class: 'phrase-pair' },
-            task.order.map((id) =>
-              btn(
-                h(
-                  'span',
-                  { class: 'option-content' },
-                  tile(id, false),
-                  h('span', { lang: 'en', dir: 'ltr' }, wordAt(id)[1]),
-                ),
-                () => select(id),
-                'card',
-              ),
-            ),
+            task.order.map((id) => wordChoice(id, select)),
           ),
         ]
       : task.type === 'tray' && task.set != null
@@ -1731,9 +1750,7 @@ function find(task) {
   if (task.phrase) {
     return choose(task, ['کدام واژه جا افتاده؟', 'Which word fits?'], [task.id, ...others], task.id);
   }
-  const hear = window.speechSynthesis
-    ? btn(h('span', { class: 'listen' }, icon('sound'), txt(word)), () => speak(word[1], 0.7), 'hear')
-    : txt(word, 'answer');
+  const hear = flippable(btn(h('span', { class: 'listen' }, icon('sound'), txt(word)), () => speak(word[1], 0.7), 'hear'));
   choose(task, ['کدام تصویر است؟', 'Which picture?'], [task.id, ...others], task.id, hear);
 }
 function choice(task) {
@@ -1742,7 +1759,6 @@ function choice(task) {
   choose(task, q, groups[task.scene], q[2], art(task.scene));
 }
 function previewTray(items, missing, options) {
-  const sound = window.speechSynthesis;
   return h(
     'div',
     { class: 'tray preview' },
@@ -1763,9 +1779,9 @@ function previewTray(items, missing, options) {
         { class: 'preview-word' },
         tile(id, false),
         txt(pair),
-        sound ? icon('sound') : null,
+        icon('sound'),
       );
-      return sound ? btn(content, () => speak(pair[1], 0.72)) : h('div', {}, content);
+      return flippable(btn(content, () => speak(pair[1], 0.72)));
     }),
   );
 }
@@ -1794,7 +1810,7 @@ function tray(task) {
       task.set == null ? banner(task.scene) : null,
       task.set == null && book.notes ? txt(book.notes[task.scene], 'sub') : null,
       txt(
-        task.set != null && window.speechSynthesis
+        task.set != null
           ? ['بزنید و گوش کنید.', 'Tap a picture to hear it.']
           : ['به این سه تصویر نگاه کنید.', 'Take a look at these three.'],
         'prompt',
@@ -2485,6 +2501,7 @@ function settings() {
   );
 }
 function openBook(b) {
+  useEditionVoices(b);
   book = b;
   state = initial();
   recent = [];
@@ -2512,7 +2529,6 @@ function openBook(b) {
   } catch {
     warning = true;
   }
-  document.title = book.title.join(' · ');
   home();
 }
 async function boot() {

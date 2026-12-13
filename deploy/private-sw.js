@@ -8,11 +8,13 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(release)
-      .then((cache) =>
-        cache.addAll(
-          assets.map((path) => new Request(new URL(path, self.registration.scope), { cache: 'reload' })),
-        ),
-      )
+      .then(async (cache) => {
+        for (let i = 0; i < assets.length; i += 32) {
+          await cache.addAll(assets.slice(i, i + 32).map(
+            path => new Request(new URL(path, self.registration.scope), {cache: 'reload'}),
+          ));
+        }
+      })
       .then(() => self.skipWaiting()),
   );
 });

@@ -1,7 +1,8 @@
+import clips from './js/george-index.js';
 import { sample, backdropFiles } from './js/chapters.js';
 // Offline support: cache the app shell, serve it cache-first, and refresh
 // the cache in the background so updates arrive on the next visit.
-const VERSION = 'kim-v22';
+const VERSION = 'kim-v25';
 const SHELL = [
   ...backdropFiles,
   ...sample.pictures.map((id) => 'assets/art/' + id + '.webp'),
@@ -9,6 +10,9 @@ const SHELL = [
   './',
   'index.html',
   'js/book.js',
+  'js/flip.js',
+  'js/narration.js',
+  'js/george-index.js',
   'js/puzzles.js',
   'js/classics.js',
   'js/parlour.js',
@@ -65,7 +69,11 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(VERSION)
-      .then((c) => c.addAll([...new Set(SHELL)]))
+      .then(async (c) => {
+        await c.addAll([...new Set(SHELL)]);
+        const audio = Object.values(clips).map(id => 'assets/george/' + id + '.mp3');
+        for (let i = 0; i < audio.length; i += 32) await c.addAll(audio.slice(i, i + 32));
+      })
       .then(() => self.skipWaiting()),
   );
 });
@@ -91,9 +99,10 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     caches.open(VERSION).then(async (cache) => {
       const cached = await cache.match(e.request, { ignoreSearch: true });
+      if (cached && e.request.url.includes('/assets/george/')) return cached;
       const network = fetch(e.request)
         .then((res) => {
-          if (res.ok) cache.put(e.request, res.clone());
+          if (res.ok && res.status !== 206) cache.put(e.request, res.clone());
           return res;
         })
         .catch(() => cached);

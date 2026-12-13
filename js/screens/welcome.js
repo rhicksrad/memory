@@ -32,8 +32,8 @@ export function showWelcome() {
       };
       return [
         bi('کدام زبان اول بیاید؟', 'Which language should come first?', { tag: 'h1' }),
-        bi('همه چیز به هر دو زبان نوشته می‌شود. زبانی که انتخاب کنید، بالاتر و بزرگ‌تر می‌آید.', 'Everything is written in both languages. The one you choose comes first and larger.', { tag: 'p' }),
-        h('div', { class: 'stack' },
+        bi('زبان اصلی را انتخاب کنید. برای دیدن ترجمه، دکمهٔ کوچک کنار واژه را بزنید.', 'Choose the main language. Use the small button beside a word to see its translation.', { tag: 'p' }),
+        h('div', { class: 'stack language-options' },
           button(['اول فارسی', 'Farsi first'], pickLang('fa'), cur !== 'en' ? 'btn-primary btn-big' : 'btn-big', { 'aria-pressed': String(cur !== 'en') }),
           button(['اول انگلیسی', 'English first'], pickLang('en'), cur === 'en' ? 'btn-primary btn-big' : 'btn-big', { 'aria-pressed': String(cur === 'en') }),
         ),

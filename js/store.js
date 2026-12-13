@@ -6,7 +6,7 @@ const KEY = 'keep-in-mind-v1';
 const DEFAULTS = {
   version: 1,
   profile: { name: '', goals: [], reason: '', playTime: '', onboarded: false },
-  settings: { textSize: 1, contrast: 'normal', sound: true, readAloud: false, showTimes: false, lang: 'fa', english: 'advanced', difficulty: 'easy' },
+  settings: { textSize: 1, contrast: 'normal', sound: true, readAloud: false, showTimes: false, lang: 'en', english: 'advanced', difficulty: 'easy' },
   items: [],
   playedDays: [], // 'YYYY-MM-DD'
   places: { level: 0, history: [] },

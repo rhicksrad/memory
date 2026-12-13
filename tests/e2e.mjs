@@ -34,9 +34,9 @@ async function check(name) {
     if (v.impact === 'serious' || v.impact === 'critical') findings.push(`${name}: ${v.id} (${v.impact}) ${v.nodes.map((x) => x.target.join(' ')).slice(0, 3).join(', ')}`);
   }
 }
-// Labels are bilingual ("Farsi English"), so match on the English part.
+// English can precede or follow a Farsi label.
 const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const en = (name) => (name instanceof RegExp ? name : new RegExp(`(^|\\s)${esc(name)}$`));
+const en = (name) => (name instanceof RegExp ? name : new RegExp(`(^|\\s)${esc(name)}(?=$|\\s[آ-ی])`));
 const click = (name) => page.getByRole('button', { name: en(name) }).first().click();
 const link = (name) => page.getByRole('link', { name: en(name) }).first().click();
 const NEXT = /(^|\s)(Next|Finish)$/;
@@ -62,6 +62,7 @@ async function playCards(prefix) {
 
 try {
   await page.goto(base);
+  if (await page.locator('html').getAttribute('lang') !== 'en') throw Error('Expected English first');
   await check('welcome');
   await click('Let’s begin');
   await check('language');
@@ -181,7 +182,7 @@ try {
   await page.goto(base + '#/pairs');
   await playCards('pairs-basic');
   await page.goto(base + '#/settings');
-  await click('English first');
+  await page.getByText('English first', { exact: true }).click();
   await page.goto(base + '#/');
   await check('home-english-first');
   await page.goto(base + '#/settings');

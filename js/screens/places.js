@@ -3,21 +3,15 @@
 import * as store from '../store.js';
 import { h, button, render, screen, play, speak, speakButton, shuffle, pick, sayEnglish } from '../ui.js';
 import { bi, tx, PRAISE } from '../i18n.js';
-import { ROOMS, OBJECTS } from '../content.js';
+import { ROOMS, OBJECTS, sentence } from '../content.js';
 import { painting, praiseBlock } from '../art.js';
 import { adjustLevel } from '../scheduler.js';
 import { hidesChoices, level as difficulty } from '../difficulty.js';
 
 export const PLACE_LEVELS = [{ objects: 1 }, { objects: 2 }, { objects: 3 }, { objects: 4 }];
 
-const at = (p) => `${p.prep} ${p.en.toLowerCase()}`;
-const verb = (o) => (o.plural ? 'are' : 'is');
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-
-// One short sentence per object, in both languages.
-export function sentence(o, p) {
-  return [`${o.fa} ${p.faPrep} ${p.fa} است.`, `The ${o.en} ${verb(o)} ${at(p)}.`];
-}
+export { sentence };
 
 function token(obj, extra = '') {
   return h('span', { class: `token ${extra}`.trim() }, painting(obj.art, { alt: tx(obj.fa, obj.en), eager: true }));

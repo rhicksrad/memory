@@ -2,19 +2,21 @@
 
 ## Illustrated storybook
 
+Home shows the daily session or the last unfinished activity. Open Settings to import a family edition. In Find a word, scroll the illustrated grid or search in either language. Returning from a word keeps the grid at the same spot.
+
 Play today rotates through 48 sets of six illustrated words across eight topics. Settings selects one, two or three sets per game (about 3, 5 or 10 minutes). Each completed set advances the rotation on this device. Play more starts another game immediately. After 48 sets, the words return in a different order with different activities. A game may include one familiar word due for review, giving priority to words that needed help. Home keeps four shortcuts in place for matching, All games, the album and Find a word. There is no countdown. Home pauses a game, including the current hints, card order and album page. Each practice set and scene has its own bookmark. Continue playing names and opens the active game. The latest unfinished puzzle takes this spot after a move. All games → Scenes → Today’s game returns to the daily rotation. Finishing the side game brings a paused daily game back to the front. English recall offers a Persian cue, then a written sound cue and spoken examples on supported devices.
 
-Find a word opens the original 16 illustrations. Browse by topic opens eight topics with 288 additional paintings. Play these words starts a chosen set without advancing the rotation. Choose one to see both words and an English example. Next word and Previous word let you browse at your own pace. Results takes you back to the same spot in a search. The optional search field accepts either language and matches partial words, common synonyms, and Persian or Arabic keyboard spellings. The search stays on the device and clears when you reopen Find a word from Home. On devices with speech support, tap the word to hear it slowly or tap the example to hear the whole English sentence. Looking up words and browsing the album from Home leave practice history and the paused game untouched. Recent words reopens the last twelve illustrations revealed or looked up on this device. Only their IDs are stored, separately for each book.
+Find a word opens the original 16 illustrations. Browse by topic opens eight topics with 288 additional paintings. Play these words starts a chosen set without advancing the rotation. Choose one to hear the English word and see an example. Tap فا on a picture or فارسی beside a word or sentence to see the Farsi translation. Tap EN to switch it back. The header language button changes the whole book. Next word and Previous word let you browse at your own pace. Results takes you back to the same spot in a search. The optional search field accepts either language and matches partial words, common synonyms, and Persian or Arabic keyboard spellings. The search stays on the device and clears when you reopen Find a word from Home. Tap the word to hear it slowly or tap the example to hear the whole English sentence. Looking up words and browsing the album from Home leave practice history and the paused game untouched. Recent words reopens the last twelve illustrations revealed or looked up on this device. Only their IDs are stored, separately for each book.
 
 Tap the heart beside an illustrated word or a photo word to keep it in Find a word → My words. The collection is local to this browser and edition. The shelf shows six entries at a time. Practise shows the Persian cue and picture, then reveals the English word and example on request. It leaves the current game, review schedule and album position intact. Clearing browser storage also clears this collection.
 
-Each everyday set includes one sentence game. Read a complete Persian sentence and choose from four illustrated English words to fill the gap. Show me reveals the answer. In the picture naming game, Farsi hint also gives the sentence with a blank. The built-in catalog stores its Persian example as the fifth item in each word. Editions can add an optional `examples` array of 16 Persian translations in the same order as their original pictures. Older editions still work.
+Each everyday set includes one sentence game. Read the sentence and choose from four illustrated English words to fill the gap. The translation button shows the complete Persian sentence. Show me reveals the answer. In the picture naming game, Farsi hint also gives the sentence with a blank. The built-in catalog stores its Persian example as the fifth item in each word. Editions can add an optional `examples` array of 16 Persian translations in the same order as their original pictures. Older editions still work.
 
 In new everyday games, four choices appear in the missing picture’s place. Look again brings back the original arrangement. After seeing the answer, the player can try again with the same choices. Assisted answers count as practice. Reveal all cards shows the board until the player chooses to continue, and Skip moves past it. An edition can supply six bilingual greetings so the welcome illustration changes with the topic.
 
 ## Exploring a photo
 
-An edition with photo words and focus points can provide `photoPins`, one list of word indices per picture. Choose objects away from faces. Put the most important one first. The album fits up to four rings to the available space and leaves the zoom button clear. Tap a ring to frame the detail, hear the word and its sentence on a device with speech, and save it to My words. Back to photo returns to the same picture. Photo words still offers the full collection. An optional `pairEndings` list rotates a matching reward after the final pair. Each entry holds a photo index, a photo word index with a focus point, a bilingual prompt and a bilingual reveal. The family photos, positions and sentences stay in the encrypted edition.
+An edition with photo words and focus points can provide `photoPins`, one list of word indices per picture. Choose objects away from faces. Put the most important one first. The album fits up to four rings to the available space and leaves the zoom button clear. Tap a ring to frame the detail, hear the word and its sentence with George, and save it to My words. Back to photo returns to the same picture. Photo words still offers the full collection. An optional `pairEndings` list rotates a matching reward after the final pair. Each entry holds a photo index, a photo word index with a focus point, a bilingual prompt and a bilingual reveal. The family photos, positions and sentences stay in the encrypted edition.
 
 ## Game shelves
 
@@ -32,6 +34,14 @@ Puzzle rounds depend on stable vocabulary, clue order and shuffle seeds. Keep ex
 The new paintings are original AI-generated watercolours, packed in eight WebP sheets in `assets/art/everyday`. The corresponding rectangles, words and example sentences live in `js/catalog.js`. Keep IDs stable when making changes so saved games keep working. Settings → Classic games (or `?classic`) still opens the earlier experience described below, with its own data and backups.
 
 The storybook uses painted settings from the existing art collection. Each activity keeps the same scene across clues and language changes. High contrast uses a dark night scene with solid reading surfaces. Both offline builds use the artwork list in `js/chapters.js`.
+
+### English narration
+
+The storybook and classic games play pre-rendered British English from Kokoro v1.0 (bm_george). The service worker saves MP3s for offline play. Farsi still uses the device voice. Personal recordings are separate.
+
+Run `node tools/george.mjs` from the checkout to generate missing clips with FFmpeg and Voice Studio on 127.0.0.1 port 7865. Commit the MP3s and generated index together. Run `node tools/george.mjs --check` to check coverage without a GPU.
+
+When using `npm start` on the same machine, custom English text can also be voiced by the local generator. Hosted pages never send it to that server. Text without a recording uses device speech when local generation is unavailable. See [private builds](deploy/README.md) for encrypted family narration.
 
 ### Family editions
 
@@ -61,9 +71,7 @@ The design follows the project's research doc, "Memory games that work and get p
 
 ## Two languages
 
-Keep in Mind is made for a native Farsi speaker who is learning English, on a phone. Every screen is
-in both languages: the first language (Farsi by default, set in Settings) on top and right-to-left,
-the other just under it. Learning English runs through every game:
+Keep in Mind is made for a native Farsi speaker who is learning English, on a phone. New players start in English. The app remembers saved language choices. Classic games offer a language setting, and the small button on vocabulary cards switches just that item. Learning English runs through every game.
 
 - **Two languages** (`js/screens/pairs.js`, deck in `js/vocab.js`): painted everyday things from a
   Persian home. Learn each word with its picture, its English spelling and a guide to saying it in
@@ -88,7 +96,7 @@ the Persian calendar date.
 - **Today's session.** A 10-minute mix: personal recall, then word sort, then places, with Quick find as an optional extra. After 3 or more days away, it welcomes the player back and starts a step easier, without comment.
 - **Progress on their own goals, never a score.** "This week you remembered 4 of your 5 people", plus a Monday-to-Sunday row of played days. There are no streaks to break, no points and no badges.
 - **Never fail harshly.** No buzzers, red crosses, lives or falling scores. A wrong tap gets a soft nudge and the answer is shown kindly.
-- **Easy to use alone.** Text starts at 22px and has three sizes. There's an extra-high-contrast mode, 64px or larger tap targets, the same top bar on every screen ("← Start" and "Done for today"), optional read-aloud using the device's voice, and soft sounds that can be turned off. It respects reduced motion.
+- **Easy to use alone.** Text starts at 22px and has three sizes. There's an extra-high-contrast mode, 64px or larger tap targets, the same top bar on every screen ("← Start" and "Done for today"), optional read-aloud with George, and soft sounds that can be turned off. It respects reduced motion.
 - **Reminders tied to their reason.** "Add a reminder to my calendar" downloads a daily calendar event at their chosen play time, with their own reason in the note.
 - **Edit anything.** Change the question, answer, note or photo of anything already added. Its practice schedule is kept.
 - **Private by default.** Everything stays in the browser's local storage on this device. A backup file moves it to another device, or lets a family member add photos for them.
