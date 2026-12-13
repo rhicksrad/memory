@@ -45,9 +45,9 @@ Use `deploy/reminder-worker.mjs` as the template. The Worker receives the digest
 1. Deploy the generated module to a dedicated Worker. Bind a dedicated D1 database as `DB` and add the Cron Trigger `* * * * *`. Preserve that database across Worker updates. It holds the VAPID signing key, push routing data, schedule and delivery state. Leave request body and Authorization header logging off.
 2. Check the Worker's `GET /health` response for a recent `lastTick` after the trigger begins running. A successful API request alone does not verify the scheduler.
 3. Deploy the encrypted Pages output separately. The builder places `reminders.js` and `reminder-client.js` beside `lock.js`, adds `deploy/reminders.css` to the stylesheet and limits outbound connections to the site and configured Worker. If assembling a custom release, include these files and the exact `connect-src` directive, then regenerate the service worker file list and content hash after every change. Keep the server module outside the Pages upload.
-4. On a supported iPhone, add the site to the Home Screen and launch the installed app. Pair there if prompted. Send a test alert, allow notifications, verify receipt on that phone and explicitly enable the daily schedule. Confirm the test does not start a schedule on its own. Check that tapping an alert opens the reminder screen without recording an action.
+4. On a supported iPhone, add the site to the Home Screen and launch the installed app. Pair there if prompted. Open Settings, Pillbox & reminders, then Phone reminders. Send a test alert, allow notifications, verify receipt on that phone and explicitly enable the daily schedule. Confirm the test does not start a schedule on its own. Check that tapping an alert opens the reminder screen without recording an action.
 
-The device keeps checkmarks locally. Notifications may be delayed, suppressed or lost. For a retired device, turn reminders off while online before clearing its storage. Rolling back Pages or changing the pairing key does not cancel a schedule already stored on the Worker.
+Opening an alert shows a read-only reminder. There is no medication log or receipt tracking. The notification time is used locally to select the morning or evening label. Older alerts outside their time period show the general pillbox view. Notifications may be delayed, suppressed or lost. For a retired device, turn reminders off while online before clearing its storage. Rolling back Pages or changing the pairing key does not cancel a schedule already stored on the Worker.
 
 ## Release and restore
 
@@ -58,3 +58,7 @@ The family link is the HTTPS site root followed by #pair= and the exact key file
 Release updates to the same project. Close all game windows and reopen online to switch to the new cached release. If an update fails, roll back to the prior known-good Pages deployment. Exercise offline resume and audio after each update.
 
 Anyone with the link can decrypt the book. It is reusable. To rotate, build with a fresh key path and distribute new links. Remove obsolete releases if needed. Rotation cannot recall copies already downloaded. Use separate trusted devices. Clearing this site's data removes the remembered key and local progress. The hosting account controls the code that consumes the key, so protect it accordingly.
+
+## Recorded English voice
+
+The optional fourth argument to `node deploy/build.mjs` is an English voice pack outside this repository. Its JSON has a numeric `version` of 1 and a `clips` object mapping each exact English word or sentence to an MP3 data URL. Check the clips for pronunciation and level before release. The builder includes the clips inside the encrypted edition. The player uses the device voice for missing entries and playback errors. Verify the final encrypted payload fits the hosting limit and test offline playback before publishing.

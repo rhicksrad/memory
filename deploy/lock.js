@@ -3,11 +3,13 @@ import { validate } from './js/chapters.js';
 const ref = 'family-reader-v1';
 const requested = location.hash.slice(1);
 let pending = new URL(location.href).searchParams.get('reminder') === '1';
+let receivedAt = /^bell=\d{13}$/.test(requested) ? Number(requested.slice(5)) : null;
 let companion;
 if (location.hash || pending) history.replaceState(null, '', location.pathname);
 navigator.serviceWorker?.addEventListener('message', (event) => {
   if (event.data?.type !== 'open-reminder') return;
-  if (companion) companion.open();
+  receivedAt = event.data.receivedAt;
+  if (companion) companion.open(receivedAt);
   else pending = true;
 });
 const form = document.querySelector('#unlock');
@@ -77,7 +79,7 @@ async function unlock(invite) {
       const { mountReminders } = await import('./reminders.js');
       companion = mountReminders(reminders);
       installCompanion(companion);
-      if (pending) companion.open();
+      if (pending) companion.open(receivedAt);
     }
   } catch {
     const app = document.querySelector('#app');

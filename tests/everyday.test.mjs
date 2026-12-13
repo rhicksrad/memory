@@ -94,6 +94,7 @@ test('lookup understands spacing, keyboard variants, equivalent names and partia
   ];
   for (const term of ['شاه ميگو', 'شَاه‌مِیگو', 'LobST', 'خرچنگ دریایی'])
     assert.deepEqual(wordMatches(words, term), [0]);
+  assert.deepEqual(wordMatches([...words, ['خرچنگ', 'Crab']], 'خرچنگ'), [0, words.length]);
   assert.deepEqual(wordMatches(words, 'میگو'), [1, 0]);
   assert.deepEqual(wordMatches(words, 'كفش'), [2]);
   assert.deepEqual(wordMatches(words, 'sneakers'), [2]);

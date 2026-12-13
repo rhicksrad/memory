@@ -17,14 +17,25 @@ const eligible = vocabulary.flatMap(([fa], i) =>
   [4, 5].includes(fa.length) && [...fa].every((c) => alphabet.includes(c)) ? [i] : [],
 );
 export const wordCount = eligible.length;
-export function hiddenWord(round) {
-  const index = mix(eligible, Math.floor(round / wordCount) + 73)[round % wordCount];
-  const answer = vocabulary[index][0];
-  const letters = [...new Set([...answer, ...mix(alphabet, round + 257)])].slice(0, 12);
+const latin = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+const englishWords = vocabulary.flatMap(([, word], i) => (/^[a-z]{4,7}$/i.test(word) ? [i] : []));
+export const englishWordCount = englishWords.length;
+export function hiddenWord(round, en = false) {
+  const words = en ? englishWords : eligible;
+  const pool = mix(words, Math.floor(round / words.length) + 73);
+  // Both languages open on the same picture and use their own spelling.
+  if (en && round < words.length) {
+    const start = pool.findIndex((i) => vocabulary[i][1] === 'Dolphin');
+    if (start >= 0) [pool[0], pool[start]] = [pool[start], pool[0]];
+  }
+  const index = pool[round % words.length];
+  const answer = en ? vocabulary[index][1].toUpperCase() : vocabulary[index][0];
+  const keys = en ? latin : alphabet;
+  const letters = [...new Set([...answer, ...mix(keys, round + 257)])].slice(0, 12);
   return {
     id: first + index,
     answer,
-    letters: letters.sort((a, b) => alphabet.indexOf(a) - alphabet.indexOf(b)),
+    letters: letters.sort((a, b) => keys.indexOf(a) - keys.indexOf(b)),
   };
 }
 
@@ -46,8 +57,8 @@ export function evaluateGuess(answer, guess) {
   return marks;
 }
 
-export function wordView(game) {
-  const puzzle = hiddenWord(game.round);
+export function wordView(game, en = false) {
+  const puzzle = hiddenWord(game.round, en);
   const { answer } = puzzle;
   const locked = [...answer].map((_, i) => game.fixed.includes(i));
   const available = [...answer].filter((_, i) => !locked[i]);
@@ -56,8 +67,8 @@ export function wordView(game) {
   return { ...puzzle, locked, slots, available, solved: available.length === 0 };
 }
 
-export function playLetter(game, action) {
-  const { answer, available, locked, letters, slots, solved } = wordView(game);
+export function playLetter(game, action, en = false) {
+  const { answer, available, locked, letters, slots, solved } = wordView(game, en);
   if (solved) return;
   if (action === 'hint') {
     if (game.clue) game.fixed.push(locked.indexOf(false));
@@ -160,8 +171,8 @@ export function linkPuzzle(round) {
   };
 }
 
-export function playLink(game, action) {
-  const { order } = linkPuzzle(game.round);
+export function playLink(game, action, puzzle = linkPuzzle(game.round)) {
+  const { order } = puzzle;
   const group = (id) => Math.floor(id / 4);
   if (action === 'hint') {
     const next = [0, 1, 2].find((i) => !game.solved.includes(i));
@@ -341,8 +352,8 @@ export function crossword(round) {
   }));
 }
 
-export function crossView(game) {
-  const entries = crossword(game.round);
+export function crossView(game, makeCrossword = crossword) {
+  const entries = makeCrossword(game.round);
   const known = Array(25).fill('');
   for (const e of entries)
     e.cells.forEach((i, j) => {
@@ -357,8 +368,8 @@ export function crossView(game) {
   const done = entries.every((e) => e.cells.every((i) => known[i]));
   return { entries, entry, cells, empty, done };
 }
-export function playCross(game, action) {
-  const { entries, entry, cells, empty, done } = crossView(game);
+export function playCross(game, action, makeCrossword = crossword) {
+  const { entries, entry, cells, empty, done } = crossView(game, makeCrossword);
   if (done) return;
   const reset = () => {
     game.input = '';
@@ -455,8 +466,8 @@ export function wordSearch(round) {
   return { lines, board: board.map((c, i) => c || pool[i]) };
 }
 
-export function selectEnd(game, index) {
-  const { board, lines } = wordSearch(game.round);
+export function selectEnd(game, index, puzzle = wordSearch(game.round)) {
+  const { board, lines } = puzzle;
   const start = game.start;
   game.hint = false;
   game.miss = false;

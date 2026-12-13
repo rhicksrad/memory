@@ -1,7 +1,7 @@
 import { backdropFiles } from '../js/chapters.js';
 import { chromium, webkit } from 'playwright';
 import { resolve, sep } from 'node:path';
-import { readFileSync as read } from 'node:fs';
+import { readFileSync as read, existsSync } from 'node:fs';
 import http from 'node:http';
 import assert from 'node:assert/strict';
 const dir = resolve(process.argv[2]);
@@ -66,6 +66,37 @@ for (const engine of [chromium, webkit]) {
     await p.goto(base + '?open#pair=' + secret);
     await p.waitForSelector('.hero');
     assert(!p.url().includes('#'));
+    assert.equal(await p.locator('html').getAttribute('lang'), 'en');
+    await p.locator('.more').getByText('All games').waitFor();
+    assert.equal(await p.locator('.pillbox-link').count(), 0);
+    if (existsSync(dir + '/reminders.js')) {
+      await p.locator('#pillbox').waitFor({ state: 'attached' });
+      for (const [hour, slot] of [
+        [16, '.box-day'],
+        [2, '.box-night'],
+      ]) {
+        await p.evaluate((hour) => {
+          const stamp = Date.UTC(2026, 10, 18, hour, 1);
+          const real = Date.now;
+          try {
+            Date.now = () => stamp;
+            navigator.serviceWorker.dispatchEvent(
+              new MessageEvent('message', { data: { type: 'open-reminder', receivedAt: stamp - 1000 } }),
+            );
+          } finally {
+            Date.now = real;
+          }
+        }, hour);
+        const reminder = p.locator('#pillbox[open]');
+        await reminder.locator(slot).waitFor();
+        assert.equal(await reminder.locator('.box-row').count(), 1);
+        assert.equal(await reminder.locator('button').count(), 1);
+        await reminder.locator('.box-back').click();
+      }
+    }
+    await p.goto(base + '?games=1');
+    await p.locator('[data-puzzle="links"]').waitFor();
+    await p.locator('header .home').click();
     await p.locator('.primary').click();
     await p.waitForSelector('.tray');
     await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
@@ -223,7 +254,7 @@ for (const engine of [chromium, webkit]) {
       await p.waitForSelector(selector);
       await p.locator('header .home').click();
     }
-    await p.getByText('Continue playing').click();
+    await p.locator('.hero .primary').click();
     await p.waitForSelector('.tray');
     assert.deepEqual(errors, []);
     console.log(engine.name(), 'reject, pair, remember, offline resume passed');

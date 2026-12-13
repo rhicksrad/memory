@@ -11,6 +11,7 @@ import {
   linkPuzzle,
   playLink,
   wordCount,
+  englishWordCount,
   linkCount,
 } from '../js/puzzles.js';
 import {
@@ -191,5 +192,20 @@ test('Guess letters opens repeated letters together and ignores duplicate taps',
     assert.equal(g.misses, 1);
     for (const c of word) playCovered(g, c);
     assert(g.done);
+  }
+});
+
+test('English Hidden word always supplies English keys and exactly enough spaces', () => {
+  assert(englishWordCount >= 140);
+  for (let round = 0; round < englishWordCount; round++) {
+    const g = { round, fixed: [], input: '', last: '', used: '' };
+    const { answer, letters, slots } = wordView(g, true);
+    if (!round) assert.equal(answer, 'DOLPHIN');
+    assert.match(answer, /^[A-Z]{4,7}$/);
+    assert.match(letters.join(''), /^[A-Z]{12}$/);
+    assert.equal(slots.length, answer.length);
+    for (const c of answer) playLetter(g, c, true);
+    playLetter(g, 'check', true);
+    assert(wordView(g, true).solved);
   }
 });

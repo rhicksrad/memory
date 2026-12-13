@@ -18,12 +18,12 @@ An edition with photo words and focus points can provide `photoPins`, one list o
 
 ## Game shelves
 
-All games opens Scenes. Use the tabs to switch between the painted scenes, four puzzles and six word games. Progress stays in this browser. Each puzzle has its own round and can be reopened from its card without disturbing the daily game. There is no timer.
+The bilingual All games button below Play opens Puzzles. A paired device can also open the list with `?games=1`. Use Scenes for the daily game and matching, Puzzles for Crossword, Word search, Hidden word and Word links, and Letters for six other word games. English is the default. The header language button switches the clues, answers and letters together. Each language keeps separate word puzzle progress in this browser. The daily game, matching and album remain shared.
 
-- The matching scene starts with 12 cards. Before turning a card over, choose 8, 12 or 16. The choice is saved and Play again deals a new board. After the last pair, play again or go Home.
-- Crossword has intersecting Persian clues. Tap a row or column to switch clues. Word search accepts either end first, including on diagonals.
+- The matching scene starts with 12 cards. Choose 8, 12, 16, 24 or 30 from the board menu. Unfinished deals wait when switching sizes. The clock starts on the first flip and pauses away from the board or during a reveal. A pair earns 100 points, and consecutive pairs earn 150 each. A miss or reveal ends the bonus without deducting points. Matched cards clear in place. Play again deals a new board and resets the score and clock.
+- Crossword uses intersecting answers in the chosen language. Tap a row or column to switch clues. Word search accepts either end first, including on diagonals.
 - Hidden word locks correctly placed letters and marks misplaced letters in gold. Word links has three groups of four. Tap Hint for a group name, then again to add a tile.
-- Seven letters and Word trail use a limited offline Persian word list. Build five words of three letters or more, then finish or keep playing. Word trail connects adjacent tiles, including diagonals.
+- Seven letters and Word trail use a limited offline word list for each language. Build five words of three letters or more, then finish or keep playing. Word trail connects adjacent tiles, including diagonals.
 - In Tile duel, two players take turns on one device. A word earns a point per letter and two extra points for using the gold tile. Both players can agree to count a word outside the list. Each gets three turns.
 - Word ladder changes one letter per step. Reach the gold word in four steps. Guess letters uncovers all occurrences of a letter. Secret saying uses the same number for each occurrence of a letter. Select a number to change its letter.
 

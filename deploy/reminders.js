@@ -1,12 +1,11 @@
 import { h } from './js/ui.js';
 import { reminderClient } from './reminder-client.js';
 
-// Keep the journal on this device, separate from push and the game save.
 // Vancouver has used UTC-7 year-round since March 2026. Some phones still
 // have the old winter rules. Use the same civil day as the scheduler.
 const zone = 'Etc/GMT+7';
-const dayKey = () => new Date(Date.now() - 7 * 3600000).toISOString().slice(0, 10);
-const key = (i) => 'today-box-v1-' + i;
+const local = (ms) => new Date(ms - 7 * 3600000);
+const dayKey = (ms) => local(ms).toISOString().slice(0, 10);
 const labels = [
   ['داروهای صبح', 'Morning meds'],
   ['ویتامین‌های شب', 'Evening vitamins'],
@@ -20,7 +19,6 @@ const paths = {
   sun: 'M16 4V1 M16 31V28 M4 16H1 M31 16H28 M5.4 5.4L7.5 7.5 M24.5 24.5L26.6 26.6 M5.4 26.6L7.5 24.5 M24.5 7.5L26.6 5.4 M24 16a8 8 0 1 1-16 0a8 8 0 1 1 16 0Z',
   moon: 'M27 21A13 13 0 0 1 11 4A13 13 0 1 0 27 21Z',
   bell: 'M4 23c7-6 0-17 12-17s5 11 12 17H4Z M13 27q3 4 6 0 M16 3v2',
-  check: 'M5 16l7 7L27 8',
 };
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -39,9 +37,10 @@ export function mountReminders(config) {
   document.body.append(dialog);
   let mode,
     generation = 0,
-    day,
+    viewKey,
+    receivedAt,
     timer;
-  const back = () => button(t(['بازگشت', 'Back']), () => today(), 'box-back');
+  const back = () => button(t(['بازگشت', 'Back']), overview, 'box-back');
   const photo = h('img', { class: 'box-photo', src: config.photo, alt: '' });
   function render(screen, heading, close, ...children) {
     mode = screen;
@@ -56,9 +55,8 @@ export function mountReminders(config) {
     dialog.scrollTop = 0;
     head.focus({ preventScroll: true });
   }
-  function dateLine() {
-    const format = (lang, opts) =>
-      new Intl.DateTimeFormat(lang, { timeZone: zone, ...opts }).format(new Date());
+  function dateLine(now) {
+    const format = (lang, opts) => new Intl.DateTimeFormat(lang, { timeZone: zone, ...opts }).format(now);
     const tag = h('b', { lang: 'en', dir: 'ltr' }, format('en-US', { weekday: 'short' }));
     const dayName = format(t(['fa-IR-u-ca-gregory', 'en-US']), {
       weekday: 'long',
@@ -67,101 +65,53 @@ export function mountReminders(config) {
     });
     return h('div', { class: 'box-date' }, tag, dayName);
   }
-  function read(i) {
-    try {
-      const value = localStorage.getItem(key(i));
-      if (value && !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-      return value === day;
-    } catch {
-      return null;
-    }
+
+  // Only fresh, same-period alerts get a single label. An old notification
+  // should never be reinterpreted as the next scheduled reminder.
+  function currentView(now) {
+    const day = dayKey(now);
+    const period = (ms) => {
+      const hour = local(ms).getUTCHours();
+      if (hour >= 9 && hour < 12) return 0;
+      if (hour >= 19) return 1;
+      return -1;
+    };
+    const slot =
+      Number.isSafeInteger(receivedAt) &&
+      receivedAt > 0 &&
+      receivedAt <= now &&
+      dayKey(receivedAt) === day &&
+      period(receivedAt) === period(now)
+        ? period(now)
+        : -1;
+    return { slot, id: day + '/' + slot };
   }
-  function today(message) {
-    day = dayKey();
-    const rows = labels.map((label, i) => {
-      const marked = read(i);
-      const status =
-        marked === null
-          ? ['در دسترس نیست', 'Unavailable']
-          : marked
-            ? ['ثبت شد', 'Marked as taken']
-            : ['ثبت نشده', 'No entry'];
-      const row = button(
-        [
-          icon(i ? 'moon' : 'sun'),
-          h('span', {}, h('strong', {}, t(label)), h('small', {}, t(status))),
-          h('span', { class: 'box-mark' }, marked && icon('check')),
-        ],
-        () => confirmEntry(i, marked),
-        'box-row ' + (i ? 'box-night' : 'box-day'),
+  function today() {
+    const now = Date.now();
+    const { slot, id } = currentView(now);
+    viewKey = id;
+    const row = (i) =>
+      h(
+        'div',
+        { class: 'box-row ' + (i ? 'box-night' : 'box-day') },
+        icon(i ? 'moon' : 'sun'),
+        h('strong', {}, t(labels[i])),
       );
-      row.disabled = marked === null;
-      return row;
-    });
-    const error =
-      message ||
-      (rows.some((row) => row.disabled) && ['ذخیره‌سازی در دسترس نیست.', 'Storage is unavailable.']);
+    const settingsEntry = receivedAt === undefined;
     render(
-      'today',
+      settingsEntry ? 'overview' : 'today',
       t(title),
       button(t(['بستن', 'Close']), () => dialog.close(), 'box-back'),
       photo,
-      dateLine(),
-      ...rows,
-      error
-        ? h('p', { role: 'alert' }, t(error))
-        : note('علامت‌ها فقط روی همین گوشی می‌مانند.', 'Checkmarks stay on this phone.'),
-      button([icon('bell'), t(phone)], setup, 'box-phone'),
+      dateLine(now),
+      slot === -1 ? [row(0), row(1)] : row(slot),
+      settingsEntry && button([icon('bell'), t(phone)], setup, 'box-phone'),
     );
   }
-  function confirmEntry(i, marked) {
-    if (day !== dayKey() || read(i) !== marked) return today();
-    const action = button(
-      t(marked ? ['پاک کردن علامت', 'Remove checkmark'] : ['بله، خوردم', 'Yes, I took them']),
-      () => {
-        if (day !== dayKey() || read(i) !== marked) return today();
-        try {
-          if (marked) localStorage.removeItem(key(i));
-          else localStorage.setItem(key(i), day);
-          if (read(i) !== !marked) throw Error();
-          today();
-        } catch {
-          today(['ذخیره نشد. جعبه را بررسی کنید.', 'Couldn’t save. Check your pillbox.']);
-        }
-      },
-      'box-primary',
-    );
-    // A double tap on a row cannot also confirm it.
-    action.disabled = true;
-    setTimeout(() => {
-      action.disabled = false;
-    }, 600);
-    render(
-      'confirm',
-      t(labels[i]),
-      back(),
-      photo,
-      dateLine(),
-      h(
-        'strong',
-        {},
-        t(
-          marked
-            ? ['علامت امروز پاک شود؟', 'Remove today’s checkmark?']
-            : i
-              ? ['ویتامین‌های امشب را خوردید؟', 'Did you take your vitamins this evening?']
-              : ['داروهای امروز صبح را خوردید؟', 'Did you take your meds this morning?'],
-        ),
-      ),
-      marked
-        ? note('این کار فقط علامت را پاک می‌کند.', 'This only changes the checkmark.')
-        : note(
-            'اگر مطمئن نیستید، با خانواده جعبه را بررسی کنید.',
-            'If unsure, check your pillbox with family.',
-          ),
-      action,
-      button(t(['انصراف', 'Cancel']), () => today()),
-    );
+  function overview() {
+    receivedAt = undefined;
+    today();
+    watchDay();
   }
   const schedule = () =>
     h(
@@ -223,7 +173,7 @@ export function mountReminders(config) {
     settings(
       h('strong', { role: 'status' }, t(['یادآوری‌های روزانه روشن است.', 'Daily reminders are on.'])),
       note('ممکن است اعلان‌ها با تأخیر برسند یا نرسند.', 'Alerts may be delayed or missed.'),
-      button(t(['تمام', 'Done']), () => today(), 'box-primary'),
+      button(t(['تمام', 'Done']), overview, 'box-primary'),
       offButton(),
     );
   }
@@ -271,24 +221,30 @@ export function mountReminders(config) {
     );
   }
   function refresh() {
-    if (dialog.open && mode !== 'setup' && day !== dayKey()) today();
+    if (dialog.open && mode !== 'setup' && viewKey !== currentView(Date.now()).id) today();
   }
-  function open() {
-    if (dialog.open && mode === 'setup') return;
-    today();
+  function watchDay() {
     clearInterval(timer);
     timer = setInterval(refresh, 15000);
   }
+  function open(timestamp) {
+    if (dialog.open && mode === 'setup') return;
+    receivedAt = timestamp ?? null;
+    today();
+    watchDay();
+  }
   document.addEventListener('visibilitychange', refresh);
-  window.addEventListener('storage', (e) => {
-    if (dialog.open && mode !== 'setup' && (!e.key || [key(0), key(1)].includes(e.key))) today();
-  });
   dialog.addEventListener('close', () => {
     clearInterval(timer);
     generation++;
   });
   return {
     open,
-    shortcut: (lang) => button([icon('sun'), title[lang], icon('moon')], open, 'plain pillbox-link'),
+    shortcut: (lang) =>
+      button(
+        [icon('bell'), ['جعبهٔ دارو و یادآوری‌ها', 'Pillbox & reminders'][lang]],
+        overview,
+        'pillbox-link',
+      ),
   };
 }

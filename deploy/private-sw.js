@@ -43,12 +43,14 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification('یادآوری شما آماده است', {
       body: 'Your reminder is ready',
       tag: 'reminder',
+      data: Date.now(),
       renotify: true,
     }),
   );
 });
 
-async function openReminder() {
+async function openReminder(receivedAt) {
+  const recent = Number.isSafeInteger(receivedAt) && receivedAt > 0 && receivedAt <= Date.now();
   const home = new URL('./', self.registration.scope);
   const windows = await self.clients
     .matchAll({ type: 'window', includeUncontrolled: true })
@@ -59,16 +61,20 @@ async function openReminder() {
       if (url.origin !== home.origin || client.frameType === 'nested') continue;
       if (url.pathname !== home.pathname && url.pathname !== home.pathname + 'index.html') continue;
       await client.focus();
-      client.postMessage({ type: 'open-reminder' });
+      client.postMessage(recent ? { type: 'open-reminder', receivedAt } : { type: 'open-reminder' });
       return;
     } catch {
       // A window can close or become unavailable while the phone wakes up.
     }
   }
-  await self.clients.openWindow(new URL('?reminder=1', home).href);
+  const url = new URL('?reminder=1', home);
+  // Keep the local notification time out of HTTP requests.
+  if (recent) url.hash = 'bell=' + receivedAt;
+  await self.clients.openWindow(url.href);
 }
 
 self.addEventListener('notificationclick', (event) => {
+  const { data } = event.notification;
   event.notification.close();
-  event.waitUntil(openReminder());
+  event.waitUntil(openReminder(data));
 });
