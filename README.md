@@ -8,9 +8,22 @@ Find a word opens the original 16 illustrations. Browse by topic opens eight top
 
 Tap the heart beside an illustrated word or a photo word to keep it in My words. The collection is local to this browser and edition. The shelf shows six entries at a time. Practise shows the Persian cue and picture, then reveals the English word and example on request. It leaves the current game, review schedule and album position intact. Clearing browser storage also clears this collection.
 
-Each everyday set includes one sentence game. Read a complete Persian sentence and choose between two illustrated English words to fill the gap. Show me reveals the answer. In the picture naming game, Farsi hint also gives the sentence with a blank. The built-in catalog stores its Persian example as the fifth item in each word. Editions can add an optional `examples` array of 16 Persian translations in the same order as their original pictures. Older editions still work.
+Each everyday set includes one sentence game. Read a complete Persian sentence and choose from four illustrated English words to fill the gap. Show me reveals the answer. In the picture naming game, Farsi hint also gives the sentence with a blank. The built-in catalog stores its Persian example as the fifth item in each word. Editions can add an optional `examples` array of 16 Persian translations in the same order as their original pictures. Older editions still work.
 
-In everyday games, two choices appear in the missing picture’s place. Look again brings back the original arrangement. After seeing the answer, the player can try again with the same choices. Assisted answers count as practice. Show pairs reveals the board until the player chooses to continue, and Skip moves past it. An edition can supply six bilingual greetings so the welcome illustration changes with the topic.
+In new everyday games, four choices appear in the missing picture’s place. Look again brings back the original arrangement. After seeing the answer, the player can try again with the same choices. Assisted answers count as practice. Show pairs reveals the board until the player chooses to continue, and Skip moves past it. An edition can supply six bilingual greetings so the welcome illustration changes with the topic.
+
+## Game shelves
+
+More games opens Scenes. Use the tabs to switch between the painted scenes, four puzzles and six word games. Progress stays in this browser. Each puzzle has its own round and can be reopened from its card without disturbing the daily game. There is no timer.
+
+- The matching scene starts with 12 cards. Before turning a card over, choose 8, 12 or 16. The choice is saved and Play again deals a new board. Finish or skip a saved round to get a fresh deal.
+- Crossword has intersecting Persian clues. Tap a row or column to switch clues. Word search accepts either end first, including on diagonals.
+- Hidden word locks correctly placed letters and marks misplaced letters in gold. Word links has three groups of four. Tap Hint for a group name, then again to add a tile.
+- Seven letters and Word trail use a limited offline Persian word list. Build five words of three letters or more, then finish or keep playing. Word trail connects adjacent tiles, including diagonals.
+- In Tile duel, two players take turns on one device. A word earns a point per letter and two extra points for using the gold tile. Both players can agree to count a word outside the list. Each gets three turns.
+- Word ladder changes one letter per step. Reach the gold word in four steps. Guess letters uncovers all occurrences of a letter. Secret saying uses the same number for each occurrence of a letter. Select a number to change its letter.
+
+Puzzle rounds depend on stable vocabulary, clue order and shuffle seeds. Keep existing round data stable when expanding the word lists or version the saved puzzles. Run `npm test` for generation and scoring, then `npm run test:e2e` for browser checks.
 
 The new paintings are original AI-generated watercolours, packed in eight WebP sheets in `assets/art/everyday`. The corresponding rectangles, words and example sentences live in `js/catalog.js`. Keep IDs stable when making changes so saved games keep working. Settings → Classic games (or `?classic`) still opens the earlier experience described below, with its own data and backups.
 

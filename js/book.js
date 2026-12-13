@@ -1,3 +1,15 @@
+import { games, parlour } from './parlour.js';
+import {
+  crossView,
+  playCross,
+  wordSearch,
+  selectEnd,
+  evaluateGuess,
+  wordView,
+  playLetter,
+  linkPuzzle,
+  playLink,
+} from './puzzles.js';
 import { topics } from './catalog.js';
 import {
   first,
@@ -125,6 +137,11 @@ function setting() {
     return topicScenes[selectedTopic];
   if ([browse, albumIndex, photoWords, wordMemory, note, finish].includes(view)) return 'album';
   if ([pictures, recentWords, lookup, library].includes(view)) return 'terrace';
+  if (view === classicPuzzle) return games[mode][1];
+  if (view === cross) return 'tea';
+  if (view === hunt) return 'coast';
+  if (view === hidden) return 'guests';
+  if (view === links) return 'music';
   if (view === places) return 'garden';
   return 'courtyard';
 }
@@ -142,6 +159,11 @@ function page(title, ...body) {
     savedCard,
     lookup,
     places,
+    hidden,
+    links,
+    cross,
+    hunt,
+    classicPuzzle,
     library,
     shelves,
     spread,
@@ -411,35 +433,419 @@ function home() {
     h(
       'div',
       { class: 'other-games' },
-      btn(h('span', { class: 'launch' }, icon('grid'), txt(placeTitle)), places, 'more'),
-      trip && tripKey(trip) !== 'daily' ? btn(todayTitle, startDaily, 'today-link') : savedLink(),
+      btn(
+        h('span', { class: 'launch' }, icon('grid'), txt(placeTitle)),
+        () => {
+          shelf = 0;
+          places();
+        },
+        'more',
+      ),
+      trip && tripKey(trip) !== 'daily'
+        ? btn(todayTitle, startDaily, 'today-link')
+        : savedLink() ||
+            btn(
+              h(
+                'span',
+                { class: 'launch' },
+                h('span', { class: 'monogram', 'aria-hidden': true }, 'م'),
+                txt(shelfTitles[1]),
+              ),
+              () => {
+                shelf = 1;
+                places();
+              },
+              'puzzle-link',
+            ),
     ),
     book === sample ? btn(['باز کردن کتاب خانوادگی', 'Import family edition'], importPage, 'plain') : null,
   );
 }
+const hiddenTitle = ['واژهٔ پنهان', 'Hidden word'];
+const linksTitle = ['واژه‌های مرتبط', 'Word links'];
+const crossTitle = ['جدول کلمات', 'Crossword'];
+const searchTitle = ['واژه‌یابی', 'Word search'];
+const nextRound = ['دور بعد', 'Next round'];
+function cross() {
+  view = cross;
+  const game = (state.cross ??= { round: 0, at: 0, input: '', fixed: [] });
+  const { entries, entry, empty, cells, done } = crossView(game);
+  const play = (action) => {
+    playCross(game, action);
+    save();
+    cross();
+  };
+  const again = () => {
+    state.cross = { round: game.round + 1, at: 0, input: '', fixed: [] };
+    save();
+    cross();
+  };
+  const direction = entry.across ? 'افقی' : 'عمودی';
+  const ready = empty.length === game.input.length;
+  page(
+    crossTitle,
+    h(
+      'div',
+      { class: 'crossword' + (done ? ' solved' : '') },
+      done
+        ? txt(['جدول کامل شد', 'Puzzle complete'], 'puzzle-instruction')
+        : h(
+            'div',
+            { class: 'puzzle-instruction clue', dir: 'rtl', lang: 'fa' },
+            h('strong', {}, direction + ' · '),
+            game.miss ? 'یک بار دیگر امتحان کنید' : entry.clue,
+          ),
+      h(
+        'div',
+        { class: 'cross-grid', dir: 'rtl', lang: 'fa' },
+        cells.map((letter, i) => {
+          if (!entries.some((e) => e.cells.includes(i))) return h('span', { class: 'block' });
+          const active = entry.cells.includes(i) && !done;
+          return btn(
+            letter,
+            () => play(i),
+            'cross-cell' +
+              (active ? ' active' : '') +
+              (empty[game.input.length] === i ? ' cursor' : '') +
+              (game.fixed.includes(i) ? ' filled' : ''),
+            { 'aria-label': letter || 'خانهٔ ' + (i + 1), disabled: done },
+          );
+        }),
+      ),
+      !done
+        ? h(
+            'div',
+            { class: 'cross-bank', dir: 'rtl', lang: 'fa' },
+            entry.bank.map((c) => btn(c, () => play(c), '', { disabled: ready && !game.miss })),
+          )
+        : null,
+    ),
+    done
+      ? actions(btn(nextRound, again, 'primary'), btn(placeTitle, places))
+      : actions(
+          btn(['بررسی', 'Check'], () => play('check'), 'primary', { disabled: !ready || game.miss }),
+          btn(['پاک کردن', 'Undo'], () => play('undo'), '', { disabled: !game.input }),
+          btn(['یک حرف', 'A letter'], () => play('hint')),
+        ),
+  );
+}
+function hunt() {
+  view = hunt;
+  const game = (state.hunt ??= { round: 0, found: {} });
+  const { board, lines } = wordSearch(game.round);
+  const done = Object.keys(game.found).length === lines.length;
+  const play = (i) => {
+    selectEnd(game, i);
+    save();
+    hunt();
+  };
+  const again = () => {
+    state.hunt = { round: game.round + 1, found: {} };
+    save();
+    hunt();
+  };
+  const hint = () => {
+    game.start = lines.find((l, i) => !game.found[i]).path[0];
+    game.hint = true;
+    game.miss = false;
+    save();
+    hunt();
+  };
+  const prompt = done
+    ? ['همهٔ واژه‌ها پیدا شدند', 'All words found']
+    : game.start != null
+      ? ['حرف آخر را بزنید', 'Tap the last letter']
+      : game.miss
+        ? ['از حرف اول شروع کنید', 'Start with the first letter']
+        : ['حرف اول و آخر را بزنید', 'Tap the first and last letters'];
+  page(
+    searchTitle,
+    h(
+      'div',
+      { class: 'hunt' },
+      txt(prompt, 'puzzle-instruction'),
+      h(
+        'div',
+        { class: 'targets', dir: 'rtl', lang: 'fa' },
+        lines.map(({ word }, i) =>
+          h(
+            'span',
+            {
+              class: game.found[i]
+                ? 'found'
+                : game.hint && lines.findIndex((_, n) => !game.found[n]) === i
+                  ? 'seeking'
+                  : '',
+            },
+            word,
+          ),
+        ),
+      ),
+      h(
+        'div',
+        { class: 'hunt-grid', dir: 'rtl', lang: 'fa' },
+        board.map((c, i) =>
+          btn(
+            c,
+            () => play(i),
+            'hunt-cell' + (Object.values(game.found).some((path) => path.includes(i)) ? ' found' : ''),
+            { disabled: done, 'aria-pressed': String(game.start === i) },
+          ),
+        ),
+      ),
+    ),
+    done
+      ? actions(btn(nextRound, again, 'primary'), btn(placeTitle, places))
+      : actions(btn(['راهنما', 'Hint'], hint), btn(placeTitle, places)),
+  );
+}
+
+function hidden() {
+  view = hidden;
+  const game = (state.hidden ??= { round: 0, input: '', used: '', fixed: [], last: '' });
+  const { id, answer, slots, available, locked, letters, solved } = wordView(game);
+  const play = (action) => {
+    playLetter(game, action);
+    save();
+    hidden();
+    if (wordView(game).solved && state.sound) speak(wordAt(id)[1]);
+  };
+  const next = () => {
+    state.hidden = { round: game.round + 1, input: '', used: '', fixed: [], last: '' };
+    save();
+    hidden();
+  };
+  if (solved)
+    return page(
+      hiddenTitle,
+      illustration(id, true),
+      ...translation(id),
+      actions(btn(['واژهٔ بعدی', 'Next word'], next, 'primary'), btn(placeTitle, places)),
+    );
+  const ready = !slots.includes('');
+  const marks = evaluateGuess(answer, game.last);
+  const caption = game.last
+    ? marks.includes('move')
+      ? ['جای حروف طلایی را عوض کنید', 'Move the gold letters']
+      : ['با حروف باقی‌مانده ادامه دهید', 'Use the remaining letters']
+    : game.input
+      ? [slots.map((c) => c || '·').join(''), ready ? 'Check your word' : 'Build a Farsi word']
+      : ['با حروف زیر واژه بسازید', 'Build a Farsi word'];
+  const clue = sets[Math.floor((id - first) / 6)].title;
+  page(
+    hiddenTitle,
+    h(
+      'div',
+      { class: 'riddle' },
+      txt(game.clue && !game.input && !game.last ? clue : caption, 'puzzle-instruction'),
+      h(
+        'div',
+        { class: 'spelling', dir: 'rtl', lang: 'fa' },
+        slots.map((letter, i) =>
+          h(
+            'span',
+            { class: 'letter-cell ' + (locked[i] ? 'fixed' : marks[i] || '') },
+            game.last[i] || letter || '',
+          ),
+        ),
+      ),
+      h(
+        'div',
+        { class: 'letter-bank', dir: 'rtl', lang: 'fa' },
+        letters.map((c) => {
+          const known = game.used.includes(c);
+          return btn(c, () => play(c), known && available.includes(c) ? 'needed' : '', {
+            disabled: (known && !available.includes(c)) || ready,
+          });
+        }),
+      ),
+    ),
+    actions(
+      btn(['بررسی', 'Check'], () => play('check'), 'primary', { disabled: !ready }),
+      btn(['پاک کردن', 'Undo'], () => play('undo'), '', { disabled: !game.input && !game.last }),
+      btn(game.clue ? ['یک حرف', 'A letter'] : ['راهنما', 'Hint'], () => play('hint')),
+    ),
+  );
+}
+function links() {
+  view = links;
+  const game = (state.links ??= { round: 0, picks: [], solved: [] });
+  const { groups, order } = linkPuzzle(game.round);
+  const done = game.solved.length === groups.length;
+  const play = (action) => {
+    playLink(game, action);
+    save();
+    links();
+  };
+  const next = () => {
+    state.links = { round: game.round + 1, picks: [], solved: [] };
+    save();
+    links();
+  };
+  const caption = game.miss
+    ? ['یک واژه را عوض کنید', 'Try changing a word']
+    : game.picks.length === 4
+      ? ['گروه را بررسی کنید', 'Check this group']
+      : game.clue != null
+        ? groups[game.clue].title
+        : ['چهار واژهٔ مرتبط را پیدا کنید', 'Find four related words'];
+  page(
+    linksTitle,
+    h(
+      'div',
+      { class: 'threads' + (done ? ' solved' : '') },
+      !done ? txt(caption, 'puzzle-instruction') : null,
+      game.solved.map((i) =>
+        h(
+          'div',
+          { class: 'thread' },
+          txt(groups[i].title),
+          h('span', { lang: 'fa', dir: 'rtl' }, groups[i].words.join(' · ')),
+        ),
+      ),
+      !done
+        ? h(
+            'div',
+            { class: 'word-bank', dir: 'rtl', lang: 'fa' },
+            order
+              .filter((id) => !game.solved.includes(Math.floor(id / 4)))
+              .map((id) =>
+                btn(groups[Math.floor(id / 4)].words[id % 4], () => play(id), 'link-word', {
+                  'aria-pressed': String(game.picks.includes(id)),
+                }),
+              ),
+          )
+        : null,
+    ),
+    done
+      ? actions(btn(['دور بعد', 'Next round'], next, 'primary'), btn(placeTitle, places))
+      : actions(
+          btn(['بررسی', 'Check'], () => play('check'), 'primary', {
+            disabled: game.picks.length !== 4 || game.miss,
+          }),
+          btn(
+            ['پاک کردن', 'Clear'],
+            () => {
+              game.picks = [];
+              game.miss = false;
+              save();
+              links();
+            },
+            '',
+            { disabled: !game.picks.length },
+          ),
+          btn(['راهنما', 'Hint'], () => play('hint')),
+        ),
+  );
+}
+
+const shelfTitles = [
+  ['خاطره‌ها', 'Scenes'],
+  ['معماها', 'Puzzles'],
+  ['بازی‌های واژه', 'Word games'],
+];
+let shelf = 0;
+let mode;
+function classicPuzzle() {
+  view = classicPuzzle;
+  parlour(mode, state, { page, btn, txt, actions, places, save, render: classicPuzzle, placeTitle });
+}
+// Painted windows with a miniature of each game's actual interaction.
+const miniatures = {
+  hidden: ['نـرگس', '10120'],
+  links: ['گل|چاپ|دف|کتاب', '1101'],
+  cross: ['.ت.بار.ر.', '010111010'],
+  hunt: ['سربهیلبتپ', '100010001'],
+  rack: ['لگنساتب', '0021000'],
+  trail: ['باکدرمنان', '110110000'],
+  duet: ['سفر', '102'],
+  ladder: ['تار|بار|باد', '102'],
+  covered: ['رـحاـ', '10110'],
+  cipher: ['۱۲۳۲', '1020'],
+};
+function puzzleTile(id, title, open, scene) {
+  const [sample, shades] = miniatures[id];
+  const tokens = sample.includes('|') ? sample.split('|') : [...sample];
+  return btn(
+    h(
+      'span',
+      {},
+      h(
+        'span',
+        { class: 'landscape' },
+        h('img', { class: 'scene', alt: '', src: 'assets/art/scenes/' + scene + '.webp' }),
+        h(
+          'span',
+          { class: 'mini mini-' + id, dir: 'rtl', lang: 'fa', 'aria-hidden': true },
+          tokens.map((c, j) => h('span', { class: c === '.' ? 'hole' : 'tone-' + shades[j] }, c)),
+        ),
+      ),
+      txt(title),
+      state[id] ? bookmark() : null,
+    ),
+    open,
+    'place puzzle-cover',
+    { 'data-puzzle': id },
+  );
+}
 function places() {
   view = places;
+  const tabs = h(
+    'div',
+    { class: 'shelf-tabs' },
+    shelfTitles.map((title, i) =>
+      btn(
+        title,
+        () => {
+          shelf = i;
+          places();
+        },
+        'shelf-tab',
+        { 'aria-pressed': String(shelf === i), 'data-shelf': i },
+      ),
+    ),
+  );
+  const cards =
+    shelf === 0
+      ? book.titles.map((title, i) =>
+          btn(
+            h(
+              'span',
+              {},
+              h('span', { class: 'landscape' }, art(i)),
+              txt(title),
+              hasGame(practiceKey(i)) ? bookmark() : null,
+            ),
+            i === 5 ? openAlbum : () => begin(i),
+            'place',
+            { 'data-place': i },
+          ),
+        )
+      : shelf === 1
+        ? [
+            puzzleTile('cross', crossTitle, cross, 'theme-teahouse'),
+            puzzleTile('hunt', searchTitle, hunt, 'theme-caspian'),
+            puzzleTile('hidden', hiddenTitle, hidden, 'theme-nowruz'),
+            puzzleTile('links', linksTitle, links, 'rest'),
+          ]
+        : Object.entries(games).map(([id, [title, setting]]) =>
+            puzzleTile(
+              id,
+              title,
+              () => {
+                mode = id;
+                classicPuzzle();
+              },
+              backdrops[setting][0].split('/')[1],
+            ),
+          );
   page(
     placeTitle,
     h(
       'div',
-      { class: 'places' },
-      book.titles.map((title, i) =>
-        btn(
-          h(
-            'span',
-            {},
-            h('span', { class: 'landscape' }, art(i)),
-            txt(title),
-            hasGame(practiceKey(i)) ? bookmark() : null,
-          ),
-          i === 5 ? openAlbum : () => begin(i),
-          'place',
-          {
-            'data-place': i,
-          },
-        ),
-      ),
+      { class: 'gallery' },
+      tabs,
+      h('div', { class: 'places' + (cards.length === 4 ? ' four' : '') }, cards),
     ),
   );
 }
@@ -1228,7 +1634,7 @@ function find(task) {
   const word = wordAt(task.id);
   const others = shuffle(pool(task).filter((x) => x !== task.id)).slice(0, 3);
   if (task.phrase) {
-    return choose(task, ['کدام واژه جا افتاده؟', 'Which word fits?'], [task.id, others[0]], task.id);
+    return choose(task, ['کدام واژه جا افتاده؟', 'Which word fits?'], [task.id, ...others], task.id);
   }
   const hear = window.speechSynthesis
     ? btn(h('span', { class: 'listen' }, icon('sound'), txt(word)), () => speak(word[1], 0.7), 'hear')
@@ -1315,7 +1721,7 @@ function tray(task) {
     choose(
       task,
       ['کدام تصویر کم است؟', 'Which picture is missing?'],
-      [task.items[task.missing], ids.find((i) => !task.items.includes(i))],
+      [task.items[task.missing], ...ids.filter((i) => !task.items.includes(i))],
       task.items[task.missing],
       task.set == null ? show() : null,
     );
@@ -1340,19 +1746,46 @@ function cardBack() {
   return h('span', { class: 'motif' }, svg);
 }
 function match(task) {
-  task.deck ??= shuffle(
-    shuffle(pool(task))
-      .slice(0, 3)
-      .flatMap((x) => [x, x]),
-  );
+  const standalone = task.set == null;
+  const sizes = standalone ? [8, 12, 16] : [8, 12];
+  const deal = (size) => {
+    // The illustrated edition has four shoes. Add slippers, flats, rain boots
+    // and skates. The public sample instead has everyday personal accessories.
+    const extra = book === sample ? [94, 97, 100, 117] : [106, 107, 108, 260];
+    const candidates = standalone ? [...pool(task), ...extra] : pool(task);
+    const ids = shuffle(candidates).slice(0, size / 2);
+    task.deck = shuffle(ids.flatMap((x) => [x, x]));
+    task.found = [];
+    delete task.open;
+    delete task.other;
+    delete task.peek;
+  };
+  if (
+    !task.deck ||
+    (task.deck.length === 6 && !task.found?.length && task.open === undefined && !task.peek)
+  )
+    deal(sizes.includes(state.cards) ? state.cards : 12);
   task.found ??= [];
-  const complete = task.found.length === 3;
+  const total = task.deck.length / 2;
+  const complete = task.found.length === total;
+  const fresh = !task.peek && !task.found.length && task.open === undefined;
+  const start = (size) => {
+    state.cards = size;
+    deal(size);
+    save();
+    run();
+  };
   const peek = () => {
     task.peek = !task.peek;
     save();
     run();
   };
   const flip = (i) => {
+    // A mismatch stays visible until her next tap. That tap starts the next pair.
+    if (task.other !== undefined) {
+      delete task.open;
+      delete task.other;
+    }
     if (task.open === undefined) task.open = i;
     else if (task.deck[task.open] === task.deck[i]) {
       task.found.push(task.deck[i]);
@@ -1364,15 +1797,31 @@ function match(task) {
   save();
   page(
     titleFor(task),
-    task.set == null && book.notes ? txt(book.notes[task.scene], 'sub') : null,
-    txt(
-      complete
-        ? ['همه جفت شدند!', 'All paired up!']
-        : task.peek
-          ? ['جفت‌ها را با هم ببینیم', 'Here are the pairs']
-          : ['تصویرهای یکسان را پیدا کنید', 'Find the matching pairs'],
-      'prompt',
-    ),
+    fresh && standalone
+      ? h(
+          'div',
+          { class: 'match-toolbar' },
+          txt(['کارت‌ها', 'Cards']),
+          sizes.map((size) =>
+            btn(String(size), () => start(size), 'board-size', {
+              'aria-pressed': String(task.deck.length === size),
+              disabled: task.deck.length === size,
+            }),
+          ),
+        )
+      : txt(
+          complete
+            ? ['همه جفت شدند!', 'All paired up!']
+            : task.peek
+              ? ['جفت‌ها را با هم ببینیم', 'Here are the pairs']
+              : standalone
+                ? [
+                    'جفت‌های پیدا شده: ' + task.found.length + ' از ' + total,
+                    task.found.length + ' of ' + total + ' pairs',
+                  ]
+                : ['تصویرهای یکسان را پیدا کنید', 'Find the matching pairs'],
+          'prompt match-heading',
+        ),
     board(
       task.deck.map((x, i) => {
         const found = task.found.includes(x),
@@ -1384,15 +1833,18 @@ function match(task) {
             (task.scene === 3 && task.deck.indexOf(x) !== i ? 'mirror ' : '') +
             (found ? 'paired' : ''),
           {
-            disabled: open || task.other !== undefined,
+            disabled: open,
             'aria-label': open ? wordAt(x)[state.lang] : ['کارت ' + (i + 1), 'Card ' + (i + 1)][state.lang],
           },
         );
       }),
-      'pairs',
+      'pairs deck-' + task.deck.length,
     ),
     complete
-      ? actions(btn(next, () => advance(), 'primary'))
+      ? actions(
+          btn(next, () => advance(), 'primary'),
+          standalone ? btn(['یک دست دیگر', 'Play again'], () => start(task.deck.length)) : null,
+        )
       : task.peek
         ? actions(
             btn(['ادامهٔ بازی', 'Keep playing'], peek, 'primary'),
