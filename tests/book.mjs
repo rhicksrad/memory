@@ -26,7 +26,7 @@ async function checkControls() {
     const background = getComputedStyle(document.body, '::before').backgroundImage;
     if (!/art\/(scenes|bg)\/(?!tiles)/.test(background)) throw new Error('Missing painted setting');
     const buttons = document.querySelectorAll(
-      '.playing .primary, .play-actions button, .board button, .picture-index button, .shelves button, .recent-grid button, .missing-choices button, .phrase-pair button, .say-word, .say-example',
+      '.playing .primary, .play-actions button, .board button, .picture-index button, .shelves button, .recent-grid button, .missing-choices button, .phrase-pair button, .say-word, .say-example, .save-word, .kept-word',
     );
     return [...buttons]
       .filter((button) => {
@@ -63,6 +63,10 @@ try {
   await checkControls();
   assert.equal(await p.locator('.picture-index button').count(), 16);
   await check();
+  assert.equal(await p.locator('.picture-label:visible').count(), 16);
+  assert(
+    await p.locator('.picture-index .tile').evaluateAll((tiles) => tiles.every((t) => t.offsetWidth >= 28)),
+  );
   await p.locator('.picture-index button').first().click();
   const name = p.locator('.say-word .answer [lang=en]');
   const firstName = await name.innerText();
@@ -112,7 +116,7 @@ try {
   await click('All pictures');
   await click('Back');
   await click('Topics');
-  await click('Favourites');
+  await click('Find a word');
   await click('Home');
   await p.locator('header .icon').click();
   await click('10 min');
@@ -178,6 +182,34 @@ try {
   await click('Continue playing');
   await p.setViewportSize({ width: 320, height: 568 });
   await checkControls();
+  // A personal practice pass is separate from the daily game and its score.
+  const savedWord = await name.innerText();
+  const save = p.locator('.save-word');
+  await save.click();
+  assert.equal(await save.getAttribute('aria-pressed'), 'true');
+  const progress = () =>
+    p.evaluate(() =>
+      localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('story-v1-'))),
+    );
+  const paused = await progress();
+  await p.reload();
+  await p.locator('.saved-link').click();
+  await checkControls();
+  await check();
+  assert.equal(await p.locator('.kept-word').count(), 1);
+  await click('Practise');
+  assert.equal(await name.count(), 0);
+  await checkControls();
+  await click('Show the word');
+  assert.equal(await name.innerText(), savedWord);
+  await save.click();
+  assert.equal(await save.getAttribute('aria-pressed'), 'false');
+  await primary();
+  await p.locator('.picture-index').waitFor();
+  assert.equal(await p.locator('.saved-link').count(), 0);
+  assert.equal(await progress(), paused);
+  await click('Home');
+  await click('Continue playing');
   await click('Next');
   await p.setViewportSize({ width: 375, height: 640 });
   await p.locator('.phrase-pair').waitFor();

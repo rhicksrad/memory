@@ -2484,3 +2484,178 @@ main > [role='status']:not(:empty) {
     0 5px 12px #2e180a4f,
     inset 0 0 0 2px #ffe1a55c;
 }
+
+/* Size each painting in the space above its Persian caption. */
+.results .picture-index {
+  height: min(100%, 148cqw, 685px);
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+}
+:is(.picture-index, .spread, .recent-grid) .card {
+  container-type: size;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: 3px;
+  gap: 2px;
+}
+.picture-index .card {
+  min-height: 0;
+  aspect-ratio: auto;
+  border-radius: 15px;
+}
+.thumbnail {
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.thumbnail .tile {
+  width: min(100%, 100cqh);
+  border-radius: 14%;
+}
+.picture-label {
+  font-size: clamp(16px, 18cqw, 1rem);
+  line-height: 1.18;
+  text-wrap: balance;
+  color: var(--ink);
+}
+@container (max-height: 61px) {
+  .picture-label {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 490px) {
+  .results .picture-index {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    width: min(100%, 400cqh);
+    height: 100%;
+  }
+}
+.save-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(74px, 20cqw, 90px);
+  gap: 8px;
+  max-width: 580px;
+  width: 100%;
+  margin-inline: auto;
+  align-items: stretch;
+}
+.save-row > :not(button) {
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--paper);
+}
+.save-row .say-line {
+  padding-inline: 3px;
+}
+.play-body .save-row button.save-word {
+  padding-inline: 1px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 3px;
+  font-size: clamp(16px, 4.5cqw, 19px);
+  color: var(--accent);
+  white-space: nowrap;
+}
+.save-row .save-word[aria-pressed='true'],
+.saved-link {
+  background: linear-gradient(#fff5e8eb, #fbe4d6eb), var(--tiles), var(--card);
+  border-color: #c58863;
+  color: #852f21;
+}
+.save-word[aria-pressed='true'] svg,
+.saved-link svg {
+  fill: currentColor;
+}
+.contrast :is(.save-word, .saved-link) {
+  background: black;
+  color: var(--accent);
+  border-color: white;
+}
+.other-games:has(.saved-link) button {
+  padding: 5px;
+  line-height: 1.22;
+  font-size: min(1rem, 5.3vw);
+}
+@media (max-width: 480px) {
+  .other-games:has(.saved-link) .more svg,
+  .play-actions .saved-link svg {
+    display: none;
+  }
+}
+@container play (max-height:320px) {
+  .play-body .save-row .save-word {
+    min-height: 44px;
+    padding: 3px;
+  }
+  .save-word span {
+    display: none;
+  }
+}
+.keepsakes {
+  width: 100%;
+  height: min(100%, 720px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: clamp(6px, 1.6cqh, 14px);
+}
+.keepsakes.few {
+  grid-template-columns: 1fr;
+}
+.play-body .keepsakes .kept-word {
+  min-height: 0;
+  padding: 6px;
+}
+.keepsake {
+  display: grid;
+  container-type: size;
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 4px;
+  align-items: center;
+  justify-items: center;
+}
+.keepsake img.tile {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.keepsake .text {
+  font-size: clamp(17px, 12cqw, 1rem);
+  line-height: 1.13;
+}
+.keepsake .text span + span {
+  color: var(--accent);
+  font-size: 0.94em;
+}
+@container play (min-height: 321px) {
+  .few .keepsake {
+    grid-template-columns: 34% minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .keepsakes.few {
+    grid-template-rows: none;
+    grid-auto-rows: min(30cqh, 180px);
+    align-content: center;
+  }
+}
+@container play (max-height: 320px) {
+  .keepsakes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  .keepsakes.few {
+    grid-template-rows: 1fr;
+  }
+  .keepsake .text {
+    font-size: 18px;
+  }
+  .keepsakes:not(.few) .keepsake {
+    grid-template-columns: 30% minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+}

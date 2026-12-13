@@ -167,8 +167,15 @@ for (const engine of [chromium, webkit]) {
     }
     if (await p.getByText('Photo words', { exact: true }).count()) {
       await p.getByText('Photo words', { exact: true }).click();
-      await p.locator('.photo-line .answer').waitFor();
-      await p.getByText('Back', { exact: true }).click();
+      const photoName = await p.locator('.photo-line .answer [lang=en]').innerText();
+      await p.locator('.save-word').click();
+      await p.reload();
+      await p.locator('.saved-link').click();
+      await p.locator('.kept-word').click();
+      assert.equal(await p.locator('.photo-line .answer [lang=en]').innerText(), photoName);
+      await p.locator('.save-word').click();
+      await p.locator('header .home').click();
+      await p.locator('.album-button').click();
       assert.equal(await progress(), saved);
     }
     await p.locator('.snapshot').click();
