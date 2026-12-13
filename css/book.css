@@ -79,19 +79,43 @@ h1,
 h2 {
   margin: 0;
 }
+/* A fixed layer avoids background-attachment: fixed on mobile Safari.
+   The tilework remains visible while the landscape loads. */
+:root {
+  --painting: url('../assets/art/scenes/hero-spring.webp');
+  --focus: 68%;
+  --tiles: url('../assets/art/bg/tiles.webp') center / 520px auto;
+  --paper: linear-gradient(115deg, #fffcf2ec, #fffdf8f7 54%, #fff6e3e0), var(--tiles), var(--card);
+  --wash: radial-gradient(ellipse at center, #fff5df66, #f6dfa725 62%, #42281130);
+  --edge: 0 3px 12px #361d0d38;
+}
+.contrast {
+  --paper: var(--card);
+  --wash: linear-gradient(#0003, #0006);
+}
 body {
-  background:
-    radial-gradient(ellipse at 50% 0, #eebd6021, transparent 52%),
-    radial-gradient(ellipse at bottom, #0f837c14, transparent 60%);
   min-height: 100vh;
+  isolation: isolate;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    var(--wash),
+    var(--painting) var(--focus) center / cover no-repeat,
+    var(--tiles);
 }
 .skip {
+  z-index: 10;
   position: fixed;
   top: -100px;
 }
 .skip:focus {
   top: 0;
-  background: var(--card);
+  background: var(--paper);
 }
 #app {
   width: min(100%, 980px);
@@ -149,7 +173,7 @@ a {
   min-height: 64px;
   border-radius: 20px;
   color: inherit;
-  background: var(--card);
+  background: var(--paper);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -236,7 +260,7 @@ svg {
 .place {
   overflow: hidden;
   border: 1px solid var(--line);
-  background: var(--card);
+  background: var(--paper);
   box-shadow: 0 6px 20px #5c421011;
 }
 .hero {
@@ -291,7 +315,7 @@ svg {
 }
 [aria-pressed='true'] {
   border: 2px solid var(--sea);
-  background: #dcefea;
+  background: linear-gradient(#dcefeae8, #dcefeae8), var(--tiles), #dcefea;
   color: #123e38;
 }
 .switch[aria-pressed='true']::before {
@@ -364,7 +388,7 @@ svg {
 .tray {
   direction: ltr;
   border: 5px double var(--line);
-  background: var(--card);
+  background: var(--paper);
   border-radius: 28px;
   padding: 10px;
   gap: 6px;
@@ -380,7 +404,7 @@ svg {
 }
 .card {
   aspect-ratio: 1;
-  background: #fff8e8;
+  background: var(--paper);
   display: grid;
   place-items: center;
 }
@@ -493,7 +517,7 @@ audio {
   transform: scaleX(-1);
 }
 .story {
-  background: var(--card);
+  background: var(--paper);
   padding: 15px 18px;
   border-radius: 20px;
   border: 1px solid var(--line);
@@ -522,7 +546,7 @@ body:has(#app.playing) {
   min-height: 64px;
   display: grid;
   grid-template-columns: minmax(min-content, 1fr) minmax(46%, auto) minmax(min-content, 1fr);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid transparent;
 }
 .playing header .plain {
   padding-inline: 0;
@@ -631,7 +655,10 @@ body:has(#app.playing) {
   border-radius: 50%;
 }
 .viewer[open] {
-  background: #092327;
+  background:
+    linear-gradient(#07212190, #041c21c9),
+    url('../assets/art/bg/night.webp') center / cover,
+    #092327;
   border: none;
   width: 100%;
   max-width: none;
@@ -670,7 +697,7 @@ body:has(#app.playing) {
   width: min(100%, 100cqh);
   border: 4px double var(--line);
   border-radius: 24%;
-  background: var(--card);
+  background: var(--paper);
   box-shadow: 0 6px 14px #5c42100e;
 }
 .board .grid {
@@ -1602,7 +1629,7 @@ body:has(#app.playing) {
 .search-field input {
   border: 2px solid var(--line);
   border-radius: 18px;
-  background: var(--card);
+  background: var(--paper);
   font: inherit;
   font-size: min(1rem, 5.7cqw);
   color: var(--ink);
@@ -1767,7 +1794,7 @@ body:has(#app.playing) {
   overflow-wrap: normal;
 }
 .play-body .snapshot {
-  background: linear-gradient(112deg, var(--card), var(--sand));
+  background: var(--paper);
   border: 1px solid var(--line);
   box-shadow: 0 4px 16px #6046210e;
   padding: 6px;
@@ -1783,7 +1810,7 @@ body:has(#app.playing) {
 }
 .letter {
   border: 5px double var(--line);
-  background: var(--card);
+  background: var(--paper);
   box-shadow: 0 5px 20px #42260c0a;
   padding: clamp(10px, 3cqh, 20px);
   border-radius: 24px;
@@ -1953,7 +1980,7 @@ body:has(#app.playing) {
   font-size: clamp(24px, 7.4cqw, 1.44rem);
 }
 .play-body .say-example {
-  background: var(--card);
+  background: var(--paper);
   font-weight: 400;
 }
 .example-text,
@@ -2008,7 +2035,7 @@ body:has(#app.playing) {
 .phrase-pair .card {
   aspect-ratio: auto;
   height: 100%;
-  background: var(--card);
+  background: var(--paper);
   border: 2px solid var(--sea);
   box-shadow: 0 3px 0 var(--sea);
   display: block;
@@ -2152,7 +2179,7 @@ body:has(#app.playing) {
   transform: scale(1.5);
 }
 .contrast .today-link {
-  background: var(--card);
+  background: var(--paper);
   color: white;
   border-color: white;
 }
@@ -2252,7 +2279,7 @@ body:has(#app.playing) {
   min-height: 0;
   border-radius: 18px;
   padding: 4px;
-  background: #e3f1ea;
+  background: linear-gradient(#e3f1eae8, #e3f1eae8), var(--tiles), #e3f1ea;
   color: #124f47;
   border-color: #9dbeae;
 }
@@ -2379,7 +2406,81 @@ body:has(#app.playing) {
 }
 .contrast .linked button.memory-link,
 .contrast .snapshot .detail-label {
-  background: var(--card);
+  background: var(--paper);
   color: white;
   border-color: white;
+}
+
+/* Keep the painting outside the reading area. The extra paper extends into
+   existing gutters, so it never takes height away from the Next button. */
+header,
+.play-body > :is(.text, .sentence-clue, .melody, div.say-word, div.say-example),
+.photo-line > .text,
+.results > .prompt,
+.notice {
+  position: relative;
+  isolation: isolate;
+}
+header::before,
+.play-body > :is(.text, .sentence-clue, .melody, div.say-word, div.say-example)::before,
+.photo-line > .text::before,
+.results > .prompt::before,
+.notice::before {
+  content: '';
+  position: absolute;
+  inset: -3px -5px;
+  z-index: -1;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--edge);
+  pointer-events: none;
+}
+header::before {
+  inset: 0 -6px;
+  border-radius: 0 0 20px 20px;
+  border-bottom: 4px double var(--line);
+}
+.welcome header::before {
+  inset: 0 0 3px;
+  border-radius: 19px;
+}
+.welcome header .plain {
+  padding-inline: 12px;
+}
+#app:not(.playing, .welcome) main {
+  margin-block: 14px;
+}
+main > .text,
+main > [role='status']:not(:empty) {
+  background: var(--paper);
+  padding: 8px;
+  border-radius: 16px;
+  box-shadow: var(--edge);
+}
+.play-body button.note-link,
+.welcome main > .plain {
+  background: var(--paper);
+  box-shadow: var(--edge);
+}
+.welcome main > .plain {
+  align-self: center;
+  padding-inline: 14px;
+}
+.hero,
+.shortcuts button,
+.place,
+.play-actions button:not(.primary),
+.play-body .snapshot,
+.picture-space .object,
+.other-games button {
+  box-shadow: var(--edge);
+}
+:root:not(.contrast) .primary {
+  background: linear-gradient(115deg, #08635df0, #054945e6), var(--tiles), var(--sea);
+  border-color: #154d42;
+  box-shadow:
+    0 3px 0 #053d38,
+    0 5px 12px #2e180a4f,
+    inset 0 0 0 2px #ffe1a55c;
 }

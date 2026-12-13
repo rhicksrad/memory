@@ -23,6 +23,8 @@ const click = (name) => p.getByText(name, { exact: true }).first().click();
 async function checkControls() {
   const hidden = await p.evaluate(async () => {
     await document.fonts.ready;
+    const background = getComputedStyle(document.body, '::before').backgroundImage;
+    if (!/art\/(scenes|bg)\/(?!tiles)/.test(background)) throw new Error('Missing painted setting');
     const buttons = document.querySelectorAll(
       '.playing .primary, .play-actions button, .board button, .picture-index button, .shelves button, .recent-grid button, .missing-choices button, .phrase-pair button, .say-word, .say-example',
     );

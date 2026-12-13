@@ -1,7 +1,7 @@
 .gate {
   margin: 6vh auto;
   max-width: 480px;
-  background: var(--card);
+  background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 26px;
   display: grid;

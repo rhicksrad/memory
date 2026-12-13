@@ -1,3 +1,4 @@
+import { backdropFiles } from '../js/chapters.js';
 import { chromium, webkit } from 'playwright';
 import { resolve, sep } from 'node:path';
 import { readFileSync as read } from 'node:fs';
@@ -71,6 +72,18 @@ for (const engine of [chromium, webkit]) {
     server.close();
     server.closeAllConnections();
     await p.reload();
+    // Visit every setting for the first time without a network connection.
+    await p.evaluate(
+      (paths) =>
+        Promise.all(
+          paths.map(async (src) => {
+            const image = new Image();
+            image.src = src;
+            await image.decode();
+          }),
+        ),
+      backdropFiles,
+    );
     // A picture lookup works offline without disturbing a paused game.
     const progress = () =>
       p.evaluate(() =>

@@ -11,7 +11,7 @@ import {
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname, sep } from 'node:path';
 import { randomBytes, createCipheriv, createHash } from 'node:crypto';
-import { validate } from '../js/chapters.js';
+import { validate, backdropFiles } from '../js/chapters.js';
 const [source, keyPath, output] = process.argv.slice(2).map((p) => resolve(p));
 const root = realpathSync(fileURLToPath(new URL('..', import.meta.url)));
 if (!output || existsSync(output))
@@ -37,7 +37,7 @@ const out = (name, body) => write(resolve(output, name), body);
 for (const path of [
   'assets/fonts',
   'assets/icons',
-  'assets/art/scenes/theme-teahouse.webp',
+  ...backdropFiles,
   'css/book.css',
   'js/book.js',
   'js/catalog.js',

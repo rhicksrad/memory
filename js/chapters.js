@@ -206,3 +206,25 @@ export function photoRotation(sections) {
     .sort((a, b) => a.position - b.position)
     .map(({ i, j }) => ({ i, j }));
 }
+
+// Shared by the renderer and both offline builds. The second value keeps the
+// subject in frame when a wide painting is cropped to a phone screen.
+export const backdrops = {
+  courtyard: ['scenes/hero-spring', 68],
+  garden: ['scenes/theme-garden', 50],
+  terrace: ['scenes/hero-summer', 72],
+  orchard: ['scenes/hero-autumn', 71],
+  home: ['scenes/hero-winter', 84],
+  bazaar: ['scenes/theme-bazaar', 59],
+  coast: ['scenes/theme-caspian', 35],
+  tea: ['scenes/theme-teahouse', 29],
+  dinner: ['scenes/theme-yalda', 59],
+  guests: ['scenes/theme-nowruz', 53],
+  music: ['scenes/rest', 33],
+  album: ['scenes/welcome', 62],
+  night: ['bg/night', 61],
+};
+export const backdropFiles = [
+  'assets/art/bg/tiles.webp',
+  ...Object.values(backdrops).map(([path]) => 'assets/art/' + path + '.webp'),
+];
