@@ -1,8 +1,9 @@
-import { sample } from './js/chapters.js';
+import { sample, backdropFiles } from './js/chapters.js';
 // Offline support: cache the app shell, serve it cache-first, and refresh
 // the cache in the background so updates arrive on the next visit.
-const VERSION = 'kim-v17';
+const VERSION = 'kim-v18';
 const SHELL = [
+  ...backdropFiles,
   ...sample.pictures.map((id) => 'assets/art/' + id + '.webp'),
   ...sample.art.map((id) => 'assets/art/scenes/' + id + '.webp'),
   './',
@@ -61,7 +62,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(VERSION)
-      .then((c) => c.addAll(SHELL))
+      .then((c) => c.addAll([...new Set(SHELL)]))
       .then(() => self.skipWaiting()),
   );
 });

@@ -13,6 +13,7 @@ import {
 } from './everyday.js';
 import {
   sample,
+  backdrops,
   groups,
   schedule,
   plan,
@@ -110,6 +111,21 @@ function stop() {
 function actions(...buttons) {
   return h('div', { class: 'play-actions' }, buttons);
 }
+const topicScenes = ['bazaar', 'tea', 'courtyard', 'home', 'orchard', 'garden', 'coast', 'guests'];
+const gameScenes = ['tea', 'dinner', 'coast', 'bazaar', 'music', 'album'];
+function setting() {
+  if (state.contrast) return 'night';
+  if (view === run) {
+    const { scene, set } = state.trip.tasks[state.trip.at];
+    return set == null ? gameScenes[scene] : topicScenes[Math.floor(set / 6)];
+  }
+  if (view === shelves || view === spread || (view === lookup && returnGrid === spread))
+    return topicScenes[selectedTopic];
+  if ([browse, albumIndex, photoWords, wordMemory, note, finish].includes(view)) return 'album';
+  if ([pictures, recentWords, lookup, library].includes(view)) return 'terrace';
+  if (view === places) return 'garden';
+  return 'courtyard';
+}
 function page(title, ...body) {
   stop();
   const main = view === home;
@@ -133,6 +149,10 @@ function page(title, ...body) {
   root.classList.toggle('playing', inGame);
   const controls = body.at(-1)?.classList?.contains('play-actions') ? body.pop() : null;
   const html = document.documentElement;
+  const [path, focalPoint] = backdrops[setting()];
+  const paintingURL = new URL('assets/art/' + path + '.webp', document.baseURI);
+  html.style.setProperty('--painting', 'url("' + paintingURL.href + '")');
+  html.style.setProperty('--focus', focalPoint + '%');
   html.dir = state.lang ? 'ltr' : 'rtl';
   html.lang = state.lang ? 'en' : 'fa';
   html.className = [state.large ? 'large' : '', state.contrast ? 'contrast' : ''].join(' ');

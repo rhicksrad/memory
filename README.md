@@ -12,6 +12,8 @@ In everyday games, two choices appear in the missing picture’s place. Look aga
 
 The new paintings are original AI-generated watercolours, packed in eight WebP sheets in `assets/art/everyday`. The corresponding rectangles, words and example sentences live in `js/catalog.js`. Keep IDs stable when making changes so saved games keep working. Settings → Classic games (or `?classic`) still opens the earlier experience described below, with its own data and backups.
 
+The storybook uses painted settings from the existing art collection. Each activity keeps the same scene across clues and language changes. High contrast uses a dark night scene with solid reading surfaces. Both offline builds use the artwork list in `js/chapters.js`.
+
 ### Family editions
 
 A standalone family HTML file can be played directly in a desktop browser. On a phone, use Settings → Import family edition in the hosted storybook and select that HTML file. The app extracts the JSON from the edition script without running the file. The album and recordings stay in this browser's IndexedDB. The lightweight bookmark and word history use localStorage. Settings also accepts two audio files and a voice message that appears at the end.
