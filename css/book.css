@@ -968,60 +968,6 @@ body:has(#app.playing) {
   justify-items: center;
   gap: 10px;
 }
-.prints,
-.samples,
-.garden {
-  direction: ltr;
-  height: clamp(46px, 9dvh, 86px);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-}
-.garden .scene {
-  width: auto;
-  height: 100%;
-  max-width: 100%;
-  border-radius: 10px;
-}
-.prints img {
-  width: 34%;
-  height: 93%;
-  object-fit: cover;
-  border-radius: 7px;
-  border: 3px solid #fff;
-  box-shadow: 0 2px 5px #39210c50;
-}
-.prints img + img {
-  margin-left: -7%;
-}
-.prints img:first-child {
-  transform: rotate(-8deg);
-}
-.prints img:nth-child(2) {
-  z-index: 1;
-}
-.prints img:last-child {
-  transform: rotate(8deg);
-}
-.samples .tile {
-  width: min(32%, 7.4dvh);
-  border-radius: 24%;
-}
-.samples .tile:nth-child(2) {
-  width: min(41%, 9.5dvh);
-  z-index: 1;
-  margin: 0 -6%;
-  transform: translateY(-4%);
-}
-.welcome .more {
-  padding: 6px;
-  line-height: 1.25;
-}
-.more .launch svg {
-  width: 24px;
-  fill: none;
-}
 @media (min-width: 780px) and (min-height: 520px) {
   #app.welcome {
     max-width: 940px;
@@ -2135,28 +2081,6 @@ body:has(#app.playing) {
   }
 }
 
-/* Paused games */
-.other-games {
-  display: flex;
-  gap: 10px;
-}
-.other-games button {
-  flex: 1;
-  min-width: 0;
-}
-.today-link {
-  color: var(--sea);
-  background: #e1f1e9;
-  border-color: #96bcae;
-  padding: 5px;
-}
-.other-games:has(.today-link) button {
-  font-size: min(1rem, 5.5vw);
-  line-height: 1.23;
-}
-.other-games:has(.today-link) .more svg {
-  display: none;
-}
 .place,
 .topic {
   position: relative;
@@ -3493,45 +3417,6 @@ main:has(.puzzle-instruction) .play-actions button:disabled .text span {
     max-height: 100%;
   }
 }
-.welcome .other-games .puzzle-link {
-  background: linear-gradient(110deg, #ffecc4f0, #fff9e8e8), var(--tiles);
-  color: #743a1e;
-  padding: 4px;
-  line-height: 1.2;
-}
-.monogram {
-  display: grid;
-  place-content: center;
-  background: #90421f;
-  color: #fff6d4;
-  border-radius: 6px;
-  border: 3px double #ffe5b2;
-  transform: rotate(-9deg);
-  width: 1.48em;
-  height: 1.53em;
-  font:
-    700 22px/1 Vazirmatn,
-    sans-serif;
-}
-.other-games:has(.puzzle-link) button {
-  font-size: min(1rem, 5.35vw);
-}
-@media (max-width: 360px), (max-height: 490px) {
-  .other-games:has(.puzzle-link) :is(.monogram, svg) {
-    display: none;
-  }
-}
-.contrast .welcome .other-games .puzzle-link {
-  color: white;
-  background: black;
-}
-@media (max-height: 490px) and (orientation: landscape) {
-  .large .welcome .other-games:has(.puzzle-link) button {
-    min-height: 54px;
-    line-height: 1.08;
-    font-size: 19px;
-  }
-}
 @container play (max-aspect-ratio: 6/5) {
   .salon:is(.rack, .duet) .keys {
     display: block;
@@ -3594,5 +3479,556 @@ main:has(.puzzle-instruction) .play-actions button:disabled .text span {
 @container play (min-aspect-ratio:6/5) {
   .worktop > .fa-line:last-child:not(:first-child) {
     font-size: clamp(13px, 3.2cqw, 17px);
+  }
+}
+/* Labels follow the language switch. The greeting and learning material
+   keep their translations, including clues which give an English meaning. */
+.welcome .shortcuts .text > span + span,
+.welcome .brand > span + span,
+.quiet .brand > span + span,
+.quiet .gallery .text > span + span,
+.quiet .play-actions button .text > span + span,
+.quiet .match-toolbar .text > span + span,
+.quiet .match-heading > span + span,
+.quiet :is(.threads, .ladder, .rack, .duet, .cipher, .trail, .hunt) .puzzle-instruction > span + span {
+  display: none;
+}
+body:has(.quiet)::before {
+  background:
+    linear-gradient(#fff3da66, #f4e2c059),
+    var(--painting) var(--focus) center / cover no-repeat,
+    var(--tiles);
+}
+.contrast body:has(.quiet)::before {
+  background: var(--painting) center/cover;
+}
+.quiet .play-actions button {
+  font-size: clamp(19px, 5vw, 25px);
+}
+.quiet .brand > span:first-child,
+.quiet .gallery .shelf-tab {
+  font-size: clamp(18px, 5.1vw, 23px);
+}
+.quiet .places .place .text {
+  padding: 10px 3px;
+}
+.quiet .gallery .place.today-link {
+  padding: 0;
+  background: var(--paper);
+}
+.quiet .gallery .landscape .scene {
+  filter: saturate(0.82);
+}
+.quiet .gallery .place {
+  border-radius: 18px;
+}
+.quiet .gallery .puzzle-cover .landscape::before {
+  z-index: 1;
+  background: #42270e40;
+}
+.quiet .gallery .mini {
+  z-index: 2;
+}
+.quiet .play-actions button:disabled {
+  border-style: solid;
+  border-color: var(--line);
+}
+.quiet .play-actions button:disabled .text > span {
+  font-weight: 400;
+}
+.quiet :is(.letter-bank, .word-bank, .cross-bank, .spelling, .hunt-grid) {
+  background: linear-gradient(#164641ce, #103e3bea), var(--tiles);
+  border-radius: 19px;
+  box-shadow: var(--edge);
+  padding: 7px;
+}
+.quiet .riddle .spelling {
+  background: linear-gradient(#533322db, #583724eb), var(--tiles);
+}
+.quiet .play-actions button:only-child {
+  width: min(100%, 400px);
+}
+@container play (max-height:310px) {
+  .quiet :is(.letter-bank, .word-bank, .cross-bank, .spelling, .hunt-grid) {
+    padding: 3px;
+    border-radius: 12px;
+  }
+  .quiet .places .place .text {
+    padding: 3px;
+    font-size: 16px;
+  }
+  .quiet .gallery .shelf-tab {
+    font-size: 17px;
+  }
+}
+
+/* One familiar invitation, then four stable destinations. */
+#app.welcome {
+  height: 100dvh;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(7px, 1.5dvh, 16px);
+  max-width: 660px;
+  padding-top: max(8px, env(safe-area-inset-top));
+}
+#app.welcome header {
+  min-height: 50px;
+  margin: 0;
+}
+#app.welcome header button {
+  min-height: 50px;
+  padding-block: 6px;
+}
+#app.welcome .brand > span:first-child {
+  font-size: clamp(19px, 5.7vw, 26px);
+}
+#app.welcome main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1.08fr) minmax(0, 1fr);
+  align-items: stretch;
+  min-height: 0;
+  gap: clamp(8px, 1.6dvh, 16px);
+  max-height: 910px;
+  align-self: center;
+  height: 100%;
+}
+#app.welcome main:has(> button.plain) {
+  grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr) auto;
+}
+#app.welcome main > button.plain {
+  min-height: 38px;
+  padding: 4px 12px;
+  justify-self: center;
+}
+#app.welcome main > button.plain .text > span + span {
+  display: none;
+}
+#app.welcome .hero {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-row: auto;
+  min-height: 0;
+}
+#app.welcome .panorama {
+  max-height: none;
+  container-type: size;
+  min-height: 0;
+}
+#app.welcome .panorama .scene {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2.27;
+  min-height: 0;
+}
+#app.welcome .panorama img.scene {
+  height: 100cqh;
+  object-fit: cover;
+}
+#app.welcome .invitation {
+  padding: 10px 13px 14px;
+  gap: 9px;
+}
+#app.welcome .shortcuts {
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 0;
+  gap: clamp(8px, 1.5dvh, 15px);
+  align-self: stretch;
+}
+#app.welcome .shortcuts button {
+  min-height: 0;
+  padding: 7px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+#app.welcome .shortcut {
+  display: grid;
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 5px;
+  line-height: 1.2;
+  font-size: clamp(20px, 5.8vw, 1.16rem);
+}
+#app.welcome .keepsake-art {
+  container-type: size;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  direction: ltr;
+  width: 100%;
+  min-height: 0;
+}
+.keepsake-art :is(.tile, .motif) {
+  flex: none;
+  width: min(52cqw, 94cqh);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 17%;
+}
+.keepsake-art .motif {
+  width: min(40cqw, 80cqh);
+  box-shadow: 0 3px 5px #462b2066;
+}
+.more .keepsake-art .motif:first-child {
+  transform: rotate(-10deg);
+}
+.more .keepsake-art .motif + .motif {
+  margin-left: -9%;
+  transform: rotate(8deg);
+}
+.word-link .keepsake-art .tile {
+  width: min(81cqw, 98cqh);
+}
+.pair-link .keepsake-art .tile:first-child {
+  transform: scaleX(-1);
+}
+.pair-link .keepsake-art .tile + .tile {
+  margin-left: -6%;
+}
+.album-button .keepsake-art img {
+  height: 98cqh;
+  max-width: 96cqw;
+  width: auto;
+  aspect-ratio: 1.52;
+  object-fit: cover;
+  border-radius: 10px;
+  box-shadow: 0 2px 4px #38231055;
+}
+@media (max-height: 685px) {
+  #app.welcome .invitation {
+    padding: 6px 8px 10px;
+    gap: 5px;
+  }
+  #app.welcome .invitation .heading {
+    font-size: 1.04rem;
+  }
+  #app.welcome .invitation .heading [lang='fa']:first-child {
+    font-size: 1.18rem;
+  }
+  #app.welcome .shortcut {
+    font-size: clamp(18px, 5.7vw, 23px);
+  }
+  #app.welcome .invitation .primary {
+    min-height: 54px;
+    padding: 5px;
+    font-size: 21px;
+  }
+}
+@media (orientation: landscape) and (min-aspect-ratio: 6/5) {
+  #app.welcome {
+    max-width: 1040px;
+    max-height: 760px;
+  }
+  #app.welcome main,
+  #app.welcome main:has(> button.plain) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    max-height: 460px;
+  }
+  #app.welcome main:has(> button.plain) {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  #app.welcome main > button.plain {
+    grid-column: 1/-1;
+  }
+  #app.welcome .hero {
+    grid-row: 1;
+  }
+  #app.welcome .panorama .scene {
+    height: 100cqh;
+    aspect-ratio: auto;
+  }
+}
+@media (max-height: 450px) {
+  #app.welcome header,
+  #app.welcome header button {
+    min-height: 42px;
+    padding-block: 1px;
+  }
+  #app.welcome .shortcut {
+    font-size: 18px;
+    gap: 2px;
+  }
+  #app.welcome .invitation :is(.heading, .primary) .text > span + span,
+  #app.welcome .invitation .heading > span + span {
+    display: none;
+  }
+  #app.welcome .invitation .heading [lang]:first-child {
+    font-size: 21px;
+  }
+}
+
+/* Keep landmarks in place when switching the language of the labels. */
+#app header,
+#app.welcome .shortcuts,
+.gallery .places,
+.gallery .shelf-tabs,
+.match-toolbar {
+  direction: rtl;
+}
+
+/* Use the prompt area for instructions, then progress. Cards never jump. */
+.quiet .match-toolbar {
+  flex-wrap: wrap;
+  gap: 3px 6px;
+}
+.quiet .match-toolbar .text {
+  font-size: 18px;
+}
+.quiet .match-toolbar .deal-tip {
+  flex-basis: 100%;
+  font-size: 19px;
+}
+.quiet .match-toolbar .board-size {
+  min-height: 44px;
+}
+.quiet .play-body:has(.pairs) {
+  grid-template-rows: 84px minmax(0, 1fr);
+}
+.quiet .play-actions button.peek-cards {
+  font-size: clamp(17px, 4.8vw, 22px);
+}
+@media (orientation: landscape) and (max-height: 650px) {
+  .quiet .play-body:has(.pairs) {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .quiet .match-toolbar .text {
+    font-size: 16px;
+  }
+}
+
+/* Leave room for both search hints. The icon stays put if a query changes direction. */
+@media (max-width: 420px) {
+  .search-field svg {
+    inset-inline-start: 10px;
+  }
+  html[dir='rtl'] .search-field input {
+    padding-inline: 10px;
+    padding-right: 40px;
+  }
+  html[dir='ltr'] .search-field input {
+    padding-inline: 10px;
+    padding-left: 40px;
+  }
+}
+
+/* On short phones the saved and recent links share space with two rows of pictures. */
+@media (orientation: landscape) and (max-height: 300px) {
+  #app.playing:has(.search-field) .play-actions,
+  #app.playing:has(.search-field) .play-actions button {
+    min-height: 48px;
+  }
+  #app.playing:has(.search-field) .play-actions button {
+    font-size: 18px;
+    padding: 4px;
+  }
+  #app.playing:has(.search-field) .play-actions button .text > span + span {
+    display: none;
+  }
+  .search-field input {
+    font-size: 18px;
+    padding-block: 2px;
+  }
+  .results .picture-index {
+    width: min(100%, 390px);
+  }
+}
+/* Interactive family photographs */
+.play-body:has(.postcard) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  align-content: stretch;
+  gap: clamp(6px, 1.4dvh, 14px);
+}
+.postcard {
+  position: relative;
+  direction: ltr;
+  min-height: 0;
+  isolation: isolate;
+}
+.play-body .postcard .snapshot {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+  border-radius: 21px;
+  background: linear-gradient(135deg, #143a3deb, #0c2825e8), var(--tiles);
+  display: block;
+}
+.play-body .postcard .snapshot .photo {
+  display: block;
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+}
+.play-body .postcard button.photo-pin {
+  position: absolute;
+  translate: -50% -50%;
+  width: 48px;
+  height: 48px;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  box-shadow: none;
+  border-radius: 50%;
+  background: none;
+}
+.photo-pin::before,
+.photo-pin::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.photo-pin::before {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #ffcf54;
+  box-shadow:
+    0 0 0 1px #fff9db,
+    0 0 0 3px #43250e9c,
+    0 2px 9px #0009,
+    inset 0 0 0 1px #391e06;
+}
+.photo-pin::after {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #ffecae;
+  box-shadow: 0 0 0 1px #54361166;
+}
+.postcard .snapshot svg {
+  left: 5px;
+  top: 5px;
+  right: auto;
+  bottom: auto;
+}
+.postcard .snapshot .photo-wash {
+  display: block;
+  position: absolute;
+  inset: -28px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(18px) brightness(0.63) saturate(1.1);
+  pointer-events: none;
+}
+.postcard .snapshot .photo {
+  position: relative;
+}
+.postcard .snapshot svg {
+  z-index: 1;
+}
+.quiet .photo-caption {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--edge);
+  padding: 6px;
+}
+.quiet .photo-caption .pin-tip > span:first-child::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  vertical-align: middle;
+  margin-inline-end: 8px;
+  border: 3px solid #dda230;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #835811;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .photo-pin::after {
+    animation: illuminate 1.6s ease-out 2;
+  }
+}
+@keyframes illuminate {
+  from {
+    transform: scale(0.7);
+  }
+  to {
+    transform: scale(1.24);
+    opacity: 0.65;
+  }
+}
+.quiet .photo-caption .text > span + span,
+.quiet .play-body:has(.postcard) .row button .text > span + span {
+  display: none;
+}
+.quiet .photo-caption .text {
+  font-size: clamp(19px, 5.8vw, 26px);
+}
+.quiet .photo-caption .pin-tip {
+  font-size: clamp(17px, 4.8vw, 21px);
+  font-weight: 400;
+  color: var(--accent);
+}
+.quiet .play-body:has(.postcard) .row button {
+  font-size: clamp(18px, 5vw, 23px);
+  min-height: 58px;
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  .play-body:has(.postcard) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+  }
+  .postcard {
+    grid-area: 1/1/3/2;
+    height: 100%;
+  }
+  .quiet .photo-caption .text {
+    font-size: 19px;
+  }
+  .quiet .photo-caption .pin-tip {
+    font-size: 17px;
+  }
+  .quiet .play-body:has(.postcard) .row button {
+    font-size: 17px;
+    min-height: 48px;
+  }
+}
+
+.play-body:has(.pair-story) {
+  gap: 10px;
+}
+.play-body .pair-story .detail-label {
+  font-size: clamp(19px, 5.6vw, 26px);
+  min-height: 54px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.play-body .pair-story .detail-frame {
+  background: linear-gradient(#0b4242e3, #182c26dd), var(--tiles);
+}
+.play-body:has(.pair-story) .match-heading {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--edge);
+  border-radius: 18px;
+  padding: 8px;
+}
+@media (orientation: landscape) and (max-height: 490px) {
+  .play-body:has(.pair-story) {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+  }
+  .play-body:has(.pair-story) .snapshot {
+    grid-row: 1;
+  }
+  .play-body .pair-story .detail-label {
+    min-height: 38px;
+    font-size: 17px;
   }
 }

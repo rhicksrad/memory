@@ -93,6 +93,15 @@ test('family books cannot contain external image URLs', () => {
     const version = { ...expanded, photoFocus: [[value]] };
     assert.equal(validate(version), version);
   }
+  const pinned = { ...expanded, photoFocus: [[[50, 25, 4]]], photoPins: [[0]] };
+  assert.equal(validate(pinned), pinned);
+  const special = { ...pinned, pairEndings: [[0, 0, b.greeting, b.greeting]] };
+  assert.equal(validate(special), special);
+  assert.throws(() => validate({ ...special, pairEndings: [[1, 0, b.greeting, b.greeting]] }));
+  for (const photoPins of [[], [[-1]], [[0, 0]], [[1]], [['0']]]) {
+    assert.throws(() => validate({ ...pinned, photoPins }));
+  }
+  assert.throws(() => validate({ ...pinned, photoFocus: [[null]] }));
   for (const photoFocus of [
     [],
     [[]],

@@ -166,10 +166,13 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await progress(), saved);
     }
     if (await p.getByText('Photo words', { exact: true }).count()) {
-      await p.getByText('Photo words', { exact: true }).click();
+      await p.locator('button').filter({ hasText: 'Photo words' }).click();
       const photoName = await p.locator('.photo-line .answer [lang=en]').innerText();
       await p.locator('.save-word').click();
       await p.reload();
+      await p.locator('.hero').waitFor();
+      assert.equal(await p.locator('.shortcuts button').count(), 4);
+      await p.locator('.word-link').click();
       await p.locator('.saved-link').click();
       await p.locator('.kept-word').click();
       assert.equal(await p.locator('.photo-line .answer [lang=en]').innerText(), photoName);
@@ -178,7 +181,18 @@ for (const engine of [chromium, webkit]) {
       await p.locator('.album-button').click();
       assert.equal(await progress(), saved);
     }
-    await p.locator('.snapshot').click();
+    const pin = p.locator('.photo-pin').first();
+    if (await pin.count()) {
+      const label = await pin.getAttribute('aria-label');
+      const title = await p.locator('.snapshot img').getAttribute('alt');
+      await pin.click();
+      await p.waitForSelector('.detail.close-up');
+      assert.equal(await p.locator('.photo-line .answer span').first().textContent(), label);
+      await p.locator('.play-actions .primary').click();
+      assert.equal(await p.locator('.snapshot img').getAttribute('alt'), title);
+      assert.equal(await progress(), saved);
+    }
+    await p.locator('.snapshot svg').click();
     await p.locator('.viewer[open] button').click();
     await p.locator('.viewer').waitFor({ state: 'detached' });
     for (const [width, height] of [
