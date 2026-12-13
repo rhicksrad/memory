@@ -3,9 +3,12 @@ import clips from './js/george-index.js?packed';
 import { sample, backdropFiles } from './js/chapters.js';
 // Offline support: cache the app shell, serve it cache-first, and refresh
 // the cache in the background so updates arrive on the next visit.
-const VERSION = 'kim-v28';
+const VERSION = 'kim-v29';
 const SHELL = [
   ...backdropFiles,
+  'assets/art/games/scenes.webp',
+  'assets/art/games/puzzles.webp',
+  'assets/art/games/letters.webp',
   ...sample.pictures.map((id) => 'assets/art/' + id + '.webp'),
   ...sample.art.map((id) => 'assets/art/scenes/' + id + '.webp'),
   './',
@@ -16,7 +19,11 @@ const SHELL = [
   'js/voice-files.js',
   'js/george-index.js',
   'js/puzzles.js',
+  'js/word-clues.js',
   'js/classics.js',
+  'js/classics-en.js',
+  'js/en-cross.js',
+  'js/en-groups.js',
   'js/parlour.js',
   'js/catalog.js',
   'js/everyday.js',
@@ -25,6 +32,7 @@ const SHELL = [
   'js/chapters.js',
   'js/book-storage.js',
   'css/book.css',
+  'css/english-boards.css',
   'about.html',
   'manifest.webmanifest',
   'css/styles.css',

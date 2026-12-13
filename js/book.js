@@ -1,3 +1,5 @@
+import { crossword as englishCrossword } from './en-cross.js';
+import { linkPuzzle as englishLinks, wordSearch as englishSearch } from './en-groups.js';
 import { flipButton } from './flip.js';
 import { speak, stopSpeech, useEditionVoices } from './narration.js';
 import { ladder } from './classics.js';
@@ -152,6 +154,29 @@ function setting() {
   if (view === places) return 'garden';
   return 'courtyard';
 }
+function position(label, index, total) {
+  const number = (n) => n.toLocaleString(state.lang ? 'en' : 'fa-IR');
+  return label[state.lang] + ' ' + number(index + 1) +
+    (total ? (state.lang ? ' of ' : ' از ') + number(total) : '');
+}
+function tripProgress(trip) {
+  if (trip.tasks.length < 2 || tripKey(trip) === practiceKey(3)) return '';
+  return position(['مرحلهٔ', 'Step'], trip.at, trip.tasks.length);
+}
+const roundLabel = ['دور', 'Round'];
+const pageLabel = ['صفحهٔ', 'Page'];
+const wordLabel = ['واژهٔ', 'Word'];
+function progressLabel() {
+  if (view === run) return tripProgress(state.trip);
+  if ([cross, hunt, links, hidden, classicPuzzle].includes(view))
+    return position(roundLabel, puzzleState()[mode].round);
+  if (view === browse) return position(pageLabel, photoPage.pos, book.album.length);
+  if (view === photoWords) return position(wordLabel, lineIndex, book.photoWords[photoIndex].length);
+  if (view === savedCard) return position(wordLabel, review.pos, review.ids.length);
+  if (view === myWords && savedIds.length > perPage)
+    return position(pageLabel, shelfOffset / perPage, Math.ceil(savedIds.length / perPage));
+  return '';
+}
 function page(title, ...body) {
   stop();
   const main = view === home;
@@ -200,7 +225,8 @@ function page(title, ...body) {
   const paintingURL = new URL('assets/art/' + path + '.webp', document.baseURI);
   html.style.setProperty('--painting', 'url("' + paintingURL.href + '")');
   html.style.setProperty('--focus', focalPoint + '%');
-  document.title = [book.title[state.lang], book.title[1 - state.lang]].join(' · ');
+  document.title = (title ? [title[state.lang], book.title[state.lang]]
+    : [book.title[state.lang], book.title[1 - state.lang]]).join(' · ');
   html.dir = state.lang ? 'ltr' : 'rtl';
   html.lang = state.lang ? 'en' : 'fa';
   html.className = [state.large ? 'large' : '', state.contrast ? 'contrast' : ''].join(' ');
@@ -222,6 +248,8 @@ function page(title, ...body) {
       { lang: state.lang ? 'fa' : 'en' },
     ),
   );
+  const progress = progressLabel();
+  if (progress) top.querySelector('h1').append(h('small', { class: 'progress-label', ...script() }, progress));
   const content = [
     warning
       ? txt(
@@ -251,6 +279,8 @@ function page(title, ...body) {
   focus.focus({ preventScroll: true });
 }
 function banner(i) {
+  if (i === 4 && book === sample)
+    return h('div', { class: 'banner game-picture' }, coverArt('scenes', 5));
   return h('div', { class: 'banner' }, art(i));
 }
 function art(i) {
@@ -365,12 +395,12 @@ function shortcuts() {
       action,
       cls,
     );
-  const shoes = sampleBook ? 2 : book.words.findIndex(([, en]) => /heel/i.test(en));
+  const shoes = sampleBook ? 4 : book.words.findIndex(([, en]) => /heel/i.test(en));
   const pair = shoes >= 0 ? shoes : 8;
   return h(
     'div',
     { class: 'shortcuts' },
-    card(wordTitle, 'word-link', tile(4, false), () => {
+    card(wordTitle, 'word-link', tile(sampleBook ? 0 : 4, false), () => {
       query = '';
       resultOffset = 0;
       pictures();
@@ -473,25 +503,28 @@ function home() {
         ? [0, 1, 3, 5, 5, 2, 2, 4][Math.floor(set / 6)]
         : 0;
 
-  const last = state.resumeOrder?.find((id) => (id === 'story' ? !!trip : inProgress(id)));
+  const last = puzzleState().resumeOrder?.find((id) => (id === 'story' ? !!trip : inProgress(id)));
   const puzzle = inProgress(last) ? puzzleList()[last] : null;
   const wordCount = state.minutes === 10 ? 18 : state.minutes === 5 ? 12 : 6;
   const heading = puzzle?.title ?? (current ? titleFor(current) : (book.greetings?.[s] ?? book.greeting));
+  const progress = puzzle ? position(roundLabel, puzzleState()[last].round) : trip && tripProgress(trip);
+  const cover = puzzle ? coverArt(...miniatures[last].slice(0, 2))
+    : book === sample && current && current.set == null && !current.review
+      ? coverArt('scenes', current.scene + 1) : null;
   const hero = h(
     'section',
     { class: 'hero' },
     h(
       'div',
-      { class: 'panorama' },
-      puzzle
-        ? h('img', { class: 'scene', src: 'assets/art/' + backdrops[puzzle.setting][0] + '.webp', alt: '' })
-        : art(s),
+      { class: 'panorama' + (cover ? ' game-picture' : '') },
+      cover || art(s),
     ),
     h(
       'div',
-      { class: 'invitation' },
+      { class: 'invitation' + (puzzle || trip ? ' resuming' : '') },
       txt(heading, 'heading', 'h1'),
-      puzzle || trip ? null : h('div', { class: 'session-note' }, icon('clock'),
+      progress ? h('div', { class: 'session-note', ...script() }, progress)
+        : puzzle || trip ? null : h('div', { class: 'session-note' }, icon('clock'),
         state.lang ? state.minutes + ' min' : state.minutes.toLocaleString('fa-IR') + ' دقیقه',
         h('span', { 'aria-hidden': true }, '·'),
         state.lang ? wordCount + ' words'
@@ -515,6 +548,11 @@ function home() {
     companion?.shortcut(state.lang),
   );
 }
+// Legacy boards contain Persian letters. Never feed a saved guess to a
+// different alphabet. The surrounding story, album and shoe game stay shared.
+const puzzleState = () => (state.lang ? (state.englishPuzzles ??= {}) : state);
+const script = () => (state.lang ? { lang: 'en', dir: 'ltr' } : { lang: 'fa', dir: 'rtl' });
+const crosswordSource = () => (state.lang ? englishCrossword : undefined);
 const hiddenTitle = ['واژهٔ پنهان', 'Hidden word'];
 const linksTitle = ['واژه‌های مرتبط', 'Word links'];
 const crossTitle = ['جدول کلمات', 'Crossword'];
@@ -522,19 +560,22 @@ const searchTitle = ['واژه‌یابی', 'Word search'];
 const nextRound = ['دور بعد', 'Next round'];
 function cross() {
   view = cross;
-  const game = (state.cross ??= { round: 0, at: 0, input: '', fixed: [] });
-  const { entries, entry, empty, cells, done } = crossView(game);
+  const game = (puzzleState().cross ??= { round: 0, at: 0, input: '', fixed: [] });
+  const { entries, entry, empty, cells, done } = crossView(game, crosswordSource());
   const play = (action) => {
-    playCross(game, action);
+    playCross(game, action, crosswordSource());
     savePuzzle();
     cross();
   };
   const again = () => {
-    state.cross = { round: game.round + 1, at: 0, input: '', fixed: [] };
+    puzzleState().cross = { round: game.round + 1, at: 0, input: '', fixed: [] };
     savePuzzle();
     cross();
   };
-  const direction = entry.across ? 'افقی' : 'عمودی';
+  const direction = entry.across ? ['افقی', 'Across'] : ['عمودی', 'Down'];
+  const cue = game.miss
+    ? ['حروف را عوض کنید', 'Try different letters'][state.lang]
+    : position(direction, game.at, entries.length);
   const ready = empty.length === game.input.length;
   page(
     crossTitle,
@@ -545,13 +586,13 @@ function cross() {
         ? txt(['جدول کامل شد', 'Puzzle complete'], 'puzzle-instruction')
         : h(
             'div',
-            { class: 'puzzle-instruction clue', dir: 'rtl', lang: 'fa' },
-            h('strong', {}, (game.miss ? 'دوباره' : direction) + ' · '),
+            { class: 'puzzle-instruction clue', ...script() },
+            h('strong', {}, cue + ' · '),
             entry.clue,
           ),
       h(
         'div',
-        { class: 'cross-grid', dir: 'rtl', lang: 'fa' },
+        { class: 'cross-grid', ...script() },
         cells.map((letter, i) => {
           if (!entries.some((e) => e.cells.includes(i))) return h('span', { class: 'block' });
           const active = entry.cells.includes(i) && !done;
@@ -562,14 +603,17 @@ function cross() {
               (active ? ' active' : '') +
               (empty[game.input.length] === i ? ' cursor' : '') +
               (game.fixed.includes(i) ? ' filled' : ''),
-            { 'aria-label': letter || 'خانهٔ ' + (i + 1), disabled: done },
+            {
+              'aria-label': letter || (state.lang ? 'Square ' + (i + 1) : 'خانهٔ ' + (i + 1).toLocaleString('fa-IR')),
+              disabled: done,
+            },
           );
         }),
       ),
       !done
         ? h(
             'div',
-            { class: 'cross-bank', dir: 'rtl', lang: 'fa' },
+            { class: 'cross-bank', ...script() },
             entry.bank.map((c) => btn(c, () => play(c), '', { disabled: ready && !game.miss })),
           )
         : null,
@@ -579,27 +623,31 @@ function cross() {
       : actions(
           btn(['بررسی', 'Check'], () => play('check'), 'primary', { disabled: !ready || game.miss }),
           btn(['پاک کردن', 'Undo'], () => play('undo'), '', { disabled: !game.input }),
-          btn(['راهنما', 'Hint'], () => play('hint')),
+          btn(['نمایش حرف', 'Show letter'], () => play('hint')),
         ),
   );
 }
 function hunt() {
   view = hunt;
-  const game = (state.hunt ??= { round: 0, found: {} });
-  const { board, lines } = wordSearch(game.round);
+  const game = (puzzleState().hunt ??= { round: 0, found: {} });
+  const puzzle = (state.lang ? englishSearch : wordSearch)(game.round);
+  const { board, lines } = puzzle;
   const done = Object.keys(game.found).length === lines.length;
+  const target = lines.findIndex((_, i) => !game.found[i]);
   const play = (i) => {
-    selectEnd(game, i);
+    selectEnd(game, i, puzzle);
     savePuzzle();
     hunt();
   };
   const again = () => {
-    state.hunt = { round: game.round + 1, found: {} };
+    puzzleState().hunt = { round: game.round + 1, found: {} };
     savePuzzle();
     hunt();
   };
   const hint = () => {
-    game.start = lines.find((l, i) => !game.found[i]).path[0];
+    const { path } = lines[target];
+    if (game.hint) return play(path.at(-1));
+    game.start = path[0];
     game.hint = true;
     game.miss = false;
     savePuzzle();
@@ -607,11 +655,13 @@ function hunt() {
   };
   const prompt = done
     ? ['همهٔ واژه‌ها پیدا شدند', 'All words found']
-    : game.start != null
-      ? ['حرف آخر را بزنید', 'Tap the last letter']
-      : game.miss
-        ? ['از حرف اول شروع کنید', 'Start with the first letter']
-        : ['حرف اول و آخر را بزنید', 'Tap the first and last letters'];
+    : game.hint
+      ? ['حرف آخر «' + lines[target].word + '» را بزنید', 'Tap the last letter of ' + lines[target].word]
+      : game.start != null
+        ? ['حرف آخر را بزنید', 'Tap the last letter']
+        : game.miss
+          ? ['دوباره حرف اول را بزنید', 'Try again. Tap the first letter.']
+          : ['حرف اول و آخر را بزنید', 'Tap the first and last letters'];
   page(
     searchTitle,
     h(
@@ -620,14 +670,14 @@ function hunt() {
       txt(prompt, 'puzzle-instruction'),
       h(
         'div',
-        { class: 'targets', dir: 'rtl', lang: 'fa' },
+        { class: 'targets', ...script() },
         lines.map(({ word }, i) =>
           h(
             'span',
             {
               class: game.found[i]
                 ? 'found'
-                : game.hint && lines.findIndex((_, n) => !game.found[n]) === i
+                : game.hint && target === i
                   ? 'seeking'
                   : '',
             },
@@ -637,7 +687,7 @@ function hunt() {
       ),
       h(
         'div',
-        { class: 'hunt-grid', dir: 'rtl', lang: 'fa' },
+        { class: 'hunt-grid', ...script() },
         board.map((c, i) =>
           btn(
             c,
@@ -650,22 +700,22 @@ function hunt() {
     ),
     done
       ? actions(btn(nextRound, again, 'primary'), btn(placeTitle, places))
-      : actions(btn(['راهنما', 'Hint'], hint), btn(placeTitle, places)),
+      : actions(btn(game.hint ? ['نمایش واژه', 'Show word'] : ['راهنما', 'Hint'], hint), btn(placeTitle, places)),
   );
 }
 
 function hidden() {
   view = hidden;
-  const game = (state.hidden ??= { round: 0, input: '', used: '', fixed: [], last: '' });
-  const { id, answer, slots, available, locked, letters, solved } = wordView(game);
+  const game = (puzzleState().hidden ??= { round: 0, input: '', used: '', fixed: [], last: '' });
+  const { id, answer, clue, slots, available, locked, letters, solved } = wordView(game, state.lang);
   const play = (action) => {
-    playLetter(game, action);
+    playLetter(game, action, state.lang);
     savePuzzle();
     hidden();
-    if (wordView(game).solved && state.sound) speak(wordAt(id)[1]);
+    if (wordView(game, state.lang).solved && state.sound) speak(wordAt(id)[1]);
   };
   const next = () => {
-    state.hidden = { round: game.round + 1, input: '', used: '', fixed: [], last: '' };
+    puzzleState().hidden = { round: game.round + 1, input: '', used: '', fixed: [], last: '' };
     savePuzzle();
     hidden();
   };
@@ -678,23 +728,29 @@ function hidden() {
     );
   const ready = !slots.includes('');
   const marks = evaluateGuess(answer, game.last);
+  const theme = sets[Math.floor((id - first) / 6)].title[state.lang];
+  // Skip a theme that names the word, such as "A cup of coffee".
+  const topic = theme.toUpperCase().includes(answer) ? '' : ' · ' + theme;
   const caption = game.last
     ? marks.includes('move')
-      ? ['جای حروف طلایی را عوض کنید', 'Move the gold letters']
+      ? ['حروف طلایی را در جای دیگری بزنید', 'Try the gold letters in new spots']
       : ['با حروف باقی‌مانده ادامه دهید', 'Use the remaining letters']
-    : game.input
-      ? [slots.map((c) => c || '·').join(''), ready ? 'Check your word' : 'Build a Farsi word']
-      : ['با حروف زیر واژه بسازید', 'Build a Farsi word'];
-  const clue = sets[Math.floor((id - first) / 6)].title;
+    : game.clue
+      ? state.lang ? [null, clue] : [clue, null]
+      : ready
+        ? ['واژه را بررسی کنید', 'Check your word']
+        : state.lang
+          ? [null, 'Find a ' + answer.length + '-letter word' + topic]
+          : ['واژه‌ای ' + answer.length.toLocaleString('fa-IR') + ' حرفی بسازید' + topic, null];
   page(
     hiddenTitle,
     h(
       'div',
       { class: 'riddle' },
-      txt(game.clue && !game.input && !game.last ? clue : caption, 'puzzle-instruction'),
+      txt(caption, 'puzzle-instruction'),
       h(
         'div',
-        { class: 'spelling', dir: 'rtl', lang: 'fa' },
+        { class: 'spelling', ...script() },
         slots.map((letter, i) =>
           h(
             'span',
@@ -705,7 +761,7 @@ function hidden() {
       ),
       h(
         'div',
-        { class: 'letter-bank', dir: 'rtl', lang: 'fa' },
+        { class: 'letter-bank', ...script() },
         letters.map((c) => {
           const known = game.used.includes(c);
           return btn(c, () => play(c), known && available.includes(c) ? 'needed' : '', {
@@ -717,31 +773,34 @@ function hidden() {
     actions(
       btn(['بررسی', 'Check'], () => play('check'), 'primary', { disabled: !ready }),
       btn(['پاک کردن', 'Undo'], () => play('undo'), '', { disabled: !game.input && !game.last }),
-      btn(game.clue ? ['یک حرف', 'A letter'] : ['راهنما', 'Hint'], () => play('hint')),
+      btn(game.clue ? ['نمایش حرف', 'Show letter'] : ['راهنما', 'Hint'], () => play('hint')),
     ),
   );
 }
 function links() {
   view = links;
-  const game = (state.links ??= { round: 0, picks: [], solved: [] });
-  const { groups, order } = linkPuzzle(game.round);
+  const game = (puzzleState().links ??= { round: 0, picks: [], solved: [] });
+  const puzzle = (state.lang ? englishLinks : linkPuzzle)(game.round);
+  const { groups, order } = puzzle;
   const done = game.solved.length === groups.length;
   const play = (action) => {
-    playLink(game, action);
+    playLink(game, action, puzzle);
     savePuzzle();
     links();
   };
   const next = () => {
-    state.links = { round: game.round + 1, picks: [], solved: [] };
+    puzzleState().links = { round: game.round + 1, picks: [], solved: [] };
     savePuzzle();
     links();
   };
+  const count = game.picks.length;
+  const category = game.clue != null ? groups[game.clue].title : ['واژه‌های مرتبط', 'Related words'];
   const caption = game.miss
-    ? ['یک واژه را عوض کنید', 'Try changing a word']
-    : game.picks.length === 4
+    ? ['یکی از واژه‌های انتخاب‌شده را بردارید', 'Tap a chosen word to remove it']
+    : count === 4
       ? ['گروه را بررسی کنید', 'Check this group']
-      : game.clue != null
-        ? groups[game.clue].title
+      : count || game.clue != null
+        ? [count.toLocaleString('fa-IR') + ' از ۴ · ' + category[0], count + '/4 · ' + category[1]]
         : ['چهار واژهٔ مرتبط را پیدا کنید', 'Find four related words'];
   page(
     linksTitle,
@@ -754,18 +813,19 @@ function links() {
           'div',
           { class: 'thread' },
           txt(groups[i].title),
-          h('span', { lang: 'fa', dir: 'rtl' }, groups[i].words.join(' · ')),
+          h('span', script(), groups[i].words.join(' · ')),
         ),
       ),
       !done
         ? h(
             'div',
-            { class: 'word-bank', dir: 'rtl', lang: 'fa' },
+            { class: 'word-bank', ...script() },
             order
               .filter((id) => !game.solved.includes(Math.floor(id / 4)))
               .map((id) =>
                 btn(groups[Math.floor(id / 4)].words[id % 4], () => play(id), 'link-word', {
                   'aria-pressed': String(game.picks.includes(id)),
+                  disabled: count === 4 && !game.picks.includes(id),
                 }),
               ),
           )
@@ -775,7 +835,7 @@ function links() {
       ? actions(btn(['دور بعد', 'Next round'], next, 'primary'), btn(placeTitle, places))
       : actions(
           btn(['بررسی', 'Check'], () => play('check'), 'primary', {
-            disabled: game.picks.length !== 4 || game.miss,
+            disabled: count !== 4 || game.miss,
           }),
           btn(
             ['پاک کردن', 'Clear'],
@@ -788,26 +848,28 @@ function links() {
             '',
             { disabled: !game.picks.length },
           ),
-          btn(['راهنما', 'Hint'], () => play('hint')),
+          btn(game.clue != null ? ['نمایش واژه', 'Show word'] : ['راهنما', 'Hint'], () => play('hint'), '', {
+            disabled: count === 4 && !game.miss,
+          }),
         ),
   );
 }
 
 // Never let opening a game by accident, or finishing it, displace the main bookmark.
 function inProgress(id) {
-  const g = state[id];
+  const g = puzzleState()[id];
   if (!g || g.done) return false;
   switch (id) {
     case 'cross':
-      return !!(g.input || g.fixed.length || g.at) && !crossView(g).done;
+      return !!(g.input || g.fixed.length || g.at) && !crossView(g, crosswordSource()).done;
     case 'hunt':
       return g.start != null || (Object.keys(g.found).length > 0 && Object.keys(g.found).length < 5);
     case 'links':
       return g.solved.length < 3 && !!(g.solved.length || g.picks.length || g.clue != null);
     case 'hidden':
-      return !!(g.input || g.used || g.fixed.length || g.clue) && !wordView(g).solved;
+      return !!(g.input || g.used || g.fixed.length || g.clue) && !wordView(g, state.lang).solved;
     case 'ladder':
-      return !!(g.steps.length || g.hint) && !ladder(g).done;
+      return !!(g.steps.length || g.hint) && !ladder(g, state.lang).done;
     case 'rack':
     case 'trail':
     case 'duet':
@@ -840,9 +902,13 @@ function enterPuzzle(id) {
 }
 // Only keep activity IDs. The boards and their answers stay in their own slots.
 function rememberMove(id) {
-  const order = (state.resumeOrder ?? []).filter((item) => item !== id);
-  if (id === 'story' || inProgress(id)) order.unshift(id);
-  state.resumeOrder = order;
+  // A shared story can be resumed in either language. Each puzzle belongs to one.
+  const targets = id === 'story' ? [state, state.englishPuzzles].filter(Boolean) : [puzzleState()];
+  for (const target of targets) {
+    const order = (target.resumeOrder ?? []).filter((item) => item !== id);
+    if (id === 'story' || inProgress(id)) order.unshift(id);
+    target.resumeOrder = order;
+  }
 }
 function savePuzzle() {
   rememberMove(mode);
@@ -858,6 +924,7 @@ let mode;
 function classicPuzzle() {
   view = classicPuzzle;
   parlour(mode, state, {
+    boards: puzzleState(),
     page,
     btn,
     txt,
@@ -868,22 +935,35 @@ function classicPuzzle() {
     placeTitle,
   });
 }
-// Painted windows with a miniature of each game's actual interaction.
+// The paintings contain no type. Draw the tiles in the player's current alphabet.
+function coverArt(sheet, index) {
+  const columns = sheet === 'puzzles' ? 2 : 3;
+  return h('span', {
+    class: 'cover-art',
+    'aria-hidden': true,
+    style: {
+      backgroundImage: 'url("assets/art/games/' + sheet + '.webp")',
+      backgroundSize: columns * 100 + '% 200%',
+      backgroundPosition: (index % columns) * 100 / (columns - 1) + '% ' + Math.floor(index / columns) * 100 + '%',
+    },
+  });
+}
 const miniatures = {
-  hidden: ['نـرگس', '10120'],
-  links: ['گل|چاپ|دف|کتاب', '1101'],
-  cross: ['.ت.بار.ر.', '010111010'],
-  hunt: ['سربهیلبتپ', '100010001'],
-  rack: ['لگنساتب', '0021000'],
-  trail: ['باکدرمنان', '110110000'],
-  duet: ['سفر', '102'],
-  ladder: ['تار|بار|باد', '102'],
-  covered: ['رـحاـ', '10110'],
-  cipher: ['۱۲۳۲', '1020'],
+  cross: ['puzzles', 0, '.ت.بار.ر.', '.H.COT.T.', '010121010'],
+  hunt: ['puzzles', 1, 'بسنهریتیگ', 'OLEGAIRUK', '100010001'],
+  hidden: ['puzzles', 2, 'گلاـی', 'P_AR', '10021'],
+  links: ['puzzles', 3, 'موج|چای|دریا|قند', 'Sea|Tea|Bay|Cup', '1010'],
+  rack: ['letters', 0, 'پرتقالی', 'ORANGES', '0021000'],
+  trail: ['letters', 1, 'باکدغمنان', 'ROTESILYA', '110110000'],
+  duet: ['letters', 2, 'سفر', 'WIN', '102'],
+  ladder: ['letters', 3, 'تار|بار|باد', 'CAT|COT|DOT', '102'],
+  covered: ['letters', 4, 'قـیق', 'B_AT', '1011'],
+  cipher: ['letters', 5, '۲۱۴۳', '2143', '1020'],
 };
-function puzzleTile(id, title, open, scene) {
-  const [sample, shades] = miniatures[id];
-  const tokens = sample.includes('|') ? sample.split('|') : [...sample];
+function puzzleTile(id, title) {
+  const [sheet, index, fa, en, shades] = miniatures[id];
+  const preview = state.lang ? en : fa;
+  const tokens = preview.includes('|') ? preview.split('|') : [...preview];
   return btn(
     h(
       'span',
@@ -891,17 +971,17 @@ function puzzleTile(id, title, open, scene) {
       h(
         'span',
         { class: 'landscape' },
-        h('img', { class: 'scene', alt: '', src: 'assets/art/scenes/' + scene + '.webp' }),
+        coverArt(sheet, index),
         h(
           'span',
-          { class: 'mini mini-' + id, dir: 'rtl', lang: 'fa', 'aria-hidden': true },
+          { class: 'mini mini-' + id, ...script(), 'aria-hidden': true },
           tokens.map((c, j) => h('span', { class: c === '.' ? 'hole' : 'tone-' + shades[j] }, c)),
         ),
       ),
       txt(title),
       inProgress(id) ? bookmark() : null,
     ),
-    open,
+    () => enterPuzzle(id),
     'place puzzle-cover',
     { 'data-puzzle': id },
   );
@@ -930,7 +1010,7 @@ function places() {
             h(
               'span',
               {},
-              h('span', { class: 'landscape' }, art(5)),
+              h('span', { class: 'landscape' }, coverArt('scenes', 0)),
               txt(todayTitle),
               hasGame('daily') ? bookmark() : null,
             ),
@@ -944,7 +1024,7 @@ function places() {
                 h(
                   'span',
                   {},
-                  h('span', { class: 'landscape' }, art(i)),
+                  h('span', { class: 'landscape' }, book === sample ? coverArt('scenes', i + 1) : art(i)),
                   txt(i === 3 ? pairTitle() : title),
                   hasGame(practiceKey(i)) ? bookmark() : null,
                 ),
@@ -956,9 +1036,7 @@ function places() {
         ]
       : Object.entries(puzzleList())
           .filter(([, entry]) => (entry.open === classicPuzzle) === (shelf === 2))
-          .map(([id, entry]) =>
-            puzzleTile(id, entry.title, () => enterPuzzle(id), backdrops[entry.setting][0].split('/')[1]),
-          );
+          .map(([id, entry]) => puzzleTile(id, entry.title));
   page(
     placeTitle,
     h(
@@ -1025,6 +1103,8 @@ function advance(credit) {
     state.visits[k] = (state.visits[k] || 0) + 1;
   }
   if (t.at === t.tasks.length) {
+    finishedGame = tripKey(t) === 'daily' ? { title: todayTitle, cover: 0 }
+      : { title: titleFor(t.tasks[0]), cover: task.set == null ? task.scene + 1 : 0 };
     state.trip = state.paused?.daily ?? null;
     if (state.trip) delete state.paused.daily;
     state.games++;
@@ -1036,6 +1116,7 @@ function advance(credit) {
   }
 }
 const homeLabel = ['بازگشت به خانه', 'Back home'];
+let finishedGame;
 const noteTitle = ['برای شما', 'A note for you'];
 function note() {
   view = note;
@@ -1056,8 +1137,9 @@ function finish() {
   const memory = book.album[index];
   const line = book.photoWords?.[index][j];
   page(
-    line ? memory : ['این بار نوبت ماست', 'This time, it’s our turn'],
-    memory?.[2]
+    line ? memory : ['بازی تمام شد', 'Game complete'],
+    book === sample ? h('div', { class: 'game-picture finish-picture' }, coverArt('scenes', finishedGame.cover))
+    : memory?.[2]
       ? line
         ? detailPhoto(index, j)
         : albumPhoto(memory)
@@ -1069,10 +1151,11 @@ function finish() {
           photoLine(line, photoId(index, j)),
           btn(h('span', { class: 'listen' }, icon('letter'), txt(noteTitle)), note, 'note-link'),
         ]
-      : [txt(book.closing, 'prompt'), recordings(['voice'])]),
+      : [txt(book === sample ? finishedGame.title : book.closing, 'prompt'), recordings(['voice'])]),
     actions(
       btn(homeLabel, home, 'primary'),
-      state.trip ? btn(continueTitle, run) : btn(['یک بازی دیگر', 'Play more'], startDaily),
+      state.trip ? btn(['ادامهٔ بازی امروز', 'Continue today’s game'], run) :
+        btn(finishedGame.title === todayTitle ? ['بازی بعدی', 'Next game'] : todayTitle, startDaily),
     ),
   );
 }
@@ -1549,8 +1632,7 @@ function lookup() {
     illustration(selectedWord, true),
     h('section', { class: 'reading-copy' },
       saveControl(selectedWord, h('div', { class: 'word-position' },
-        state.lang ? 'Word ' + (pos + 1) + ' of ' + wordList.length
-          : 'واژهٔ ' + (pos + 1).toLocaleString('fa-IR') + ' از ' + wordList.length.toLocaleString('fa-IR'))),
+        position(wordLabel, pos, wordList.length))),
       ...translation(selectedWord, false)),
     actions(
       pos > 0 ? btn(h('span', {class: 'step'}, icon('previous'), txt(['قبلی', 'Previous'])),
@@ -1680,8 +1762,8 @@ function choose(task, prompt, ids, target, lead) {
     };
     const feedback = ok ? ['همین است!', 'That’s the one!'] : ['با هم ببینیم', 'Here it is'];
     page(
-      task.set == null ? titleFor(task) : feedback,
-      task.set == null ? txt(feedback, 'prompt') : null,
+      titleFor(task),
+      txt(feedback, 'prompt'),
       illustration(target, true),
       ...translation(target),
       actions(
@@ -1814,7 +1896,7 @@ function tray(task) {
       task.set == null && book.notes ? txt(book.notes[task.scene], 'sub') : null,
       txt(
         task.set != null
-          ? ['بزنید و گوش کنید.', 'Tap a picture to hear it.']
+          ? ['این سه تصویر را به خاطر بسپارید.', 'Remember these three pictures.']
           : ['به این سه تصویر نگاه کنید.', 'Take a look at these three.'],
         'prompt',
       ),
@@ -2070,7 +2152,7 @@ function music(task) {
     [0, 2, 3, 4],
     [4, 3, 1, 0],
   ][task.index % 4];
-  const controls = h('div', {});
+  const controls = h('div', { role: 'status' });
   const showNotes = () => {
     controls.replaceChildren(
       ...notes.map((n, i) =>
@@ -2084,6 +2166,7 @@ function music(task) {
     showNotes();
   };
   if (task.pick !== undefined) showNotes();
+  else controls.append(txt(['گوش کنید، سپس انتخاب کنید.', 'Listen, then choose.'], 'tune-tip'));
   const ask = (i) => {
     task.pick = i;
     move();
@@ -2106,7 +2189,7 @@ function music(task) {
       play,
       task.pick === undefined ? 'primary' : '',
     ),
-    task.pick !== undefined ? txt(book.artists, 'sub') : null,
+    task.pick !== undefined && book !== sample ? txt(book.artists, 'sub') : null,
     recordings(['song', 'second']),
     task.pick === undefined
       ? actions(

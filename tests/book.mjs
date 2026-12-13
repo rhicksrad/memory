@@ -1,4 +1,6 @@
-import { crossword, wordSearch, hiddenWord, linkPuzzle } from '../js/puzzles.js';
+import { hiddenWord } from '../js/puzzles.js';
+import { crossword } from '../js/en-cross.js';
+import { wordSearch, linkPuzzle } from '../js/en-groups.js';
 import { cipher, covered, ladder, wordBoard } from '../js/classics.js';
 import { chromium, webkit } from 'playwright';
 import { serve } from '../tools/serve.mjs';
@@ -338,12 +340,45 @@ try {
   }
   assert(finished);
   // Each puzzle should work on its own without replacing the daily bookmark.
+  const switchTo = (lang) => p.locator('header .plain[lang=' + lang + ']').click();
+  const checkScript = async (selector, lang, count = 1) => {
+    const english = lang === 'en';
+    const script = english ? '[lang=en][dir=ltr]' : '[lang=fa][dir=rtl]';
+    const samples = await p.locator(selector + script + ':visible').allInnerTexts();
+    assert.equal(samples.length, count, selector + ' in ' + lang);
+    for (const sample of samples) {
+      assert.match(sample, english ? /[a-z0-9]/i : /\p{Script=Arabic}/u);
+      assert.doesNotMatch(sample, english ? /\p{Script=Arabic}/u : /[a-z0-9]/i);
+    }
+  };
   const visit = async (id) => {
     await p.locator('.more').click();
     await p
       .locator('[data-shelf="' + (['cross', 'hunt', 'hidden', 'links'].includes(id) ? 1 : 2) + '"]')
       .click();
     await checkControls();
+    if (id === 'cross' || id === 'rack') {
+      const covers = '.puzzle-cover .mini';
+      const count = id === 'cross' ? 4 : 6;
+      const paintings = await p.locator('.puzzle-cover .cover-art:visible').evaluateAll((tiles) =>
+        Promise.all(
+          tiles.map(async (tile) => {
+            const { backgroundImage, backgroundPosition } = getComputedStyle(tile);
+            const image = new Image();
+            image.src = backgroundImage.match(/^url\(["']?(.+?)["']?\)$/)[1];
+            await image.decode();
+            return image.src + '#' + backgroundPosition;
+          }),
+        ),
+      );
+      assert.equal(new Set(paintings).size, count, 'Each game needs its own picture');
+      await checkScript(covers, 'en', count);
+      await switchTo('fa');
+      await checkScript(covers, 'fa', count);
+      await checkControls();
+      await switchTo('en');
+      await checkScript(covers, 'en', count);
+    }
     await p.locator('[data-puzzle="' + id + '"]').click();
     await checkControls();
   };
@@ -362,13 +397,28 @@ try {
   ]) {
     await p.setViewportSize({ width: 320, height: 568 });
     await visit(mode);
+    const board = ':is(.cross-bank, .hunt-grid, .letter-bank, .word-bank, .keys)';
+    await checkScript(board, 'en');
+    assert.equal(await p.locator('header .progress-label').innerText(), 'Round 1');
+    await switchTo('fa');
+    await checkScript(board, 'fa');
+    assert.equal(await p.locator('header .progress-label').innerText(), 'دور ۱');
+    await checkControls();
+    await switchTo('en');
     await check();
     await p.setViewportSize({ width: 667, height: 320 });
     await checkControls();
     await p.setViewportSize({ width: 375, height: 640 });
     if (mode === 'cross') {
-      const known = new Set();
-      for (const entry of crossword(0)) {
+      const entries = crossword(0);
+      const wrong = entries[0].bank.find((c) => !entries[0].word.includes(c));
+      for (const c of entries[0].word) await pick('.cross-bank', wrong);
+      await primary();
+      assert(await p.locator('.primary').isDisabled());
+      await click('Show letter');
+      assert.equal(await p.locator('.cross-cell.filled').innerText(), entries[0].word[0]);
+      const known = new Set([entries[0].cells[0]]);
+      for (const entry of entries) {
         for (const [j, i] of entry.cells.entries())
           if (!known.has(i)) {
             await pick('.cross-bank', entry.word[j]);
@@ -379,6 +429,13 @@ try {
     } else if (mode === 'hunt') {
       for (const [i, line] of wordSearch(0).lines.entries()) {
         const cells = p.locator('.hunt-cell');
+        if (i === 1) {
+          await click('Hint');
+          assert.equal(await p.locator('.targets .seeking').innerText(), line.word);
+          await click('Show word');
+          assert.equal(await p.locator('.targets .found').count(), 2);
+          continue;
+        }
         await cells.nth(line.path[0]).click();
         if (!i) {
           await p.reload();
@@ -396,28 +453,46 @@ try {
         await cells.nth(line.path.at(-1)).click();
       }
     } else if (mode === 'hidden') {
-      for (const c of hiddenWord(0).answer) await pick('.letter-bank', c);
+      const { answer } = hiddenWord(0, true);
+      assert.equal(answer, 'DOLPHIN');
+      await pick('.letter-bank', answer[0]);
+      await switchTo('fa');
+      assert.equal(await p.locator('.spelling[lang=fa][dir=rtl] .letter-cell').count(), 5);
+      await pick('.letter-bank', 'د');
+      await switchTo('en');
+      assert.equal(await p.locator('.spelling[lang=en][dir=ltr] .letter-cell').count(), 7);
+      await click('Hint');
+      assert.equal(await p.locator('.letter-cell').first().innerText(), 'D');
+      for (const c of answer.slice(1)) await pick('.letter-bank', c);
       await primary();
       await p.locator('.say-word').waitFor();
     } else if (mode === 'links') {
-      for (const { words } of linkPuzzle(0).groups) {
+      const groups = linkPuzzle(0).groups;
+      for (const word of [...groups[0].words.slice(0, 3), groups[1].words[0]]) await pick('.word-bank', word);
+      await primary();
+      assert(await p.locator('.primary').isDisabled());
+      await click('Hint');
+      assert.equal(await p.locator('.link-word[aria-pressed=true]').count(), 3);
+      await click('Show word');
+      await primary();
+      for (const { words } of groups.slice(1)) {
         for (const word of words) await pick('.word-bank', word);
         await primary();
       }
     } else if (mode === 'covered') {
-      for (const c of new Set(covered(0).word)) await pick('.keys', c);
+      for (const c of new Set(covered(0, true).word)) await pick('.keys', c);
     } else if (mode === 'cipher') {
-      for (const c of cipher(0).letters) await pick('.keys', c);
+      for (const c of cipher(0, true).letters) await pick('.keys', c);
       await primary();
     } else if (mode === 'ladder') {
       const g = { round: 0, steps: [] };
       for (let j = 0; j < 4; j++) {
-        const next = ladder(g).tip;
+        const next = ladder(g, true).tip;
         await pick('.keys', next);
         g.steps.push(next);
       }
     } else {
-      for (const { path } of wordBoard(mode, 0).solutions.slice(0, mode === 'duet' ? 6 : 5)) {
+      for (const { path } of wordBoard(mode, 0, true).solutions.slice(0, mode === 'duet' ? 6 : 5)) {
         for (const i of path) await p.locator('.keys button').nth(i).click();
         await primary();
       }
@@ -426,7 +501,18 @@ try {
     await checkControls();
     await p.getByText(mode === 'hidden' ? 'Next word' : 'Next round', { exact: true }).waitFor();
     await primary();
+    assert.equal(await p.locator('header .progress-label').innerText(), 'Round 2');
+    await checkScript(board, 'en');
     await p.locator('header .home').click();
+    if (mode === 'hidden') {
+      // Solving the English word should leave the Farsi bookmark intact.
+      await switchTo('fa');
+      assert.equal(await p.locator('.hero .heading [lang=fa]').innerText(), 'واژهٔ پنهان');
+      await primary();
+      assert.equal(await p.locator('.letter-cell').first().innerText(), 'د');
+      await p.locator('header .home').click();
+      await switchTo('en');
+    }
   }
   await p.locator('.pair-link').click();
   assert.equal(await p.locator('.pairs .card').count(), 12);

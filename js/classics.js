@@ -1,5 +1,6 @@
+import * as english from './classics-en.js';
 import { vocabulary } from './everyday.js';
-import { alphabet, clues, mix } from './puzzles.js';
+import { alphabet, clues, mix, wordClue } from './puzzles.js';
 
 // A finite house word list shared by three games. No network or typed input.
 // A pair of players may agree to accept an extra word on their own board.
@@ -52,8 +53,16 @@ const lexicon = [
     ...vocabulary.map(([s]) => s),
   ]),
 ].filter((w) => w.length >= 3 && w.length <= 7 && [...w].every((c) => alphabet.includes(c)));
-const small = lexicon.filter((w) => w.length === 3);
-const four = lexicon.filter((w) => w.length === 4);
+const latin = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+const libraries = [
+  { lexicon, racks, extra: [...'سانرمکبتردیالونش'] },
+  { lexicon: english.lexicon, racks: english.racks, extra: [...'AEIOUTRSNLDTSEAR'] },
+].map((library) => ({
+  ...library,
+  small: library.lexicon.filter((word) => word.length === 3),
+  four: library.lexicon.filter((word) => word.length === 4),
+  cache: new Map(),
+}));
 const fit = (word, letters) => {
   const pool = letters.slice(),
     path = [];
@@ -79,8 +88,8 @@ function trace(word, letters, path = []) {
   return null;
 }
 
-const cache = new Map();
-export function wordBoard(mode, round) {
+export function wordBoard(mode, round, en = false) {
+  const { cache, racks, extra, four, lexicon } = libraries[+en];
   if (cache.get(mode)?.round === round) return cache.get(mode);
   const trail = mode === 'trail';
   const seed = round * 173 + (mode === 'duet' ? 8803 : 929);
@@ -88,12 +97,11 @@ export function wordBoard(mode, round) {
   for (let t = 0; t < 16; t++) {
     const n = seed + 97 * t;
     const base = racks[round % racks.length];
-    const extra = mix([...'سانرمکبتردیالونش'], n);
     const letters = trail
       ? mix(four, n)
           .slice(0, 4)
           .flatMap((w, i) => (i % 2 ? [...w].reverse() : [...w]))
-      : mix([...base, ...extra].slice(0, 7), n * 17);
+      : mix([...base, ...mix(extra, n)].slice(0, 7), n * 17);
     const solutions = lexicon
       .filter((w) => letters.includes(w[0]))
       .flatMap((word) => {
@@ -102,10 +110,10 @@ export function wordBoard(mode, round) {
       })
       .sort((a, b) => b.word.length - a.word.length);
     if (!best || best.solutions.length < solutions.length) best = { round, letters, solutions };
-    if (best.solutions.length >= 14) break;
+    if (best.solutions.length >= 14 || (!trail && base.length === 7)) break;
   }
   // A future list change should never strand a player short of the target.
-  if (round && best.solutions.length < 6) return wordBoard(mode, 0);
+  if (round && best.solutions.length < 6) return wordBoard(mode, 0, en);
   cache.set(mode, best);
   return best;
 }
@@ -113,9 +121,9 @@ export function wordBoard(mode, round) {
 export function newBoard(round = 0) {
   return { round, path: [], found: [], points: [0, 0], turn: 0 };
 }
-export function playBoard(mode, g, action) {
+export function playBoard(mode, g, action, en = false) {
   if (g.done) return;
-  const { letters, solutions } = wordBoard(mode, g.round);
+  const { letters, solutions } = wordBoard(mode, g.round, en);
   const duel = mode === 'duet';
   const word = g.path.map((i) => letters[i]).join('');
   if (action === 'accept' && !g.ask) return;
@@ -140,20 +148,20 @@ export function playBoard(mode, g, action) {
     g.path = [];
     return;
   }
-  if (action === 'finish' && !duel) {
+  if (action === 'finish' && !duel && g.found.length >= 5) {
     g.done = true;
     return;
   }
   if (action === 'hint' && !duel) {
-    const next = solutions.find(
-      (s) => !g.found.includes(s.word) && s.path.slice(0, g.path.length).every((x, i) => x === g.path[i]),
-    );
-    if (next && next.word === word) {
+    const remaining = solutions.filter((s) => !g.found.includes(s.word));
+    if (remaining.some((s) => s.word === word)) {
       g.notice = 'ready';
       return;
     }
+    // A valid word followed by an extra tile is no longer a valid prefix.
+    const next = remaining.find((s) => g.path.every((tile, i) => tile === s.path[i]));
     if (next) g.path.push(next.path[g.path.length]);
-    else g.path = [solutions.find((s) => !g.found.includes(s.word)).path[0]];
+    else if (remaining.length) g.path = [remaining[0].path[0]];
     return;
   }
   if (action === 'pass' && duel) {
@@ -181,11 +189,9 @@ export function playBoard(mode, g, action) {
 
 // Find a four-step route, keeping branches so other valid solutions work too.
 const differs = (w, v) => [...w].filter((c, i) => c !== v[i]).length === 1;
-let routes;
-let neighbours;
-function prepareRoutes() {
-  neighbours = new Map(small.map((w) => [w, small.filter((v) => differs(w, v))]));
-  routes = small
+function prepareRoutes(small) {
+  const neighbours = new Map(small.map((w) => [w, small.filter((v) => differs(w, v))]));
+  const routes = small
     .map((goal) => {
       const distance = new Map([[goal, 0]]);
       let row = [goal];
@@ -196,9 +202,11 @@ function prepareRoutes() {
       return { goal, distance, row: row.filter((w) => neighbours.get(w).length >= 3) };
     })
     .filter((r) => r.row.length);
+  return { routes, neighbours };
 }
-export function ladder(g) {
-  if (!routes) prepareRoutes();
+export function ladder(g, en = false) {
+  const library = libraries[+en];
+  const { routes, neighbours } = (library.ladders ??= prepareRoutes(library.small));
   const { goal, row, distance } = routes[g.round % routes.length];
   const start = mix(row, 352 + g.round * 79)[0];
   const current = g.steps.at(-1) || start;
@@ -206,15 +214,15 @@ export function ladder(g) {
     neighbours.get(current).filter((w) => w !== start && !g.steps.includes(w)),
     g.round + g.steps.length * 47,
   );
-  const tip = choices.find((w) => distance.get(w) === distance.get(current) - 1);
+  const tip = choices.find((w) => distance.get(w) === 3 - g.steps.length);
   const options = mix(
     [...new Set([tip, ...choices].filter(Boolean))].slice(0, 6),
     g.round + 832 * g.steps.length,
   );
   return { goal, start, current, tip, options, done: current === goal };
 }
-export function playLadder(g, action) {
-  const { options, done } = ladder(g);
+export function playLadder(g, action, en = false) {
+  const { options, done } = ladder(g, en);
   if (done) return;
   g.hint = false;
   if (action === 'undo') g.steps.pop();
@@ -268,14 +276,15 @@ const sayings = `
   .replaceAll('\u200c', '')
   .trim()
   .split('\n');
-export function cipher(round) {
-  const phrase = sayings[round % sayings.length];
+export function cipher(round, en = false) {
+  const list = en ? english.sayings : sayings;
+  const phrase = list[round % list.length];
   const letters = mix([...new Set(phrase.replaceAll(' ', ''))], round * 929 + 78);
-  const keys = alphabet.filter((c) => letters.includes(c));
+  const keys = (en ? latin : alphabet).filter((c) => letters.includes(c));
   return { phrase, letters, keys };
 }
-export function playCipher(g, action) {
-  const { letters } = cipher(g.round);
+export function playCipher(g, action, en = false) {
+  const { letters } = cipher(g.round, en);
   if (g.done) return;
   if (typeof action === 'number') {
     g.at = action;
@@ -284,6 +293,7 @@ export function playCipher(g, action) {
   }
   if (action === 'undo') {
     delete g.map[g.at];
+    g.miss = false;
     return;
   }
   if (action === 'check') {
@@ -305,19 +315,34 @@ export function playCipher(g, action) {
   if (next !== -1) g.at = next;
 }
 
-const mystery = vocabulary.filter(
-  ([w]) => w.length >= 5 && w.length <= 9 && [...w].every((c) => alphabet.includes(c)),
+// Keep the original Persian shuffle. Begin the new English deck with a
+// five-letter answer, different from the first Hidden word.
+const mystery = mix(
+  vocabulary.filter(([w]) => w.length >= 5 && w.length <= 9 && [...w].every((c) => alphabet.includes(c))),
+  193,
 );
-export function covered(round) {
-  const [word, en] = mix(mystery, 193)[round % mystery.length];
+const englishMystery = mix(
+  vocabulary.filter(([, label]) => /^[a-z]{5,9}$/i.test(label)),
+  193,
+);
+const mango = englishMystery.findIndex(([, label]) => label === 'Mango');
+if (mango > 0) englishMystery.unshift(...englishMystery.splice(mango, 1));
+
+export function covered(round, en = false) {
+  const deck = en ? englishMystery : mystery;
+  const card = deck[round % deck.length];
+  const [fa, label] = card;
+  const word = en ? label.toUpperCase() : fa;
+  const clue = wordClue(word, en);
+  const letters = en ? latin : alphabet;
   const keys = mix(
-    [...new Set([...word, ...mix(alphabet, round + 241)])].slice(0, 20),
+    [...new Set([...word, ...mix(letters, round + 241)])].slice(0, 20),
     round * 153 + 21,
-  ).sort((a, b) => alphabet.indexOf(a) - alphabet.indexOf(b));
-  return { word, en, keys };
+  ).sort((a, b) => letters.indexOf(a) - letters.indexOf(b));
+  return { word, en: label, fa, clue, keys };
 }
-export function playCovered(g, c) {
-  const { word, keys } = covered(g.round);
+export function playCovered(g, c, en = false) {
+  const { word, keys } = covered(g.round, en);
   if (c === 'hint') c = [...word].find((k) => !g.used.includes(k));
   if (!keys.includes(c) || g.used.includes(c)) return;
   g.used += c;

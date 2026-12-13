@@ -1,0 +1,67 @@
+/* Show each clue and solved group title in the board's language. */
+.quiet .thread .text > span + span,
+.quiet .puzzle-instruction > span + span {
+  display: none;
+}
+
+/* Leave room for seven letter answers on small phones. */
+.spelling:lang(en) .letter-cell {
+  font-size: clamp(18px, 7cqw, 38px);
+}
+@container play (min-aspect-ratio: 6/5) {
+  .spelling {
+    gap: 2px;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .riddle .spelling .letter-cell {
+    font-size: clamp(16px, 3.5cqw, 26px);
+  }
+}
+
+/* Keep Latin word shapes legible and completed boards inside the tray. */
+.salon.complete .fa-line:lang(en) {
+  font-family: 'Atkinson Hyperlegible', sans-serif;
+  line-height: 1.25;
+}
+.salon .tally {
+  color: #ffdf9f;
+}
+@container play (min-aspect-ratio: 6/5) {
+  .salon .fa-line:lang(fa) {
+    line-height: 1.5;
+  }
+  .salon.ladder:not(.complete) .worktop {
+    grid-template-columns: 43% minmax(0, 1fr);
+  }
+  .salon.ladder .rung {
+    font-size: clamp(14px, 4cqw, 18px);
+  }
+  .salon.covered:not(.complete) .fa-line {
+    grid-row: span 3;
+  }
+  .salon.complete :is(.single, .rung) {
+    flex: 1;
+  }
+  .salon.complete .worktop {
+    gap: 3cqh;
+  }
+}
+/* Keep both the character and its code number inside each narrow key. */
+@container play (max-width: 345px) {
+  .play-body button.porcelain.symbol:lang(fa) {
+    line-height: 0.95;
+  }
+}
+@container play (min-aspect-ratio: 6/5) {
+  .play-body button.porcelain.symbol {
+    font-size: min(10.5cqh, 4cqw, 20px);
+    line-height: 0.97;
+  }
+  .salon.cipher .keys .porcelain {
+    font-size: min(12cqh, 5.6cqw, 29px);
+  }
+  .salon.cipher .symbol .corner {
+    font-size: min(8.4cqh, 3.1cqw, 13px);
+    white-space: nowrap;
+  }
+}
