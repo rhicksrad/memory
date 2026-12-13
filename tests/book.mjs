@@ -2,11 +2,18 @@ import { crossword, wordSearch, hiddenWord, linkPuzzle } from '../js/puzzles.js'
 import { cipher, covered, ladder, wordBoard } from '../js/classics.js';
 import { chromium, webkit } from 'playwright';
 import { serve } from '../tools/serve.mjs';
+import { buildSite } from '../tools/site.mjs';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const server = await serve(0);
+const temp = mkdtempSync(join(tmpdir(), 'memory-site-'));
+const site = join(temp, 'public');
+buildSite(site);
+const server = await serve(0, site);
 const browser = process.env.WEBKIT
   ? await webkit.launch({ executablePath: webkit.executablePath() })
   : await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
@@ -457,14 +464,30 @@ try {
     await p.reload();
     await p.waitForSelector('.hero span.scene');
   }
+  // A single CDN failure must not strand a new installation.
+  let attempts = 0;
+  if (!process.env.WEBKIT) {
+    await context.route('**/assets/art/scenes/theme-nowruz.webp', route => {
+      if (route.request().serviceWorker() && ++attempts === 1)
+        return route.fulfill({status:503, body:'Temporary outage'});
+      return route.continue();
+    });
+  }
   await p.evaluate(async () => {
     await navigator.serviceWorker.register('sw.js', { type: 'module' });
-    await navigator.serviceWorker.ready;
+    await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise((_, reject) => setTimeout(() => reject(Error('Offline install timed out')), 30000)),
+    ]);
   });
   if (process.env.WEBKIT) {
     server.close();
     server.closeAllConnections();
-  } else await context.setOffline(true);
+  } else {
+    assert.equal(attempts, 2);
+    await context.unroute('**/assets/art/scenes/theme-nowruz.webp');
+    await context.setOffline(true);
+  }
   await p.reload();
   await p.waitForSelector('.hero');
   // Use the real narration pipeline offline. A successful fallback to
@@ -496,4 +519,5 @@ try {
 } finally {
   await browser.close();
   server.close();
+  rmSync(temp, {recursive:true, force:true});
 }

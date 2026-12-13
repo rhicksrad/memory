@@ -41,6 +41,8 @@ The storybook and classic games play pre-rendered British English from Kokoro v1
 
 Run `node tools/george.mjs` from the checkout to generate missing clips with FFmpeg and Voice Studio on 127.0.0.1 port 7865. Commit the MP3s and generated index together. Run `node tools/george.mjs --check` to check coverage without a GPU.
 
+The Pages workflow runs `node tools/site.mjs` to collect a public site in a new `_site` directory. For faster offline setup it groups the original MP3s into files up to 384 KiB. The built index stores exact byte ranges. CI compares every published range with the original MP3 and simulates a failed download during installation.
+
 When using `npm start` on the same machine, custom English text can also be voiced by the local generator. Hosted pages never send it to that server. Text without a recording uses device speech when local generation is unavailable. See [private builds](deploy/README.md) for encrypted family narration.
 
 ### Family editions

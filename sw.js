@@ -1,8 +1,9 @@
-import clips from './js/george-index.js';
+import { audioFile } from './js/voice-files.js';
+import clips from './js/george-index.js?packed';
 import { sample, backdropFiles } from './js/chapters.js';
 // Offline support: cache the app shell, serve it cache-first, and refresh
 // the cache in the background so updates arrive on the next visit.
-const VERSION = 'kim-v26';
+const VERSION = 'kim-v27';
 const SHELL = [
   ...backdropFiles,
   ...sample.pictures.map((id) => 'assets/art/' + id + '.webp'),
@@ -12,6 +13,7 @@ const SHELL = [
   'js/book.js',
   'js/flip.js',
   'js/narration.js',
+  'js/voice-files.js',
   'js/george-index.js',
   'js/puzzles.js',
   'js/classics.js',
@@ -65,14 +67,32 @@ const SHELL = [
   'assets/icons/icon-512.png',
 ];
 
+// A transient error should retry only that file and leave the previous
+// release in control if the new cache cannot be completed.
+async function cacheAsset(cache, path) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const request = new Request(new URL(path, self.registration.scope), {
+        cache: attempt || !path.startsWith('assets/') ? 'reload' : 'default',
+      });
+      await cache.add(request);
+      return;
+    } catch (error) {
+      if (attempt >= 3) throw error;
+      await new Promise(resolve => setTimeout(resolve, 500 * 2 ** attempt));
+    }
+  }
+}
+
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(VERSION)
       .then(async (c) => {
-        await c.addAll([...new Set(SHELL)]);
-        const audio = Object.values(clips).map(id => 'assets/george/' + id + '.mp3');
-        for (let i = 0; i < audio.length; i += 32) await c.addAll(audio.slice(i, i + 32));
+        const paths = [...new Set([...SHELL, ...Object.values(clips).map(audioFile)])];
+        for (let i = 0; i < paths.length; i += 12) {
+          await Promise.all(paths.slice(i, i + 12).map(path => cacheAsset(c, path)));
+        }
       })
       .then(() => self.skipWaiting()),
   );

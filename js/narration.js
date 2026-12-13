@@ -1,3 +1,4 @@
+import { audioFile, extractAudio } from './voice-files.js';
 import clips from './george-index.js';
 
 let generation = 0;
@@ -58,7 +59,7 @@ function key(text) {
 }
 function source(text) {
   const k = key(text);
-  if (Object.hasOwn(clips, k)) return 'assets/george/' + clips[k] + '.mp3';
+  if (Object.hasOwn(clips, k)) return audioFile(clips[k]);
   if (Object.hasOwn(privateClips, k) && typeof privateClips[k] === 'string') {
     const bytes = Uint8Array.from(atob(privateClips[k]), c => c.charCodeAt(0));
     return URL.createObjectURL(new Blob([bytes], {type:'audio/mpeg'}));
@@ -90,7 +91,7 @@ export function narrate(parts) {
         if (!response.ok) throw Error('Clip unavailable');
         const bytes = await response.arrayBuffer();
         if (id !== generation) return;
-        const blob = new Blob([bytes], {type: 'audio/mpeg'});
+        const blob = extractAudio(bytes, clips[key(text)]);
         play(URL.createObjectURL(blob), rate, next, fallback);
       }).catch(fallback);
       return;

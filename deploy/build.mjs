@@ -1,3 +1,4 @@
+import { packVoices } from '../tools/site.mjs';
 import clips from '../js/george-index.js';
 import { voiceEdition } from '../tools/render-george.mjs';
 // Offline release builder. All three paths must be outside this checkout.
@@ -71,8 +72,7 @@ for (const path of [
   'js/book.js',
   'js/flip.js',
   'js/narration.js',
-  'js/george-index.js',
-  'assets/george',
+  'js/voice-files.js',
   'js/puzzles.js',
   'js/classics.js',
   'js/parlour.js',
@@ -90,6 +90,7 @@ for (const path of [
 ]) {
   cpSync(path, resolve(output, path), { recursive: true });
 }
+packVoices(output);
 out('book.bin', payload);
 out('lock.js', text('deploy/lock.js'));
 const styles = [text('css/book.css'), text('deploy/gate.css')];

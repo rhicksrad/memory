@@ -39,3 +39,24 @@ test('George plays without device speech and cancels earlier clips', async () =>
     delete globalThis.Audio;
   }
 });
+
+test('published recordings round-trip byte for byte with fewer than 60 downloads', async t => {
+  const {packVoices} = await import('../tools/site.mjs');
+  const {audioFile, extractAudio} = await import('../js/voice-files.js');
+  const {mkdtempSync, rmSync, readFileSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const {join} = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(),'memory-audio-'));
+  t.after(() => rmSync(dir, {recursive:true,force:true}));
+  const index = packVoices(dir);
+  const groups = new Map();
+  for (const [text,id] of Object.entries(clips)) {
+    const entry = index[text];
+    const path = audioFile(entry);
+    if (!groups.has(path)) groups.set(path, Uint8Array.from(readFileSync(join(dir,path))).buffer);
+    const blob = extractAudio(groups.get(path), entry);
+    assert.deepEqual(Buffer.from(await blob.arrayBuffer()), readFileSync(audioFile(id)), text);
+  }
+  assert(groups.size < 60);
+  assert.throws(() => extractAudio(new ArrayBuffer(1), index.pear), /Incomplete/);
+});
