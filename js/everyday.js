@@ -133,3 +133,17 @@ export function exampleParts(word, line) {
   }
   return null;
 }
+
+// Match only the whole name. A "pool cue" must not open the picture for "pool".
+export function relatedPhoto(sections, [persian, english]) {
+  const name = normalized(english),
+    fa = normalized(persian);
+  if (!name || !sections) return null;
+  for (const [i, section] of sections.entries()) {
+    const j = section.findIndex(
+      (line) => normalized(line[1]) === name || (fa && normalized(line[0]) === fa),
+    );
+    if (j !== -1) return { i, j };
+  }
+  return null;
+}

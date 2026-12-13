@@ -83,6 +83,30 @@ for (const engine of [chromium, webkit]) {
     for (const i of [0, 4, 15]) {
       await pictures.nth(i).click();
       await p.locator('.answer [lang=en]').waitFor();
+      const link = p.locator('.memory-link');
+      if (await link.count()) {
+        const word = await p.locator('.answer [lang=en]').innerText();
+        await link.click();
+        await p.locator('.photo-line .phrase').waitFor();
+        const detail = p.locator('.detail');
+        if (await detail.count()) {
+          const image = detail.locator('img');
+          await image.evaluate((img) => img.decode());
+          await detail.click();
+          assert(
+            await image.evaluate(
+              (img) =>
+                img.clientWidth > img.parentElement.clientWidth ||
+                img.clientHeight > img.parentElement.clientHeight,
+            ),
+          );
+          await detail.click();
+          assert.equal(await p.locator('.close-up').count(), 0);
+        }
+        await p.getByText('Back to word', { exact: true }).click();
+        assert.equal(await p.locator('.answer [lang=en]').innerText(), word);
+        assert.equal(await progress(), saved);
+      }
       await p.getByText('All pictures', { exact: true }).click();
     }
     await p.locator('header .home').click();

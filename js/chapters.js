@@ -112,6 +112,25 @@ export function validate(b) {
             section.length > 0 &&
             section.every((w) => list(w, 4) && w.every((x) => typeof x === 'string' && x.trim())),
         ))) ||
+    (b.photoFocus != null &&
+      (!b.photoWords ||
+        !list(b.photoFocus, b.album.length) ||
+        !b.photoFocus.every(
+          (row, i) =>
+            list(row, b.photoWords[i].length) &&
+            row.every(
+              (point) =>
+                point === null ||
+                (list(point, 3) &&
+                  point.every(Number.isFinite) &&
+                  point[0] >= 0 &&
+                  point[0] <= 100 &&
+                  point[1] >= 0 &&
+                  point[1] <= 100 &&
+                  point[2] > 1 &&
+                  point[2] <= 10),
+            ),
+        ))) ||
     (b.singers && (!list(b.singers, 2) || !b.singers.every(pair))) ||
     (b.notes && (!list(b.notes, 6) || !b.notes.every(pair))) ||
     (b.supper && (!Array.isArray(b.supper) || !b.supper.every((q) => pair(q) && groups[1].includes(q[2]))))
@@ -178,4 +197,12 @@ export function switchTrip(state, key, makeTasks) {
     state.trip = saved;
     delete state.paused[key];
   } else state.trip = { tasks: makeTasks(), at: 0 };
+}
+
+// Space each photo's words through one complete cycle, even for unequal sections.
+export function photoRotation(sections) {
+  return (sections || [])
+    .flatMap((section, i) => section.map((_, j) => ({ i, j, position: j / section.length })))
+    .sort((a, b) => a.position - b.position)
+    .map(({ i, j }) => ({ i, j }));
 }

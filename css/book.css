@@ -2237,3 +2237,149 @@ body:has(#app.playing) {
     padding: 4px;
   }
 }
+
+/* A linked illustration keeps its photo within reach above the listening buttons. */
+.picture-space.linked {
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+  flex-basis: min(74cqh, 105cqw, 445px);
+}
+.picture-space.linked .object {
+  width: min(100%, calc(100cqh - 78px));
+}
+.play-body .linked button.memory-link {
+  width: min(100%, 300px);
+  min-height: 0;
+  border-radius: 18px;
+  padding: 4px;
+  background: #e3f1ea;
+  color: #124f47;
+  border-color: #9dbeae;
+}
+.memory-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: clamp(18px, 5.2cqw, 21px);
+  line-height: 1.16;
+}
+.memory-title .text {
+  flex: 1;
+}
+.memory-title img {
+  width: 36%;
+  height: 56px;
+  border-radius: 14px;
+  object-fit: contain;
+}
+@container play (max-height:490px) and (min-height:320px) {
+  .picture-space.linked {
+    grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .picture-space.linked .object {
+    width: min(100%, 98cqh);
+  }
+  .linked .memory-title {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+  }
+  .linked .memory-title img {
+    width: 100%;
+    height: min(88px, 42cqh);
+  }
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  .play-body .picture-space.linked {
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .picture-space.linked .object {
+    width: min(100%, calc(100cqh - 65px));
+  }
+  .linked .memory-title {
+    display: flex;
+    font-size: 17px;
+  }
+  .linked .memory-title img {
+    height: 44px;
+    width: 36%;
+  }
+}
+/* One tap frames the detail. The listen buttons and the footer stay still. */
+.play-body button.snapshot.detail {
+  cursor: zoom-in;
+  padding: 4px;
+}
+.snapshot.detail.close-up {
+  cursor: zoom-out;
+}
+.snapshot .detail-stack {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 3px;
+}
+.snapshot .detail-frame {
+  display: block;
+  position: relative;
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+  direction: ltr;
+}
+.detail-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.close-up .detail-frame img {
+  --w: min(100cqw * var(--scale), 100cqh * var(--scale) * var(--ratio));
+  --h: calc(var(--w) / var(--ratio));
+  position: absolute;
+  width: var(--w);
+  height: var(--h);
+  max-width: none;
+  max-height: none;
+  /* Clamp at each edge. Centre any axis smaller than the viewport. */
+  left: clamp(
+    min(100% - var(--w), (100% - var(--w)) / 2),
+    50% - var(--cx) * var(--w),
+    max(0px, (100% - var(--w)) / 2)
+  );
+  top: clamp(
+    min(100% - var(--h), (100% - var(--h)) / 2),
+    50% - var(--cy) * var(--h),
+    max(0px, (100% - var(--h)) / 2)
+  );
+}
+.snapshot .detail-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: clamp(18px, 5cqw, 22px);
+  color: var(--sea);
+}
+.snapshot .detail-label svg {
+  position: static;
+  color: inherit;
+  background: none;
+  width: 1.14em;
+  height: 1.14em;
+  border: none;
+  padding: 0;
+}
+.contrast .linked button.memory-link,
+.contrast .snapshot .detail-label {
+  background: var(--card);
+  color: white;
+  border-color: white;
+}
