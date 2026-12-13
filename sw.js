@@ -2,7 +2,7 @@ import clips from './js/george-index.js';
 import { sample, backdropFiles } from './js/chapters.js';
 // Offline support: cache the app shell, serve it cache-first, and refresh
 // the cache in the background so updates arrive on the next visit.
-const VERSION = 'kim-v25';
+const VERSION = 'kim-v26';
 const SHELL = [
   ...backdropFiles,
   ...sample.pictures.map((id) => 'assets/art/' + id + '.webp'),
@@ -98,8 +98,11 @@ self.addEventListener('fetch', (e) => {
     return;
   e.respondWith(
     caches.open(VERSION).then(async (cache) => {
-      const cached = await cache.match(e.request, { ignoreSearch: true });
-      if (cached && e.request.url.includes('/assets/george/')) return cached;
+      // Pages varies responses by Accept-Encoding. Media requests may
+      // ask for identity encoding even though the installer fetched gzip.
+      const audio = e.request.url.startsWith(self.registration.scope + 'assets/george/');
+      const cached = await cache.match(e.request, { ignoreSearch: true, ignoreVary: audio });
+      if (audio && cached) return cached;
       const network = fetch(e.request)
         .then((res) => {
           if (res.ok && res.status !== 206) cache.put(e.request, res.clone());

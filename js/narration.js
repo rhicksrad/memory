@@ -79,7 +79,22 @@ export function narrate(parts) {
     };
     let src;
     try { src = source(text); } catch { return fallback(); }
-    if (src) return play(src, rate, next, fallback);
+    if (src) {
+      // Read each short MP3 in full so a media range request can never
+      // bypass the offline copy. Standalone books still use file URLs.
+      if (src.startsWith('blob:') || !window.location?.protocol.startsWith('http'))
+        return play(src, rate, next, fallback);
+      const controller = new AbortController();
+      current = () => controller.abort();
+      fetch(src, {signal: controller.signal}).then(async response => {
+        if (!response.ok) throw Error('Clip unavailable');
+        const bytes = await response.arrayBuffer();
+        if (id !== generation) return;
+        const blob = new Blob([bytes], {type: 'audio/mpeg'});
+        play(URL.createObjectURL(blob), rate, next, fallback);
+      }).catch(fallback);
+      return;
+    }
     // The classic room game joins up to four independently recorded lines.
     const sentences = text.trim().split(/(?<=[.!?])\s+/);
     if (sentences.length > 1 && sentences.every(s => Object.hasOwn(clips, key(s)))) {

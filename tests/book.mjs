@@ -467,14 +467,27 @@ try {
   } else await context.setOffline(true);
   await p.reload();
   await p.waitForSelector('.hero');
-  // Decode a real George clip from the offline cache, without device speech.
+  // Use the real narration pipeline offline. A successful fallback to
+  // platform speech must not make this test pass.
   assert.equal(await p.evaluate(async () => {
-    const {default: clips} = await import('./js/george-index.js');
-    const audio = new Audio('assets/george/' + clips.pear + '.mp3');
-    return new Promise(resolve => {
-      audio.oncanplay = () => resolve(audio.duration > 0);
-      audio.onerror = () => resolve(false);
-    });
+    const {speak, stopSpeech} = await import('./js/narration.js');
+    const original = HTMLMediaElement.prototype.play;
+    try {
+      return await new Promise(resolve => {
+        const timeout = setTimeout(() => resolve(false), 5000);
+        HTMLMediaElement.prototype.play = function () {
+          this.addEventListener('playing', () => {
+            clearTimeout(timeout);
+            resolve(this.duration > 0 && this.src.startsWith('blob:'));
+          }, {once:true});
+          return original.call(this);
+        };
+        speak('Pear');
+      });
+    } finally {
+      HTMLMediaElement.prototype.play = original;
+      stopSpeech();
+    }
   }), true);
   await primary();
   await p.locator('main').waitFor();

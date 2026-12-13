@@ -46,6 +46,7 @@ export function serve(port = Number(process.env.PORT) || 8080) {
       const file = path.join(root, p);
       if (!file.startsWith(root + path.sep)) throw new Error('outside root');
       const body = await fs.readFile(file);
+      if (file.endsWith('.mp3')) res.setHeader('Vary', 'Accept-Encoding, Range');
       res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
       res.end(body);
     } catch {

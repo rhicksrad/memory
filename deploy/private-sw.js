@@ -34,7 +34,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     caches
       .open(release)
-      .then(async (cache) => (await cache.match(path, { ignoreSearch: true })) || fetch(e.request)),
+      .then(async (cache) => (await cache.match(path, { ignoreSearch: true, ignoreVary: path.includes('/assets/george/') })) || fetch(e.request)),
   );
 });
 
