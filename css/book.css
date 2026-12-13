@@ -1214,7 +1214,7 @@ body:has(#app.playing) {
     min-height: 54px;
     padding: 4px;
   }
-  .welcome .more {
+  .welcome .other-games {
     align-self: start;
   }
   .shortcuts {
@@ -2105,5 +2105,135 @@ body:has(#app.playing) {
 @media (max-width: 355px) {
   .playing:has(.say-word) .play-actions button {
     font-size: min(1rem, 6.2vw);
+  }
+}
+
+/* Paused games */
+.other-games {
+  display: flex;
+  gap: 10px;
+}
+.other-games button {
+  flex: 1;
+  min-width: 0;
+}
+.today-link {
+  color: var(--sea);
+  background: #e1f1e9;
+  border-color: #96bcae;
+  padding: 5px;
+}
+.other-games:has(.today-link) button {
+  font-size: min(1rem, 5.5vw);
+  line-height: 1.23;
+}
+.other-games:has(.today-link) .more svg {
+  display: none;
+}
+.place,
+.topic {
+  position: relative;
+}
+.bookmark {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 9px;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px #42281288);
+}
+.bookmark svg {
+  display: block;
+  width: 27px;
+  height: 36px;
+  stroke: white;
+  stroke-width: 1.3;
+  background: transparent;
+  fill: #ae4624;
+  transform: scale(1.5);
+}
+.contrast .today-link {
+  background: var(--card);
+  color: white;
+  border-color: white;
+}
+.play-actions:has(button:nth-child(3)) {
+  gap: 7px;
+}
+.playing .play-actions:has(button:nth-child(3)) button {
+  font-size: clamp(17px, 5.3vw, 1rem);
+  line-height: 1.18;
+  padding-inline: 3px;
+}
+.album-index {
+  width: 100%;
+  display: grid;
+  gap: clamp(7px, 1.9cqh, 14px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(116px, 1fr);
+  height: 100%;
+  max-height: 790px;
+}
+.play-body .album-index .print-button {
+  min-height: 0;
+  border-radius: 16px;
+  box-shadow: 0 4px 9px #5e3d1210;
+  padding: 5px;
+  border: 2px solid var(--line);
+}
+.print-button[aria-current='true'] {
+  background: #deeee8;
+  color: #083e39;
+  border-color: var(--sea) !important;
+}
+.contrast .print-button[aria-current='true'] {
+  border-color: var(--accent) !important;
+}
+.print {
+  height: 100%;
+  width: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 5px;
+  align-items: center;
+  font-size: clamp(18px, 5.3cqw, 1rem);
+  line-height: 1.15;
+}
+.print img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  object-fit: cover;
+  object-position: 50% 55%;
+}
+@container play (min-aspect-ratio: 1/1) {
+  .album-index {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: minmax(70px, 1fr);
+  }
+}
+@container play (max-height:480px) {
+  .print .text span + span {
+    display: none;
+  }
+  .print {
+    font-size: min(1rem, 18px);
+  }
+}
+@container play (max-height: 320px) {
+  .print {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    font-size: clamp(16px, 2.6cqw, 19px);
+    overflow-wrap: anywhere;
+  }
+  .print img {
+    object-position: 50% 45%;
+  }
+}
+@media (max-height: 370px) and (orientation: landscape) {
+  .other-games:has(.today-link) button {
+    font-size: min(1rem, 20px);
+    padding: 4px;
   }
 }
