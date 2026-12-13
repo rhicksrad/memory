@@ -20,6 +20,10 @@ All photos shows a grid with the current picture highlighted. Opening the album 
 
 A private edition may include a `photoWords` array with one section per album entry. Each section is a nonempty list of `[Persian word, English word, Persian sentence, English sentence]` entries. The encrypted edition supplies these to album browsing, lookup and the end of a game. The closing message remains available under A note for you. Older editions still open without this field.
 
+When a revealed word matches a whole English or Persian name in the album, Our photo opens that example. Back returns to the same card. Endings rotate through all photo words once per cycle, even with different numbers of words per picture.
+
+An optional `photoFocus` array mirrors the sections and entries of `photoWords`. Each entry is either `null` for the full photo or `[x, y, zoom]`. Horizontal and vertical coordinates are percentages from the top left of the original image. Zoom must be greater than 1 and at most 10. Look closer frames that point without changing the source file. Whole photo restores the original view.
+
 Keep the original edition and recordings private and backed up. Clearing browser data can erase imported media and progress. An edition contains readable photos and text. Use a trusted, dedicated origin for sensitive material, since pages on the same origin can access browser storage. Device speech may use the platform's voice service. The app sends no recordings to a server.
 
 See `js/chapters.js` for the public content, edition validation and scheduling. The private artwork uses a 2 by 3 landscape atlas and a 4 by 4 vocabulary atlas. Do not commit personal editions. After deploying over HTTPS, load once online to install the offline shell.

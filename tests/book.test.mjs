@@ -1,7 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sample, plan, schedule, validate, switchTrip, tripKey, practiceKey } from '../js/chapters.js';
-import { daily, lesson } from '../js/everyday.js';
+import {
+  sample,
+  plan,
+  schedule,
+  validate,
+  photoRotation,
+  switchTrip,
+  tripKey,
+  practiceKey,
+} from '../js/chapters.js';
+import { daily, lesson, relatedPhoto } from '../js/everyday.js';
 test('each activity keeps its own place across restarts, including a daily review', () => {
   const tasks = daily(0, 3, { 24: { due: 0 } });
   assert.equal(tasks.at(-1).review, true);
@@ -80,7 +89,56 @@ test('family books cannot contain external image URLs', () => {
   assert.throws(() => validate({ ...b, greetings: [b.greeting] }));
   const expanded = { ...b, photoWords: [[['باغ', 'Garden', 'باغ ما', 'Our garden']]] };
   assert.equal(validate(expanded), expanded);
+  for (const value of [null, [0, 100, 1.5], [50, 25, 4]]) {
+    const version = { ...expanded, photoFocus: [[value]] };
+    assert.equal(validate(version), version);
+  }
+  for (const photoFocus of [
+    [],
+    [[]],
+    [[[1, 1, 0]]],
+    [[[101, 0, 3]]],
+    [[[20, 20, '3']]],
+    [[[20, 20, Infinity]]],
+  ]) {
+    assert.throws(() => validate({ ...expanded, photoFocus }));
+  }
   assert.throws(() => validate({ ...b, photoWords: [] }));
   assert.throws(() => validate({ ...b, photoWords: [[['باغ', 'Garden']]] }));
   assert.throws(() => validate({ ...b, tiles: 'https://example.com/pixel.jpg' }));
+});
+
+test('finish cards cover every word once with unequal photo word counts', () => {
+  const groups = [
+    [1, 2],
+    [1, 2, 3, 4],
+    [1, 2, 3],
+  ];
+  const cycle = photoRotation(groups);
+  assert.deepEqual(cycle.slice(0, 3), [
+    { i: 0, j: 0 },
+    { i: 1, j: 0 },
+    { i: 2, j: 0 },
+  ]);
+  assert.equal(cycle.length, 9);
+  for (const [index, row] of groups.entries()) {
+    assert.deepEqual(
+      cycle.filter(({ i }) => i === index).map(({ j }) => j),
+      row.map((_, i) => i),
+    );
+  }
+  assert.deepEqual(photoRotation(undefined), []);
+});
+test('photo links match a complete English or Persian name without matching partial words', () => {
+  const photos = [
+    [
+      ['چای', 'Tea'],
+      ['ته‌چین', 'Tahchin'],
+    ],
+    [['میز', 'Table']],
+  ];
+  assert.deepEqual(relatedPhoto(photos, ['ته چین', 'Saffron rice cake']), { i: 0, j: 1 });
+  assert.deepEqual(relatedPhoto(photos, ['میز غذاخوری', 'table']), { i: 1, j: 0 });
+  assert.equal(relatedPhoto(photos, ['قاشق چای‌خوری', 'Teaspoon']), null);
+  assert.equal(relatedPhoto(undefined, ['چای', 'Tea']), null);
 });

@@ -9,8 +9,19 @@ import {
   roundSet,
   exampleParts,
   wordMatches,
+  relatedPhoto,
 } from './everyday.js';
-import { sample, groups, schedule, plan, validate, tripKey, practiceKey, switchTrip } from './chapters.js';
+import {
+  sample,
+  groups,
+  schedule,
+  plan,
+  validate,
+  tripKey,
+  practiceKey,
+  switchTrip,
+  photoRotation,
+} from './chapters.js';
 import { localMedia } from './book-storage.js';
 import { h, shuffle } from './ui.js';
 
@@ -71,6 +82,7 @@ function icon(name) {
       search: 'M16 16L22 22 M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10',
       letter: 'M2 5H22V19H2Z M2 5L12 13L22 5',
       grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+      shrink: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6M7 10h6',
       zoom: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6M7 10h6M10 7v6',
       home: 'M2 11 12 3 22 11 M5 9V21H10V14H14V21H19V9',
       settings:
@@ -114,6 +126,7 @@ function page(title, ...body) {
     shelves,
     spread,
     photoWords,
+    wordMemory,
     note,
   ].includes(view);
   root.classList.toggle('welcome', main);
@@ -467,15 +480,19 @@ function note() {
 }
 function finish() {
   view = finish;
-  const count = state.games - 1,
-    index = count % book.album.length;
+  const count = state.games - 1;
+  const rotation = photoRotation(book.photoWords);
+  const { i: index, j } = rotation.length
+    ? rotation[count % rotation.length]
+    : { i: count % book.album.length };
   const memory = book.album[index];
-  const lines = book.photoWords?.[index];
-  const line = lines?.[Math.floor(count / book.album.length) % lines.length];
+  const line = book.photoWords?.[index][j];
   page(
     line ? memory : ['این بار نوبت ماست', 'This time, it’s our turn'],
     memory?.[2]
-      ? albumPhoto(memory)
+      ? line
+        ? detailPhoto(index, j)
+        : albumPhoto(memory)
       : book.cover
         ? h('img', { class: 'photo', src: book.cover, alt: book.title[state.lang] })
         : art(0),
@@ -519,7 +536,7 @@ function photoWords() {
   };
   page(
     ['واژه‌های عکس', 'Photo words'],
-    albumPhoto(book.album[photoIndex]),
+    detailPhoto(photoIndex, lineIndex),
     photoLine(lines[lineIndex]),
     actions(
       btn(
@@ -531,6 +548,9 @@ function photoWords() {
         last ? returnTo : () => turn(1),
         'primary',
       ),
+      returnTo === pictures && lineIndex && !last
+        ? btn(['نتایج جستجو', 'Results'], pictures, 'photo-results')
+        : null,
       btn(lineIndex ? ['واژهٔ قبلی', 'Previous word'] : back, lineIndex ? () => turn(-1) : returnTo),
     ),
   );
@@ -546,8 +566,49 @@ function speak(text, rate = 0.84) {
   if (voice) u.voice = voice;
   speechSynthesis.speak(u);
 }
-function illustration(id) {
-  return h('div', { class: 'picture-space' }, h('div', { class: 'object' }, tile(id)));
+// This detour never starts a game or changes the album bookmark.
+let linkedPhoto;
+function wordMemory() {
+  view = wordMemory;
+  const { i, j, origin } = linkedPhoto;
+  page(
+    book.albumLabels?.[i] || book.album[i],
+    detailPhoto(i, j),
+    photoLine(book.photoWords[i][j]),
+    actions(
+      btn(
+        origin === run ? ['بازگشت به بازی', 'Back to game'] : ['بازگشت به واژه', 'Back to word'],
+        origin,
+        'primary',
+      ),
+    ),
+  );
+}
+function illustration(id, revealed = false) {
+  const match = revealed && relatedPhoto(book.photoWords, wordAt(id));
+  const origin = view;
+  const link = match
+    ? btn(
+        h(
+          'span',
+          { class: 'memory-title' },
+          h('img', { src: book.album[match.i][2], alt: '' }),
+          txt(['عکس ما', 'Our photo']),
+        ),
+        () => {
+          linkedPhoto = { ...match, origin };
+          wordMemory();
+          if (state.sound) speak(book.photoWords[match.i][match.j][3]);
+        },
+        'memory-link',
+      )
+    : null;
+  return h(
+    'div',
+    { class: 'picture-space' + (link ? ' linked' : '') },
+    h('div', { class: 'object' }, tile(id)),
+    link,
+  );
 }
 function board(cards, layout = '') {
   return h('div', { class: 'board ' + layout }, h('div', { class: 'grid' }, cards));
@@ -784,7 +845,7 @@ function lookup() {
   );
   page(
     returnGrid === spread ? sets[selectedSet].title : returnGrid === recentWords ? recentTitle : wordTitle,
-    illustration(selectedWord),
+    illustration(selectedWord, true),
     ...translation(selectedWord),
     actions(
       hasNext
@@ -858,7 +919,7 @@ function word(task) {
   };
   page(
     titleFor(task),
-    illustration(id),
+    illustration(id, stage === 3),
     ...(stage < 3
       ? [
           stage && exampleFor(id) && exampleParts(en, wordAt(id)[3])
@@ -922,7 +983,7 @@ function choose(task, prompt, ids, target, lead) {
     page(
       task.set == null ? titleFor(task) : feedback,
       task.set == null ? txt(feedback, 'prompt') : null,
-      illustration(target),
+      illustration(target, true),
       ...(task.set == null ? [txt(wordAt(target), 'answer')] : translation(target)),
       actions(
         btn(next, proceed, 'primary'),
@@ -1298,6 +1359,34 @@ function music(task) {
         )
       : actions(btn(next, () => advance(), 'primary')),
   );
+}
+// Frame a detail of the original photo without making a separate image.
+// The focal point stays relative to the photo even when the phone rotates.
+function detailPhoto(i, j) {
+  const entry = book.album[i],
+    focus = book.photoFocus?.[i]?.[j];
+  if (!focus) return albumPhoto(entry);
+  const [x, y, scale] = focus;
+  const img = h('img', { alt: entry[state.lang] });
+  const frame = h('span', { class: 'detail-frame' }, img);
+  frame.style.setProperty('--cx', x / 100);
+  frame.style.setProperty('--cy', y / 100);
+  frame.style.setProperty('--scale', scale);
+  img.onload = () => frame.style.setProperty('--ratio', img.naturalWidth / img.naturalHeight);
+  img.src = entry[2];
+  const label = h('span', { class: 'detail-label' });
+  const button = btn(
+    h('span', { class: 'detail-stack' }, frame, label),
+    () => refresh(!button.classList.contains('close-up')),
+    'snapshot detail',
+  );
+  function refresh(near) {
+    button.classList.toggle('close-up', near);
+    const text = (near ? ['عکس کامل', 'Whole photo'] : ['از نزدیک', 'Look closer'])[state.lang];
+    label.replaceChildren(icon(near ? 'shrink' : 'zoom'), text);
+  }
+  refresh(false);
+  return button;
 }
 function albumPhoto(entry) {
   const title = entry[state.lang];
