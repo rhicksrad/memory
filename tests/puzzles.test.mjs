@@ -84,6 +84,41 @@ test('Every crossword crossing agrees regardless of solving order', () => {
     assert(crossView(g).done);
   }
 });
+test('Crossword hints keep a partial answer and reveal only the next letter', () => {
+  const g = { round: 0, at: 0, input: '', fixed: [] };
+  const { entry } = crossView(g);
+  for (const c of entry.word.slice(0, 2)) playCross(g, c);
+  playCross(g, 'hint');
+  assert.deepEqual(g.fixed, entry.cells.slice(0, 3));
+  assert.equal(g.input, '');
+  const { cells, empty } = crossView(g);
+  assert.deepEqual(empty, entry.cells.slice(3));
+  assert.equal(entry.cells.map((i) => cells[i]).join(''), entry.word.slice(0, 3));
+  for (const c of entry.word.slice(3)) playCross(g, c);
+  playCross(g, 'check');
+  assert.equal(g.at, 1);
+});
+test('Crossword hints repair one mistake and keep later correct letters and crossings', () => {
+  const g = { round: 1, at: 0, input: '', fixed: [] };
+  const { entry, entries } = crossView(g);
+  const wrong = entry.bank.find((c) => !entry.word.includes(c));
+  for (const [j, c] of [...entry.word].entries()) playCross(g, j === 1 || j === 3 ? wrong : c);
+  playCross(g, 'check');
+  assert(g.miss);
+  playCross(g, 'hint');
+  assert.equal(g.miss, false);
+  assert.equal(g.input, '');
+  const { cells, empty } = crossView(g);
+  assert.deepEqual(empty, [entry.cells[3]]);
+  entry.cells.forEach((i, j) => assert.equal(cells[i], j === 3 ? '' : entry.word[j]));
+  playCross(g, 'hint');
+  assert.equal(g.at, 1);
+  const next = crossView(g).empty;
+  assert.equal(next.length, entries[1].cells.length - 1);
+  playCross(g, 'hint');
+  assert.deepEqual(crossView(g).empty, next.slice(1));
+  assert.equal(new Set(g.fixed).size, g.fixed.length);
+});
 test('Find all five words from either endpoint', () => {
   for (let round = 0; round < 150; round++) {
     const g = { round, found: {} };

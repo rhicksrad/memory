@@ -59,7 +59,11 @@ const check = async () => {
 };
 try {
   await p.goto(edition ? pathToFileURL(edition).href : base);
+  const locationOfPairs = () =>
+    p.locator('.pair-link').evaluate((b) => b.getBoundingClientRect().x > innerWidth * 0.45);
+  const side = await locationOfPairs();
   await click('English');
+  assert.equal(await locationOfPairs(), side);
   await check();
   await click('Find a word');
   await checkControls();
@@ -151,19 +155,27 @@ try {
   assert(choices.every((w) => w >= 60));
   const original = await p.locator('.tray').innerHTML();
   await click('Home');
-  await click('More games');
+  await p.locator('.pair-link').click();
+  await p.locator('.pairs').waitFor();
+  await p.reload();
+  await click('Continue playing');
+  assert.equal(await p.locator('.tray').innerHTML(), original);
+  await click('Home');
+  await click('All games');
   await p.locator('[data-place="2"]').click();
   await click('Farsi hint');
   await click('Home');
   await p.reload();
+  await p.locator('.more').click();
   await p.locator('.today-link').click();
   assert.equal(await p.locator('.tray').innerHTML(), original);
   await click('Home');
-  await click('More games');
+  await click('All games');
   await p.locator('[data-place="2"] .bookmark').waitFor();
   await p.locator('[data-place="2"]').click();
   await p.getByText('First sound', { exact: true }).waitFor();
   await click('Home');
+  await p.locator('.more').click();
   await p.locator('.today-link').click();
   await click('Look again');
   assert.equal(await p.locator('.tray .tile').count(), 3);
@@ -195,6 +207,9 @@ try {
     );
   const paused = await progress();
   await p.reload();
+  await p.locator('.hero').waitFor();
+  assert.equal(await p.locator('.shortcuts button').count(), 4);
+  await p.locator('.word-link').click();
   await p.locator('.saved-link').click();
   await checkControls();
   await check();
@@ -245,7 +260,7 @@ try {
       break;
     }
     if (t.includes('Find the matching pairs')) {
-      await click('Show pairs');
+      await click('Reveal all cards');
       assert.equal(await p.locator('.pairs .tile').count(), 12);
       await checkControls();
       await click('Keep playing');
@@ -312,7 +327,15 @@ try {
         await cells.nth(line.path[0]).click();
         if (!i) {
           await p.reload();
-          await visit('hunt');
+          await p.locator('.pair-link').click();
+          await p.locator('header .home').click();
+          await visit('links');
+          const tile = p.locator('.link-word').first();
+          await tile.click();
+          await tile.click();
+          await p.locator('header .home').click();
+          assert.equal(await p.locator('.hero .heading [lang=en]').innerText(), 'Word search');
+          await primary();
           assert.equal(await cells.nth(line.path[0]).getAttribute('aria-pressed'), 'true');
         }
         await cells.nth(line.path.at(-1)).click();
@@ -350,8 +373,7 @@ try {
     await primary();
     await p.locator('header .home').click();
   }
-  await p.locator('.more').click();
-  await p.locator('[data-place="3"]').click();
+  await p.locator('.pair-link').click();
   assert.equal(await p.locator('.pairs .card').count(), 12);
   for (const size of [8, 16]) {
     await click(String(size));
@@ -380,7 +402,7 @@ try {
   await click('High contrast');
   await click('Home');
   await check();
-  await click('More games');
+  await click('All games');
   await p.locator('[data-place="2"]').click();
   await checkControls();
   await check();

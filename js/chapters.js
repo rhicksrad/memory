@@ -133,6 +133,26 @@ export function validate(b) {
         ))) ||
     (b.singers && (!list(b.singers, 2) || !b.singers.every(pair))) ||
     (b.notes && (!list(b.notes, 6) || !b.notes.every(pair))) ||
+    (b.photoPins != null &&
+      (!b.photoFocus ||
+        !list(b.photoPins, b.album.length) ||
+        !b.photoPins.every(
+          (indices, i) =>
+            Array.isArray(indices) &&
+            indices.length === new Set(indices).size &&
+            indices.every((j) => Number.isInteger(j) && !!b.photoFocus[i][j]),
+        ))) ||
+    (b.pairEndings != null &&
+      (!Array.isArray(b.pairEndings) ||
+        !b.pairEndings.every(
+          (item) =>
+            list(item, 4) &&
+            Number.isInteger(item[0]) &&
+            Number.isInteger(item[1]) &&
+            b.photoFocus?.[item[0]]?.[item[1]] &&
+            pair(item[2]) &&
+            pair(item[3]),
+        ))) ||
     (b.supper && (!Array.isArray(b.supper) || !b.supper.every((q) => pair(q) && groups[1].includes(q[2]))))
   )
     throw Error('Invalid book');

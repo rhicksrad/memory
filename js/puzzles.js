@@ -381,7 +381,16 @@ export function playCross(game, action) {
     return;
   }
   if (action === 'hint') {
-    game.fixed.push(empty[0]);
+    // Keep correct letters in their own squares, even after a gap or a mistake.
+    // Reveal only the first unresolved square and leave the rest for the player.
+    let revealed = false;
+    for (const i of empty) {
+      if (cells[i] !== entry.word[entry.cells.indexOf(i)]) {
+        if (revealed) continue;
+        revealed = true;
+      }
+      game.fixed.push(i);
+    }
   } else if (action === 'check' && empty.length === game.input.length) {
     if (entry.cells.map((i) => cells[i]).join('') !== entry.word) {
       game.miss = true;

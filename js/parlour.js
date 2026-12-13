@@ -222,7 +222,9 @@ export function parlour(mode, state, { page, btn, actions, txt, places, save, re
         : g.notice === 'ready'
           ? ['واژه را ثبت کنید', 'Submit this word']
           : duel
-            ? ['هر حرف یک امتیاز، طلایی دو امتیاز بیشتر', '1 per letter, gold adds 2']
+            ? !word
+              ? ['با سه حرف یا بیشتر واژه بسازید', 'Make a word of 3 or more letters']
+              : ['هر حرف یک امتیاز، طلایی دو امتیاز بیشتر', '1 per letter, gold adds 2']
             : trail
               ? ['سه حرف یا بیشتر را به هم وصل کنید', 'Link 3 or more neighbours']
               : ['پنج واژهٔ سه‌حرفی یا بلندتر بسازید', 'Find five words of 3+ letters'];
@@ -275,7 +277,7 @@ export function parlour(mode, state, { page, btn, actions, txt, places, save, re
         : key(['ثبت', 'Play word'], 'check', word.length < 3, true),
       key(undo, 'undo', !word),
       duel
-        ? key(['نوبت بعد', 'Pass'], 'pass', !!word)
+        ? key(['رد نوبت', 'Pass'], 'pass', !!word)
         : g.found.length >= 5
           ? key(['پایان', 'Finish'], 'finish')
           : key(hint, 'hint'),
