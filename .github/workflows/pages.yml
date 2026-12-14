@@ -7,25 +7,52 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact_id }}
     steps:
       - uses: actions/checkout@v4
       - name: Collect the site
         run: node tools/site.mjs
       - uses: actions/upload-pages-artifact@v3
+        id: upload
         with:
           path: _site
-      - id: deployment
-        uses: actions/deploy-pages@v4
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # An upload can finish before Pages can discover the artifact.
+      - name: Check this build is available for deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPLOAD_ID: ${{ needs.build.outputs.artifact_id }}
+        run: |
+          test -n "$UPLOAD_ID"
+          for delay in 1 2 4 8 16 32; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+              --jq '.artifacts[] | select(.name == "github-pages" and .expired == false) | .id' \
+              | grep -Fxq "$UPLOAD_ID"; then
+              exit 0
+            fi
+            sleep "$delay"
+          done
+          echo "::error::This run's Pages artifact is unavailable"
+          exit 1
+      - uses: actions/deploy-pages@v4
+        id: deployment
