@@ -17,6 +17,9 @@ const rotate = (a,body,x=80,y=50) => '<g transform="rotate('+a+' '+x+' '+y+')">'
 const gold='#e7a939', coral='#ca423b', lagoon='#138880', pearl='#fff8e8';
 const bead=(x,y,c)=>disk(x,y,4.2,'currentColor')+disk(x,y,3.1,c)+disk(x,y,1.8,gold)+disk(x-.7,y-.8,.97,pearl);
 const shapes = {
+  search: line('M15 15L21.5 21.5','currentColor',3.5)+line('M17 17L21 21',gold,1.5)+
+    disk(10,10,9,'currentColor')+disk(10,10,7,gold)+disk(10,10,5.7,lagoon)+line('M6.5 10Q7 7 10 6.5',pearl,1.7),
+  clear: line('M6 6L18 18M6 18L18 6','currentColor',2.8),
   music: path('M8 5L20 2V8L8 11Z',gold,'currentColor',1.7)+line('M8 8V17M20 7V14','currentColor',2.1)+
     line('M10 7L18 5',pearl,1)+bead(5.5,17,lagoon)+bead(17.4,14,coral),
   brand: times(8,i=>rotate(i*45,path('M12 13Q5 6 12 .7Q19 6 12 13',i%2?coral:lagoon,gold,1),12,12))+

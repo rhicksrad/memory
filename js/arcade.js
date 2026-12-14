@@ -3,7 +3,7 @@ import { burst } from './flipbook.js';
 import { observeMoves } from './movement.js';
 import { bloom } from './bloom.js';
 import { h } from './ui.js';
-import { games, shelves } from './game-list.js';
+import { games, shelves, searchGames } from './game-list.js';
 import { endpaper, sceneProperties, tableScene } from './illumination.js';
 import { glyph, illustration, coverObserver } from './tiles.js';
 import { shiraz } from './shiraz.js';
@@ -57,7 +57,7 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
     document.body.append(modal);
     modal.showModal();
   }
-  let category = 'all', lastPlayed;
+  let category = 'all', query = '', lastPlayed;
   // Keep the order separate from the boards. Finished games lose their
   // state and drop out of this shelf without losing their next level.
   const recent = Array.isArray(state.recentGames) ? state.recentGames : [];
@@ -80,7 +80,18 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
     const resume = active.length > 0 && resumeCard(active[0]);
     const gallery = h('div',{class:'mosaic'});
     const observer = coverObserver();
+    const tiles = new Map();
     function cover(game, index) {
+      const cached = tiles.get(game.id);
+      if (cached) {
+        // A search can bring a previously offscreen painting to the first row.
+        const picture = cached.querySelector('.picture');
+        if (index < 6 && !picture.style.backgroundImage) {
+          observer?.unobserve(picture);
+          picture.replaceWith(illustration(game.id));
+        }
+        return cached;
+      }
       const progress = records.get(game.id);
       const tile = button(h('span', {class:'tile-content'},
         illustration(game.id, index < 6 ? null : observer),
@@ -89,6 +100,7 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
         progress.state && h('span',{class:'resume'},glyph('play')),
         progress.state && h('span',{class:'sr-only'},t(['ادامهٔ ', 'Resume ']) + stage(progress.level))),
       () => { lastPlayed = game.id; play(game); }, 'tile', {'data-game':game.id});
+      tiles.set(game.id, tile);
       return tile;
     }
     const options = [{id:'all',name:['همه','All games']}];
@@ -99,12 +111,54 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
     const select = h('select',{class:'shelves','aria-label':t(['گروه بازی‌ها','Game category']),
       onChange:()=>{category=select.value; showShelf(); scrollTo(0,0);}},
       [...options,...shelves].map(({id,name})=>h('option',{value:id,selected:category===id},t(name))));
+    const label = t(['جست‌وجوی بازی‌ها','Search games']);
+    const input = h('input',{type:'search',class:'game-search-input',value:query,dir:'auto',
+      'aria-label':label,placeholder:label,enterkeyhint:'search',autocomplete:'off',
+      spellcheck:'false',autocapitalize:'none',
+      onInput:() => {
+        query = input.value;
+        showShelf();
+        // The bar sticks while scrolling. Bring the first results back into view.
+        if (gallery.getBoundingClientRect().top < input.getBoundingClientRect().bottom)
+          search.closest('.games').scrollIntoView({block:'start'});
+      },
+      onKeydown:event => {
+        if (event.isComposing) return;
+        if (event.key === 'Escape' && query) {
+          event.preventDefault();
+          clearSearch();
+        } else if (event.key === 'Enter') {
+          event.preventDefault();
+          if (gallery.childElementCount === 1) gallery.firstChild.click();
+          else (gallery.firstChild || reset).focus();
+        }
+      }});
+    const clear = button(glyph('clear'),clearSearch,'game-search-clear',{
+      'aria-label':t(['پاک کردن جست‌وجو','Clear search'])});
+    const search = h('div',{class:'game-search',role:'search'},glyph('search'),input,clear);
+    const count = h('p',{class:'game-search-count',role:'status','aria-atomic':'true'});
+    const reset = button(['همهٔ بازی‌ها را نشان بده','Show all games'],() => {
+      category = select.value = 'all';
+      clearSearch();
+    },'game-search-reset');
+    function clearSearch() {
+      query = input.value = '';
+      showShelf();
+      input.focus();
+    }
     function showShelf() {
       const shelf = shelves.find(s=>s.id === category);
-      if (resume) resume.hidden = category !== 'all';
-      const visible = category === 'active' ? active : category === 'stars' ? list.filter(favorite) :
+      const searching = !!query.trim();
+      clear.hidden = !query;
+      if (resume) resume.hidden = category !== 'all' || searching;
+      const candidates = category === 'active' ? active : category === 'stars' ? list.filter(favorite) :
         shelf ? list.filter(game=>shelf.items.includes(game.id)) : list;
-      observer?.disconnect();
+      const visible = searchGames(candidates, query);
+      const n = visible.length;
+      reset.hidden = n > 0;
+      count.textContent = !searching ? '' : n ? num(n) + t([' بازی', n === 1 ? ' game' : ' games']) :
+        t(['بازی‌ای پیدا نشد','No games found']);
+      gallery.classList.toggle('is-filtered',searching);
       gallery.replaceChildren(...visible.map(cover));
     }
     showShelf();
@@ -112,7 +166,7 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
       shortcuts(),
       resume,
       h('section',{class:'games'},h('div',{class:'shelf-head'},
-        h('h2',{},t(['یک بازی انتخاب کنید','Choose a game'])),select), gallery),
+        h('h2',{},t(['یک بازی انتخاب کنید','Choose a game'])),search,select), count,reset,gallery),
     ],'welcome');
     onLeave(() => observer?.disconnect());
     if (lastPlayed) {

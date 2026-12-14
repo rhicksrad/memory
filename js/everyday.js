@@ -81,7 +81,7 @@ export function daily(round, minutes, history, now = Date.now()) {
 }
 
 // Treat Persian and Arabic keyboard variants alike. Ignore spacing and half-spaces.
-const normalized = (text) =>
+export const normalized = (text) =>
   text
     .normalize('NFKD')
     .toLowerCase()

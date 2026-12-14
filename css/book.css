@@ -303,8 +303,36 @@ h1:focus,main:focus { outline:none; }
   position:sticky; top:env(safe-area-inset-top,0); z-index:2;
 }
 .tile { scroll-margin-block-start:80px; }
-.shelf-head h2 { margin:0; font-size:clamp(1rem,4.7vw,1.38rem); }
+.shelf-head h2 { margin:0; margin-inline-end:10px; font-size:clamp(1rem,4.7vw,1.38rem); }
 .shelf-head h2::after { display:none; }
+.game-search {
+  display:flex; flex:1; min-width:0; align-items:center; gap:7px; padding-inline-start:12px;
+  border-radius:24px; background:var(--paper); border:1px solid var(--line);
+}
+.game-search:focus-within { outline:3px solid var(--accent); outline-offset:1px; }
+.game-search-input {
+  flex:1; width:0; height:44px; padding:0; padding-inline-end:5px; color:var(--ink);
+  background:transparent; border:0; appearance:none; font-size:.9rem; outline:none;
+}
+.game-search-input::placeholder { color:var(--muted); opacity:1; }
+.game-search-input:placeholder-shown { direction:inherit; }
+.game-search-input::-webkit-search-cancel-button { display:none; }
+.game-search-clear {
+  flex:none; width:44px; min-height:44px; padding:0; border:none; border-radius:50%; background:transparent;
+}
+.game-search-clear:focus-visible { outline-offset:-4px; }
+.game-search-count { color:var(--ink); font-weight:700; text-align:center; font-size:.9rem; }
+.game-search-count:not(:empty) { margin-block:2px 10px; }
+.game-search-reset { margin:auto; }
+.mosaic.is-filtered .tile { animation:none; }
+@media (max-width:720px) {
+  .shelf-head h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+}
+@media (max-width:380px) {
+  .game-search { padding-inline-start:8px; gap:4px; }
+  .game-search-input { font-size:clamp(16px,.8rem,5.5vw); }
+  .game-search .search-glyph { width:20px; }
+}
 .shelves {
   font:700 .92rem/1.25 'Atkinson Hyperlegible',Vazirmatn,sans-serif;
   border:1px solid var(--line); border-radius:22px; padding:7px 10px;
@@ -355,7 +383,6 @@ h1:focus,main:focus { outline:none; }
 }
 @media (max-width:380px) {
   .shelves { font-size:.8rem; padding:6px; }
-  .shelf-head h2 { font-size:.96rem; }
 }
 @media (max-width:420px) {
   .illuminated #app.welcome .hero .glyph { display:none; }
@@ -397,7 +424,7 @@ h1:focus,main:focus { outline:none; }
   background:#ffda91; color:#093c41;
   box-shadow:0 0 0 2px #0a383f,0 0 0 3px #d0a453af;
 }
-.illuminated .welcome .shelves { border-color:#bf9a5f; box-shadow:0 2px 0 var(--shade); }
+.illuminated .welcome :is(.shelves,.game-search) { border-color:#bf9a5f; box-shadow:0 2px 0 var(--shade); }
 .illuminated .welcome .tile { border-color:#b7955d7a; }
 .contrast .return-play { color:black; background:white; }
 @media (max-width:370px) {

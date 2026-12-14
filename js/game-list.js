@@ -1,3 +1,4 @@
+import { normalized } from './everyday.js';
 import { pathsGames } from './paths-list.js';
 import { pierGames } from './pier-list.js';
 import { royalGames } from './royal-list.js';
@@ -47,3 +48,29 @@ export const shelves = [
   ['board',['رومیزی','Board games'],'four reversi boxes royal chess gammon noughts draughts sow dice bones race capture knights queens mill'],
   ['words',['واژه‌ها','Words'],'letters guess finder jumble portraits'],
 ].map(([id,name,items])=>({id,name,items:items.split(' ')}));
+
+// Index both languages regardless of the current reading direction. Keep
+// common names separate so a match can't span two unrelated titles.
+const aliases = {
+  shiraz: ['match 3','match three','candy crush','saffron','pomegranate','سه تایی','زعفران','انار'],
+  noughts: ['noughts and crosses','tic tac toe'],
+  four: ['4 in a row','connect four','connect 4'],
+  boxes: ['dots and boxes'], draughts: ['draughts'], pockets: ['billiards'],
+  solitaire: ['klondike'], slide: ['sliding puzzle'], bounce: ['brick breaker'],
+};
+const searchKey = text => normalized(text)
+  .replace(/[۰-۹٠-٩]/g, digit => digit.charCodeAt(0) % 16)
+  .replace(/ى/g,'ی');
+const titles = new Map(games.map(({id,title}) => [id, [...title, ...(aliases[id] || [])].map(searchKey)]));
+export function searchGames(list, query) {
+  const term = searchKey(query);
+  if (!term) return list;
+  const matches = shelves.find(s => s.name.some(name => searchKey(name) === term));
+  const exact = [], partial = [];
+  for (const game of list) {
+    const names = titles.get(game.id);
+    if (names.includes(term)) exact.push(game);
+    else if (names.some(name => name.includes(term)) || matches?.items.includes(game.id)) partial.push(game);
+  }
+  return [...exact, ...partial];
+}

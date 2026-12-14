@@ -164,6 +164,12 @@ async function check(engine, server) {
         await image.decode();
       }
     });
+    // Find an English game from a Persian keyboard even when the origin is gone.
+    await $('.game-search-input').fill('شيراز');
+    await enter('shiraz');
+    await home();
+    if (await $('.game-search-input').inputValue() !== 'شيراز') throw Error('Lost offline search');
+    await $('.game-search-clear').click();
     await enter('bounce');
     await page.waitForFunction(seconds=>window.songs.some(p=>!p.paused && Math.abs(p.duration-seconds)<1),songs[online][3].seconds);
     await $('.help').click();
