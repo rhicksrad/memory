@@ -5,7 +5,7 @@ import { bloom } from './bloom.js';
 import { h } from './ui.js';
 import { games, shelves } from './game-list.js';
 import { endpaper, sceneProperties } from './illumination.js';
-import { glyph, illustration } from './tiles.js';
+import { glyph, illustration, coverObserver } from './tiles.js';
 import { bounce, slide, pour } from './leisure.js';
 import { nonogram, sudoku, lanterns } from './logic.js';
 import { four, reversi, boxes } from './table.js';
@@ -78,10 +78,11 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
       .sort((a,b) => rank(a.id) - rank(b.id));
     const resume = active.length > 0 && resumeCard(active[0]);
     const gallery = h('div',{class:'mosaic'});
-    function cover(game) {
+    const observer = coverObserver();
+    function cover(game, index) {
       const progress = records.get(game.id);
       const tile = button(h('span', {class:'tile-content'},
-        illustration(game.id),
+        illustration(game.id, index < 6 ? null : observer),
         h('span',{class:'tile-label'}, t(game.title)),
         favorite(game) && h('span',{class:'starred'},glyph('star')),
         progress.state && h('span',{class:'resume'},glyph('play')),
@@ -102,6 +103,7 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
       if (resume) resume.hidden = category !== 'all';
       const visible = category === 'active' ? active : category === 'stars' ? list.filter(favorite) :
         shelf ? list.filter(game=>shelf.items.includes(game.id)) : list;
+      observer?.disconnect();
       gallery.replaceChildren(...visible.map(cover));
     }
     showShelf();
@@ -111,6 +113,7 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
       h('section',{class:'games'},h('div',{class:'shelf-head'},
         h('h2',{},t(['یک بازی انتخاب کنید','Choose a game'])),select), gallery),
     ],'welcome');
+    onLeave(() => observer?.disconnect());
     if (lastPlayed) {
       const tile = gallery.querySelector('[data-game="'+lastPlayed+'"]');
       if (tile && tile.getBoundingClientRect().bottom > innerHeight) tile.scrollIntoView({block:'center'});

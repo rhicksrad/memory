@@ -66,10 +66,27 @@ function bounds(sheet,slot){
     sheet===5?[0,306,612,907,1228,1536]:[0,307,614,921,1228,1536];
   return [x*.5+.019, (rows[y]+9)/1536,(x+1)*.5-.019,(rows[y+1]-9)/1536];
 }
-export function illustration(id) {
+// The full library spans eight large sprite sheets. Keep the fixed picture
+// boxes, but only request art in or just below the viewport. The offline
+// installer still saves all eight independently of the current shelf.
+export function coverObserver() {
+  if (!globalThis.IntersectionObserver) return;
+  return new IntersectionObserver((entries, observer) => {
+    for (const {target,isIntersecting} of entries) {
+      if (!isIntersecting || !target.isConnected) continue;
+      observer.unobserve(target);
+      Object.assign(target.style, cover(target.dataset.painting));
+    }
+  }, {rootMargin:'320px 0px'});
+}
+
+export function illustration(id, observer) {
   const el=document.createElement('span');
   el.className='picture art-'+id;
   el.setAttribute('aria-hidden','true');
-  Object.assign(el.style,cover(id));
+  if (observer) {
+    el.dataset.painting=id;
+    observer.observe(el);
+  } else Object.assign(el.style,cover(id));
   return el;
 }

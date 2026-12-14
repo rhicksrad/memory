@@ -75,6 +75,29 @@ async function check(engine, server) {
     await $('.hero').waitFor();
     assert.equal(await $('.tile').count(), 80);
     assert.equal(await $('.game-return').count(), 0);
+    const covers = $('.tile .picture');
+    assert.equal(await covers.count(), 80);
+    await page.waitForFunction(()=>document.querySelectorAll('.tile .picture')[9].style.backgroundImage);
+    assert.equal(await covers.last().evaluate(el=>getComputedStyle(el).backgroundImage),'none',
+      'do not fetch every cover before scrolling');
+    for (const [width,large] of [[320,false],[701,true]]) {
+      await page.setViewportSize({width,height:568});
+      const cropped=await page.evaluate(async enlarged=>{
+        document.documentElement.classList.toggle('large',enlarged);
+        await document.fonts.ready;
+        const clipped=[...document.querySelectorAll('.tile')].filter(el=>el.scrollWidth>el.clientWidth+1)
+          .map(el=>el.dataset.game);
+        const title=document.querySelector('[data-game=gammon] .tile-label').firstChild;
+        const word=document.createRange();
+        word.setStart(title,0);
+        word.setEnd(title,'Backgammon'.length);
+        if (word.getClientRects().length>1) clipped.push('split Backgammon');
+        return clipped;
+      },large);
+      assert.deepEqual(cropped,[], 'clipped title at '+width);
+    }
+    await page.evaluate(()=>document.documentElement.classList.remove('large'));
+    await page.setViewportSize({width:375,height:667});
     assert.equal(await $('.welcome .library, .welcome .pillbox-link, .daily').count(),0);
     await page.getByText('Choose a game').waitFor();
     await inspect('home', true);
@@ -112,6 +135,14 @@ async function check(engine, server) {
     server.closeAllConnections();
     await page.reload();
     await $('.hero').waitFor();
+    // Only the first rows have been painted. Visit every row with the
+    // origin closed and check that the entire library still renders.
+    for (let i=0;i<80;i+=9) {
+      const index=Math.min(i+8,79);
+      await covers.nth(index).scrollIntoViewIfNeeded();
+      await page.waitForFunction(n=>document.querySelectorAll('.tile .picture')[n].style.backgroundImage,index);
+    }
+    await page.waitForFunction(()=>[...document.querySelectorAll('.tile .picture')].every(el=>el.style.backgroundImage));
     await page.evaluate(async()=>{
       const sources=new Set();
       for(const cover of document.querySelectorAll('.tile .picture')){
