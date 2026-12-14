@@ -13,6 +13,12 @@ const labels = [
 ];
 const title = ['جعبهٔ داروی امروز', 'Today’s pillbox'];
 const phone = ['یادآوری روی گوشی', 'Phone reminders'];
+const reminderLabels = {
+  off: ['یادآوری خاموش است', 'Reminders off'],
+  pending: ['تکمیل تنظیمات', 'Finish setup'],
+  on: ['یادآوری روشن است', 'Reminders on'],
+  check: ['بررسی یادآوری‌ها', 'Check reminders'],
+};
 const t = (pair) => pair[document.documentElement.lang === 'en' ? 1 : 0];
 const button = (label, onClick, cls = '') => h('button', { type: 'button', class: cls, onClick }, label);
 const note = (fa, en) => h('p', {}, t([fa, en]));
@@ -39,10 +45,61 @@ export function mountReminders(config) {
   document.body.append(dialog);
   let mode,
     generation = 0,
+    statusCheck = 0,
     day,
-    timer;
+    timer,
+    fromHome = false,
+    state = client.hasDevice() ? 'check' : 'off';
   const back = () => button(t(['بازگشت', 'Back']), () => today(), 'box-back');
   const photo = h('img', { class: 'box-photo', src: config.photo, alt: '' });
+  function label(control, lang = document.documentElement.lang === 'en' ? 1 : 0) {
+    control.dataset.state = state;
+    const action = {
+      off: ['تنظیم کنید', 'Set up'],
+      pending: reminderLabels.off,
+      on: ['۹ صبح و ۷ شب', '9 AM and 7 PM'],
+    }[state];
+    control.replaceChildren(
+      icon('bell'),
+      h('span', {}, h('strong', {}, reminderLabels[state][lang]), action && h('small', {}, action[lang])),
+    );
+  }
+  function showState(value) {
+    state = value;
+    document.querySelectorAll('.box-phone').forEach((control) => label(control));
+  }
+  function phoneButton(home, lang) {
+    const control = button('', () => {
+      fromHome = home;
+      setup();
+    }, 'box-phone');
+    label(control, lang);
+    return control;
+  }
+  // Only revisit an existing device. Opening the book never requests
+  // permission, creates a subscription or saves a schedule.
+  async function checkState(onLaunch = false) {
+    if (dialog.open && mode === 'setup') return;
+    if (!client.hasDevice()) return showState('off');
+    const request = ++statusCheck;
+    showState('check');
+    try {
+      const { times, unfinished } = await client.status();
+      if (request !== statusCheck) return;
+      showState(times.length ? 'on' : client.hasPending() ? 'pending' : 'off');
+      // Give a phone left midway through the old flow one direct invitation
+      // to finish. Never interrupt a game, a check-in or a fresh installation.
+      const notice = 'daily-reminder-setup-shown-v1';
+      if (onLaunch && unfinished && !generation && document.querySelector('.box-shortcuts') &&
+          !localStorage.getItem(notice)) {
+        localStorage.setItem(notice, '1');
+        fromHome = true;
+        setup();
+      }
+    } catch {
+      // Leave the button at "Check reminders" when offline or unverified.
+    }
+  }
   function render(screen, heading, close, ...children) {
     mode = screen;
     generation++;
@@ -111,7 +168,7 @@ export function mountReminders(config) {
       error
         ? h('p', { role: 'alert' }, t(error))
         : note('علامت‌ها فقط روی همین گوشی می‌مانند.', 'Checkmarks stay on this phone.'),
-      button([icon('bell'), t(phone)], setup, 'box-phone'),
+      phoneButton(false),
     );
   }
   function confirmEntry(i, marked) {
@@ -171,7 +228,12 @@ export function mountReminders(config) {
       h('span', {}, t(['هر روز به وقت ونکوور', 'Every day, Vancouver time'])),
     );
   function settings(...parts) {
-    render('setup', t(phone), back(), schedule(), ...parts);
+    const leave = button(t(['بازگشت', 'Back']), exitSetup, 'box-back');
+    render('setup', t(phone), leave, schedule(), ...parts);
+  }
+  function exitSetup() {
+    if (fromHome) dialog.close();
+    else today();
   }
   const errors = {
     install: [
@@ -189,7 +251,7 @@ export function mountReminders(config) {
       'اتصال قبلی کار نمی‌کند. یادآوری‌ها را خاموش کنید و دوباره آزمایش کنید.',
       'The previous connection needs resetting. Turn off reminders and test again.',
     ],
-    retest: ['لطفاً دوباره آزمایش کنید.', 'Please send another test.'],
+    retest: ['آزمایش را دوباره انجام دهید. یادآوری روشن نشد.', 'Setup didn’t finish. Send a new test.'],
     unavailable: [
       'وضعیت یادآوری‌ها مشخص نیست. دوباره تلاش کنید.',
       'Couldn’t verify reminders. Please try again.',
@@ -197,6 +259,7 @@ export function mountReminders(config) {
   };
   function failure(error) {
     const code = error.message;
+    showState('check');
     settings(
       h('p', { role: 'alert' }, t(errors[code] || errors.unavailable)),
       code === 'stale'
@@ -212,25 +275,36 @@ export function mountReminders(config) {
     try {
       const result = await job;
       if (dialog.open && generation === request) success(result);
+      else checkState();
     } catch (error) {
       if (dialog.open && generation === request) failure(error);
+      else checkState();
     }
   }
   function offButton() {
-    return button(t(['خاموش کردن یادآوری‌ها', 'Turn off reminders']), () => run(client.disable, setup));
+    return button(t(['خاموش کردن یادآوری‌ها', 'Turn off reminders']), () => settings(
+      h('strong', {}, t(['هر دو یادآوری روزانه خاموش شود؟', 'Turn off both daily reminders?'])),
+      button(t(['انصراف', 'Cancel']), setup, 'box-primary'),
+      button(t(['بله، خاموش کنید', 'Yes, turn off']), () => run(client.disable, setup)),
+    ));
   }
   function enabled() {
+    showState('on');
     settings(
       h('strong', { role: 'status' }, t(['یادآوری‌های روزانه روشن است.', 'Daily reminders are on.'])),
       note('ممکن است اعلان‌ها با تأخیر برسند یا نرسند.', 'Alerts may be delayed or missed.'),
-      button(t(['تمام', 'Done']), () => today(), 'box-primary'),
+      button(t(['تمام', 'Done']), exitSetup, 'box-primary'),
       offButton(),
     );
   }
   function received() {
+    showState('pending');
     const enable = button(
       t(['روشن کردن یادآوری روزانه', 'Turn on daily reminders']),
-      () => run(client.enable, enabled),
+      () => run(async () => {
+        await client.enable();
+        if (!(await client.status()).times.length) throw Error('unavailable');
+      }, enabled),
       'box-primary',
     );
     enable.disabled = true;
@@ -238,10 +312,13 @@ export function mountReminders(config) {
       enable.disabled = false;
     }, 1000);
     settings(
-      h('strong', {}, t(['اعلان آزمایشی را دیدید؟', 'Did you see the test alert?'])),
+      h('strong', { role: 'status' }, t([
+        'مرحلهٔ ۲ از ۲ · یادآوری هنوز خاموش است',
+        'Step 2 of 2 · Reminders are still off',
+      ])),
       note(
-        'فقط اگر اعلان را دیدید، یادآوری‌ها را روشن کنید.',
-        'Only turn on reminders if you saw the alert.',
+        'اعلان آزمایشی را دیدید؟ برای روشن کردن یادآوری هر روز، دکمهٔ زیر را بزنید.',
+        'Did you see the test alert? Tap below to start both daily reminders.',
       ),
       enable,
       button(t(['هنوز نه، آزمایش دوباره', 'No, test again']), sendTest),
@@ -251,44 +328,71 @@ export function mountReminders(config) {
     run(client.test, received);
   }
   function setup() {
+    statusCheck++;
     run(
       async () => {
         const { times } = await client.status();
-        if (!times.length) await client.prepare();
-        return !!times.length;
+        if (times.length) return 'on';
+        await client.prepare();
+        return (await client.resume()) ? 'pending' : 'off';
       },
-      (on) =>
-        on
-          ? enabled()
-          : settings(
-              h('strong', {}, t(['یادآوری‌های روزانه خاموش است.', 'Daily reminders are off.'])),
-              note(
-                'برای آزمایش، اجازهٔ ارسال اعلان را بدهید. نام داروها در اعلان نمی‌آید.',
-                'Allow notifications to try one alert. It won’t mention medication.',
-              ),
-              button(t(['ارسال اعلان آزمایشی', 'Send a test']), sendTest, 'box-primary'),
-            ),
+      (result) => {
+        if (result === 'on') return enabled();
+        if (result === 'pending') return received();
+        showState('off');
+        settings(
+          h('strong', { role: 'status' }, t([
+            'مرحلهٔ ۱ از ۲ · یادآوری خاموش است',
+            'Step 1 of 2 · Reminders are off',
+          ])),
+          note(
+            'اجازهٔ ارسال اعلان را بدهید. بعد از دیدن اعلان آزمایشی، به برنامه برگردید و یادآوری روزانه را روشن کنید.',
+            'Allow notifications. After the test alert, come back here to turn on daily reminders.',
+          ),
+          button(t(['ارسال اعلان آزمایشی', 'Send a test']), sendTest, 'box-primary'),
+          note('نام داروها در اعلان نمی‌آید.', 'Alerts won’t mention medication.'),
+        );
+      },
     );
   }
   function refresh() {
     if (dialog.open && mode !== 'setup' && day !== dayKey()) today();
   }
-  function open() {
-    if (dialog.open && mode === 'setup') return;
+  function openToday() {
+    fromHome = false;
     today();
     clearInterval(timer);
     timer = setInterval(refresh, 15000);
   }
-  document.addEventListener('visibilitychange', refresh);
+  function open() {
+    if (dialog.open && mode === 'setup') return;
+    if (!client.hasPending()) return openToday();
+    fromHome = true;
+    setup();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      refresh();
+      checkState();
+    }
+  });
   window.addEventListener('storage', (e) => {
     if (dialog.open && mode !== 'setup' && (!e.key || [key(0), key(1)].includes(e.key))) today();
   });
   dialog.addEventListener('close', () => {
+    // A notification can reopen setup before the prior close event runs.
+    if (dialog.open) return;
     clearInterval(timer);
     generation++;
   });
+  if (client.hasPending()) open();
+  else checkState(true);
   return {
     open,
-    shortcut: (lang) => button([icon('sun'), title[lang], icon('moon')], open, 'plain pillbox-link'),
+    shortcut: (lang) => h(
+      'div', { class: 'box-shortcuts' },
+      button([icon('sun'), title[lang]], openToday, 'plain pillbox-link'),
+      phoneButton(true, lang),
+    ),
   };
 }

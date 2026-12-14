@@ -1,6 +1,8 @@
 // Private edition only. The device ID is independent of both family pairing
 // and the local checkmarks. The push service never receives the book.
 const storageKey = 'daily-reminder-device-v1';
+const pendingKey = 'daily-reminder-test-v1';
+const testWindow = 10 * 60_000;
 const times = ['09:00', '19:00'];
 const ok = () => ({ ok: true });
 
@@ -60,8 +62,57 @@ function endpointOf(subscription) {
 export function reminderClient({ origin, capability }) {
   let manager,
     applicationServerKey,
-    tested,
     busy = false;
+
+  // A tap on a notification can start a fresh copy of the app. Remember
+  // enough to re-check that exact test without storing a push URL or token.
+  function clearTest() {
+    localStorage.removeItem(pendingKey);
+    return false;
+  }
+
+  function pending() {
+    try {
+      const record = JSON.parse(localStorage.getItem(pendingKey));
+      if (!record) return false;
+      const age = Date.now() - record.at;
+      if (Number.isSafeInteger(record.at) && age >= 0 && age < testWindow) return record;
+      return clearTest();
+    } catch {
+      return false;
+    }
+  }
+
+  async function fingerprint(device, endpoint, at) {
+    const bytes = new TextEncoder().encode(JSON.stringify([origin, device, endpoint, at]));
+    return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))));
+  }
+
+  async function verifiedTest() {
+    const record = pending();
+    if (!record || !manager) return false;
+    if (Notification.permission !== 'granted') return clearTest();
+    const device = deviceId();
+    const sub = await manager.getSubscription().catch(() => {
+      throw Error('unavailable');
+    });
+    const endpoint = endpointOf(sub);
+    if (!endpoint || record.id !== (await fingerprint(device, endpoint, record.at))) return clearTest();
+    if (pending()?.id !== record.id) return false;
+    return { device, endpoint };
+  }
+
+  async function resume() {
+    return !!(await verifiedTest());
+  }
+
+  function hasDevice() {
+    try {
+      return !!localStorage.getItem(storageKey);
+    } catch {
+      return false;
+    }
+  }
 
   async function post(path, body) {
     const controller = new AbortController();
@@ -116,7 +167,7 @@ export function reminderClient({ origin, capability }) {
   }
 
   const test = exclusive(async () => {
-    tested = null;
+    clearTest();
     if (!manager) throw Error('retest');
     if (Notification.permission === 'denied') throw Error('denied');
     const device = deviceId();
@@ -132,20 +183,22 @@ export function reminderClient({ origin, capability }) {
     if (!endpoint) throw Error('stale');
     if ((await post('test', { device, endpoint }))?.ok !== true) throw Error('unavailable');
     // Acceptance is not delivery. Only the separate user confirmation can save.
-    tested = { device, endpoint };
+    const at = Date.now();
+    const id = await fingerprint(device, endpoint, at);
+    try {
+      localStorage.setItem(pendingKey, JSON.stringify({ at, id }));
+      if (pending()?.id !== id) throw Error();
+    } catch {
+      throw Error('storage');
+    }
     return ok();
   });
 
   const enable = exclusive(async () => {
+    const tested = await verifiedTest();
     if (!tested) throw Error('retest');
-    if (Notification.permission !== 'granted') throw Error('denied');
-    const device = deviceId();
-    const sub = await manager.getSubscription().catch(() => {
-      throw Error('unavailable');
-    });
-    if (device !== tested.device || endpointOf(sub) !== tested.endpoint) throw Error('retest');
     if ((await post('save', { ...tested, times }))?.ok !== true) throw Error('unavailable');
-    tested = null;
+    clearTest();
     return ok();
   });
 
@@ -157,19 +210,24 @@ export function reminderClient({ origin, capability }) {
     const endpoint = endpointOf(sub);
     const result = await post('status', { device: deviceId(), ...(endpoint ? { endpoint } : {}) });
     if (!Array.isArray(result?.times)) throw Error('unavailable');
+    if (result.times.length || Notification.permission !== 'granted') clearTest();
     if (
       result.times.length &&
       (Notification.permission !== 'granted' ||
         !endpoint ||
-        result.current === false ||
+        result.current !== true ||
         result.times.join() !== times.join())
     )
       throw Error('stale');
+    // Older builds could leave a working push subscription with no schedule.
+    // Offer setup on that phone, without treating an old test as consent.
+    if (!result.times.length && endpoint && Notification.permission === 'granted' && !pending())
+      return { times: [], unfinished: true };
     return { times: result.times };
   }
 
   const disable = exclusive(async () => {
-    tested = null;
+    clearTest();
     const result = await post('remove', { device: deviceId() });
     if (result?.ok !== true) throw Error('unavailable');
     const push = await pushManager();
@@ -182,5 +240,5 @@ export function reminderClient({ origin, capability }) {
     return ok();
   });
 
-  return { prepare, test, enable, disable, status };
+  return { prepare, test, resume, hasPending: () => !!pending(), hasDevice, enable, disable, status };
 }

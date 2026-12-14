@@ -42,8 +42,8 @@ self.addEventListener('fetch', (e) => {
 // independent of both the payload and the contents of the encrypted book.
 self.addEventListener('push', (event) => {
   event.waitUntil(
-    self.registration.showNotification('یادآوری شما آماده است', {
-      body: 'Your reminder is ready',
+    self.registration.showNotification('یادآوری · برای باز کردن بزنید', {
+      body: 'Reminder · Tap to open the app',
       tag: 'reminder',
       renotify: true,
     }),

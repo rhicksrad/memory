@@ -165,39 +165,52 @@ async function testImport(page, base, book) {
 
 async function testReminders(page, base) {
   // Keep the real reminder UI and client, but replace both notification APIs
-  // and all communication with the reminder worker with in-memory fakes.
+  // and the reminder worker. Keep their state across a cold notification tap.
   await page.clock.setFixedTime(new Date('2026-06-12T20:00:00Z'));
+  const calls = [];
+  let schedule, failStatus = false;
+  await page.exposeFunction('mockReminderService', (operation, body) => {
+    calls.push(operation);
+    if (operation === 'config') return { key: 'BA' + 'A'.repeat(85) };
+    if (operation === 'save') schedule = body;
+    if (operation === 'remove') schedule = null;
+    if (operation === 'status') {
+      if (failStatus) return null;
+      if (!schedule || schedule.device !== body.device) return { times: [] };
+      return { times: schedule.times, current: schedule.endpoint === body.endpoint };
+    }
+    return { ok: true };
+  });
+  const writes = () => calls.filter(op => ['test', 'save', 'remove'].includes(op));
   await page.addInitScript(() => {
     Object.defineProperty(window, 'Notification', { value: { permission: 'granted' } });
-    const endpoint = 'https://push.invalid/test';
-    let subscription;
+    const subscription = {
+      endpoint: 'https://push.invalid/test',
+      async unsubscribe() { sessionStorage.removeItem('mock-push'); return true; },
+    };
     const pushManager = {
-      getSubscription: async () => subscription,
-      subscribe: async () => (subscription = {
-        endpoint, unsubscribe: async () => { subscription = null; return true; },
-      }),
+      getSubscription: async () => sessionStorage.getItem('mock-push') ? subscription : null,
+      async subscribe() { sessionStorage.setItem('mock-push', '1'); return subscription; },
     };
     Object.defineProperty(navigator, 'serviceWorker', {
       value: Object.assign(new EventTarget(), { register: async () => ({}), ready: Promise.resolve({ pushManager }) }),
     });
     const request = window.fetch;
-    let times = [];
-    window.mockCalls = [];
     window.fetch = async (url, options) => {
       if (!String(url).startsWith('https://reminders.invalid/')) return request(url, options);
       const operation = new URL(url).pathname.slice(1);
-      const body = JSON.parse(options.body);
-      window.mockCalls.push({ operation, fields: Object.keys(body).sort() });
-      if (operation === 'save') times = body.times;
-      if (operation === 'remove') times = [];
-      const result = operation === 'config' ? { key: 'BA' + 'A'.repeat(85) }
-        : operation === 'status' ? { times } : { ok: true };
-      return new Response(JSON.stringify(result), { headers: { 'Content-Type': 'application/json' } });
+      const result = await window.mockReminderService(operation, JSON.parse(options.body));
+      return new Response(JSON.stringify(result), { status: result ? 200 : 503 });
     };
   });
   await page.goto(base + '?reminder=1#pair=' + readFileSync(keyPath, 'utf8').trim());
   const box = page.locator('#pillbox[open]');
+  const homePhone = page.locator('.box-shortcuts .box-phone');
   const click = (name) => box.getByText(name, { exact: true }).click();
+  const pending = () => box.getByText('Step 2 of 2 · Reminders are still off').waitFor();
+  const notificationTap = () => page.evaluate(() => navigator.serviceWorker.dispatchEvent(
+    new MessageEvent('message', { data: { type: 'open-reminder' } }),
+  ));
   await box.getByText('Today’s pillbox').waitFor();
   assert.equal(page.url(), base);
   await box.locator('.box-photo').evaluate((image) => image.decode());
@@ -212,22 +225,92 @@ async function testReminders(page, base) {
   await box.locator('.box-day').getByText('Marked as taken').click();
   await click('Remove checkmark');
   assert.equal(await box.getByText('No entry').count(), 2);
+  assert.deepEqual(calls, [], 'Opening the pillbox alone should not register a device');
   await box.locator('.box-phone').click();
+  await box.getByText('Step 1 of 2 · Reminders are off').waitFor();
   await click('Send a test');
-  await box.getByText('Did you see the test alert?').waitFor();
-  assert.deepEqual(await page.evaluate(() => window.mockCalls.map((c) => c.operation)), ['status', 'config', 'test']);
-  await click('Turn on daily reminders');
-  await box.getByText('Daily reminders are on.').waitFor();
-  await click('Turn off reminders');
-  await box.getByText('Daily reminders are off.').waitFor();
-  const calls = await page.evaluate(() => window.mockCalls);
-  assert.deepEqual(calls.map((c) => c.operation), ['status', 'config', 'test', 'save', 'remove', 'status', 'config']);
-  assert.deepEqual(calls[3].fields, ['device', 'endpoint', 'times']);
+  await pending();
+  await click('Back');
+  await box.locator('.box-phone').getByText('Finish setup').click();
+  await pending();
   await click('Back');
   await click('Close');
+  await homePhone.getByText('Finish setup').click();
+  await pending();
+  await click('Back');
+  await box.waitFor({ state: 'hidden' });
+
+  // A warm tap, ordinary relaunch and cold tap must each resume confirmation
+  // without sending a second test, saving, or logging a dose.
+  await notificationTap();
+  await pending();
+  await page.reload();
+  await pending();
+  await page.goto(base + '?reminder=1');
+  await pending();
+  assert.equal(page.url(), base);
+  assert.deepEqual(writes(), ['test']);
+  await click('Turn on daily reminders');
+  await box.getByText('Daily reminders are on.').waitFor();
+  assert.deepEqual(writes(), ['test', 'save']);
+  assert.deepEqual(Object.keys(schedule).sort(), ['device', 'endpoint', 'times']);
+  assert.deepEqual(schedule.times, ['09:00', '19:00']);
+  assert(calls.slice(calls.indexOf('save')).includes('status'), 'Verify the saved schedule');
+  await click('Done');
+  await homePhone.getByText('Reminders on').waitFor();
+  await notificationTap();
+  await box.getByText('Today’s pillbox').waitFor();
+  assert.equal(await box.getByText('No entry').count(), 2);
+  await click('Close');
+
+  await homePhone.getByText('Reminders on').click();
+  await click('Turn off reminders');
+  await click('Cancel');
+  await box.getByText('Daily reminders are on.').waitFor();
+  assert.deepEqual(writes(), ['test', 'save']);
+  await click('Turn off reminders');
+  await click('Yes, turn off');
+  await box.getByText('Step 1 of 2 · Reminders are off').waitFor();
+  assert.deepEqual(writes(), ['test', 'save', 'remove']);
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('mock-push')), null);
+  await click('Back');
+  await homePhone.getByText('Reminders off').waitFor();
+
+  // A save alone cannot put either the dialog or the home button in the on state.
   await page.locator('header .plain[lang=fa]').click();
+  await homePhone.getByText('یادآوری خاموش است').click();
+  await click('ارسال اعلان آزمایشی');
+  await box.getByText('مرحلهٔ ۲ از ۲ · یادآوری هنوز خاموش است').waitFor();
+  failStatus = true;
+  await click('روشن کردن یادآوری روزانه');
+  await box.getByRole('alert').waitFor();
+  assert.equal(await box.getByText('یادآوری‌های روزانه روشن است.').count(), 0);
+  assert.equal(await homePhone.getAttribute('data-state'), 'check');
+  failStatus = false;
+  await click('تلاش دوباره');
+  await box.getByText('یادآوری‌های روزانه روشن است.').waitFor();
+  assert.deepEqual(writes(), ['test', 'save', 'remove', 'test', 'save']);
+  await click('تمام');
+  await homePhone.getByText('یادآوری روشن است').waitFor();
   await page.locator('.pillbox-link').click();
   await box.getByText('جعبهٔ داروی امروز').waitFor();
+
+  // A previous version could leave a subscribed phone with no daily schedule.
+  // Invite the user once, without sending anything or treating silence as consent.
+  const before = writes();
+  const device = schedule.device;
+  schedule = null;
+  await page.reload();
+  await box.getByText('ارسال اعلان آزمایشی').waitFor();
+  await click('بازگشت');
+  await box.waitFor({ state: 'hidden' });
+  await page.reload();
+  await homePhone.getByText('یادآوری خاموش است').waitFor();
+  assert.equal(await homePhone.getAttribute('data-state'), 'off');
+  assert.equal(await box.count(), 0);
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('mock-push')), '1');
+  assert.equal(await page.evaluate(() => localStorage.getItem('daily-reminder-device-v1')), device);
+  assert.deepEqual(writes(), before);
 }
 
 process.env.MEMORY_HOST = '127.0.0.1';

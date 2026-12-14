@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { reminderClient } from '../deploy/reminder-client.js';
 
-const config = { origin: 'https://service.example', capability: 'example' };
+const config = { origin: 'https://service.example', capability: 'private-reminder-token' };
 const endpoint = 'https://web.push.apple.com/example';
 const key = Uint8Array.from({ length: 65 }, (_, idx) => (idx === 0 ? 4 : idx + 160));
 
@@ -35,7 +35,11 @@ function setup(t) {
       serviceWorker: { ready: Promise.resolve({ pushManager }) },
     },
     isSecureContext: true,
-    localStorage: { getItem: (k) => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, v) },
+    localStorage: {
+      getItem: (k) => saved.get(k) ?? null,
+      setItem: (k, v) => saved.set(k, String(v)),
+      removeItem: (k) => saved.delete(k),
+    },
     Notification: { permission: 'default' },
     async fetch(url, init) {
       const path = new URL(url).pathname;
@@ -62,6 +66,139 @@ function setup(t) {
   }
   return { client: reminderClient(config), state, calls, pushManager, saved };
 }
+
+async function reopen(settings = config) {
+  const client = reminderClient(settings);
+  assert.deepEqual((await client.status()).times, []);
+  await client.prepare();
+  return client;
+}
+
+test('a previously subscribed phone with no schedule gets a setup offer, never auto-enrollment', async (t) => {
+  const { client, state, calls } = setup(t);
+  Notification.permission = 'granted';
+  assert.deepEqual(await client.status(), { times: [] });
+  state.sub = { endpoint };
+  assert.deepEqual(await client.status(), { times: [], unfinished: true });
+  await assert.rejects(client.enable(), /retest/);
+  assert.deepEqual(calls.map((c) => c.path), ['/status', '/status']);
+});
+
+async function resumeAfterReopening() {
+  const client = await reopen();
+  return client.resume();
+}
+
+test('reopening resumes an accepted test without prompting or enabling the daily schedule', async (t) => {
+  const { client, state, calls, saved } = setup(t);
+  assert.equal(client.hasDevice(), false);
+  assert.equal(client.hasPending(), false);
+  assert.equal(saved.size, 0);
+  assert.deepEqual(await client.status(), { times: [] });
+  await client.prepare();
+  assert.equal(await client.resume(), false);
+  await client.test();
+  const stored = JSON.stringify([...saved]);
+  assert(!stored.includes(endpoint));
+  assert(!stored.includes(config.capability));
+
+  const reopened = await reopen();
+  assert.equal(reopened.hasDevice(), true);
+  assert.equal(reopened.hasPending(), true);
+  assert.equal(await reopened.resume(), true);
+  assert.equal(state.prompts, 1);
+  assert.deepEqual(state.times, []);
+  assert.deepEqual(calls.map((c) => c.path), ['/status', '/config', '/test', '/status', '/config']);
+
+  await reopened.enable();
+  const device = calls.find((c) => c.path === '/test').data.device;
+  assert.deepEqual(calls.at(-1).data, { device, endpoint, times: ['09:00', '19:00'] });
+  assert.deepEqual(state.times, ['09:00', '19:00']);
+  assert.equal(reopened.hasPending(), false);
+  assert.deepEqual([...saved.values()], [device]);
+  await assert.rejects(reopened.enable(), /retest/);
+  assert.equal(calls.filter((c) => c.path === '/save').length, 1);
+});
+
+test('the ten-minute test window runs from acceptance, including while the confirmation is open', async (t) => {
+  const { client, calls } = setup(t);
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  await client.prepare();
+  await client.test();
+  now += 10 * 60_000 - 1;
+  const reopened = await reopen();
+  assert.equal(await reopened.resume(), true);
+  now += 1;
+  await assert.rejects(reopened.enable(), /retest/);
+  assert.equal(reopened.hasPending(), false);
+  assert.equal(await resumeAfterReopening(), false);
+  assert(!calls.some((c) => c.path === '/save'));
+});
+
+test('expired tests cannot be resumed after a cold start or enabled in the original window', async (t) => {
+  const { client, calls, saved } = setup(t);
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  await client.prepare();
+  await client.test();
+  now += 11 * 60_000;
+  assert.equal(await resumeAfterReopening(), false);
+  assert.deepEqual([...saved.values()], [calls.find((c) => c.path === '/test').data.device]);
+  await assert.rejects(client.enable(), /retest/);
+  assert(!calls.some((c) => c.path === '/save'));
+});
+
+for (const mismatch of ['permission', 'endpoint', 'expired subscription', 'missing subscription', 'device', 'origin']) {
+  test(`a pending test is invalidated when reopening with a mismatch (${mismatch})`, async (t) => {
+    const { client, state, calls, saved } = setup(t);
+    await client.prepare();
+    await client.test();
+    const device = calls.find((c) => c.path === '/test').data.device;
+    const reopened = await reopen(mismatch === 'origin' ? { ...config, origin: 'https://other.example' } : config);
+    const sub = { ...state.sub };
+    if (mismatch === 'permission') Notification.permission = 'denied';
+    if (mismatch === 'endpoint') state.sub.endpoint += '/changed';
+    if (mismatch === 'expired subscription') state.sub.expirationTime = Date.now() - 1;
+    if (mismatch === 'missing subscription') state.sub = null;
+    if (mismatch === 'device') localStorage.setItem('daily-reminder-device-v1', 'X'.repeat(43));
+    assert.equal(await reopened.resume(), false);
+
+    // Restoring the old values must not revive a discarded confirmation.
+    state.sub = sub;
+    Notification.permission = 'granted';
+    localStorage.setItem('daily-reminder-device-v1', device);
+    assert.deepEqual([...saved.values()], [device]);
+    await assert.rejects(reopened.enable(), /retest/);
+    assert.equal(await resumeAfterReopening(), false);
+    assert(!calls.some((c) => c.path === '/save'));
+  });
+}
+
+test('an active status, turning off, and an unsuccessful replacement test each retire a pending test', async (t) => {
+  const { client, state, calls } = setup(t);
+  await client.prepare();
+  await client.test();
+  state.times = ['09:00', '19:00'];
+  state.endpoint = endpoint;
+  assert.deepEqual(await client.status(), { times: state.times });
+  await assert.rejects(client.enable(), /retest/);
+  state.times = [];
+  assert.equal(await resumeAfterReopening(), false);
+
+  await client.test();
+  const sub = state.sub;
+  await client.disable();
+  state.sub = sub;
+  assert.equal(await resumeAfterReopening(), false);
+
+  await client.test();
+  state.reject = '/test';
+  await assert.rejects(client.test(), /unavailable/);
+  await assert.rejects(client.enable(), /retest/);
+  assert.equal(await resumeAfterReopening(), false);
+  assert(!calls.some((c) => c.path === '/save'));
+});
 
 test('preparation is silent, a tap immediately requests a visible test, and confirmation schedules this device only', async (t) => {
   const { client, state, calls, saved } = setup(t);

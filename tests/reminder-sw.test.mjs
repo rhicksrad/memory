@@ -81,9 +81,9 @@ test('push shows a generic bilingual reminder immediately, even offline and with
     assert.ok(task);
     assert.deepEqual(calls.shift(), [
       'show',
-      'یادآوری شما آماده است',
+      'یادآوری · برای باز کردن بزنید',
       {
-        body: 'Your reminder is ready',
+        body: 'Reminder · Tap to open the app',
         tag: 'reminder',
         renotify: true,
       },
