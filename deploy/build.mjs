@@ -35,6 +35,9 @@ try {
   throw Error('Invalid private edition JSON');
 }
 const { reminders } = validate(edition);
+const upgrades = reminders?.automatic === true ? reminders.upgradeFrom ?? [] : [];
+if (!Array.isArray(upgrades) || !upgrades.every((v) => typeof v === 'string' && /^[a-f0-9]{16}$/.test(v)))
+  throw Error('Invalid reminder upgrade versions');
 if (reminders !== undefined) {
   const { origin, capability, photo } = reminders ?? {};
   // Only an exact HTTPS hostname can be interpolated into the CSP. In
@@ -134,11 +137,12 @@ const files = readdirSync(output, { recursive: true, withFileTypes: true })
       .join('/'),
   )
   .sort();
-const hash = createHash('sha256').update(text('deploy/private-sw.js'));
+const worker = text('deploy/private-sw.js').replace('__REMINDER_UPGRADES__', upgrades.join(','));
+const hash = createHash('sha256').update(worker);
 for (const f of files) hash.update(f).update(read(resolve(output, f)));
 const revision = hash.digest('hex').slice(0, 16);
 out(
   'sw.js',
-  text('deploy/private-sw.js').replace('__VERSION__', revision).replace('__FILES__', JSON.stringify(files)),
+  worker.replace('__VERSION__', revision).replace('__FILES__', JSON.stringify(files)),
 );
 console.log('Built encrypted release', revision);

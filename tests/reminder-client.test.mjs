@@ -54,6 +54,7 @@ function setup(t) {
       if (path === '/save') {
         state.times = data.times;
         state.endpoint = data.endpoint;
+        state.afterSave?.();
       }
       if (path === '/remove') state.times = [];
       return Response.json({ ok: true });
@@ -322,4 +323,169 @@ test('a stale address requires a new test and cannot be presented as off', async
   state.reject = '/status';
   state.code = 409;
   await assert.rejects(client.status(), /stale/);
+});
+
+const automatic = { ...config, automatic: true };
+const daily = ['09:00', '19:00'];
+const existingDevice = 'D'.repeat(43);
+
+function existingPhone(t) {
+  const fixture = setup(t);
+  fixture.saved.set('daily-reminder-device-v1', existingDevice);
+  Notification.permission = 'granted';
+  fixture.state.sub = { endpoint };
+  return { ...fixture, client: reminderClient(automatic) };
+}
+
+test('sync never registers a fresh install, even when the browser already has a subscription', async (t) => {
+  const { state, calls, saved } = setup(t);
+  Notification.permission = 'granted';
+  state.sub = { endpoint };
+  assert.deepEqual(await reminderClient(automatic).sync(), { times: [] });
+  assert.equal(state.prompts, 0);
+  assert.equal(saved.size, 0);
+  assert.deepEqual(calls, []);
+});
+
+test('only automatic mode restores the existing phone, once across concurrent checks and reopening', async (t) => {
+  const { client, state, calls } = existingPhone(t);
+  assert.deepEqual((await reminderClient(config).sync()).times, []);
+  assert.deepEqual(state.times, []);
+  const results = await Promise.all([client.sync(), client.sync()]);
+  for (const result of results) assert.deepEqual(result.times, daily);
+  const saves = calls.filter((c) => c.path === '/save');
+  assert.equal(saves.length, 1);
+  assert.deepEqual(saves[0].data, { device: existingDevice, endpoint, times: daily });
+  assert.equal(calls.at(-1).path, '/status');
+  assert.deepEqual(calls.at(-1).data, { device: existingDevice, endpoint });
+  assert.deepEqual((await reminderClient(automatic).sync()).times, daily);
+  assert.equal(calls.filter((c) => c.path === '/save').length, 1);
+  assert.equal(state.prompts, 0);
+  assert(!calls.some((c) => c.path === '/test'));
+});
+
+test('an accepted test from the older flow can be restored without another prompt or test', async (t) => {
+  const { client, state, calls } = setup(t);
+  await client.prepare();
+  await client.test();
+  assert.equal(client.hasPending(), true);
+  const upgraded = reminderClient(automatic);
+  assert.deepEqual((await upgraded.sync()).times, daily);
+  assert.equal(upgraded.hasPending(), false);
+  assert.equal(state.prompts, 1);
+  assert.equal(calls.filter((c) => c.path === '/test').length, 1);
+});
+
+test('sync checks the subscription’s VAPID key before writing a schedule', async (t) => {
+  const { client, state, calls } = existingPhone(t);
+  const different = key.slice();
+  different[32] ^= 1;
+  state.sub.options = { applicationServerKey: different.buffer };
+  await assert.rejects(client.sync(), /stale/);
+  assert(!calls.some((c) => c.path === '/save'));
+  state.sub.options.applicationServerKey = key.buffer;
+  assert.deepEqual((await client.sync()).times, daily);
+  assert.equal(state.prompts, 0);
+});
+
+test('explicit turn-on leaves an existing verified schedule unchanged', async (t) => {
+  const { client, state, calls } = existingPhone(t);
+  state.times = daily;
+  state.endpoint = endpoint;
+  await client.prepare();
+  assert.deepEqual((await client.turnOn()).times, daily);
+  assert.deepEqual(calls.map((c) => c.path), ['/config', '/status']);
+});
+
+test('a missing, expired or unapproved subscription cannot start a schedule during sync', async (t) => {
+  const { client, state, calls } = existingPhone(t);
+  for (const permission of ['default', 'denied']) {
+    Notification.permission = permission;
+    assert.deepEqual((await client.sync()).times, []);
+  }
+  Notification.permission = 'granted';
+  state.sub.expirationTime = Date.now() - 1;
+  assert.deepEqual((await client.sync()).times, []);
+  state.sub = null;
+  assert.deepEqual((await client.sync()).times, []);
+  assert.equal(state.prompts, 0);
+  assert(!calls.some((c) => ['/test', '/save'].includes(c.path)));
+});
+
+for (const failure of ['remove', 'unsubscribe']) {
+  test(`the opt-out survives a failed ${failure} and reopening until an explicit tap turns reminders on`, async (t) => {
+    const { client, state, calls } = existingPhone(t);
+    state.times = daily;
+    state.endpoint = endpoint;
+    if (failure === 'remove') state.reject = '/remove';
+    state.sub.unsubscribe = async () => false;
+    await assert.rejects(client.disable(), /unavailable/);
+    // Even if the response was lost, the server may have processed removal.
+    state.reject = null;
+    state.times = [];
+    const reopened = reminderClient(automatic);
+    assert.deepEqual((await reopened.sync()).times, []);
+    assert.equal(state.prompts, 0);
+    assert(!calls.some((c) => c.path === '/save'));
+
+    await reopened.prepare();
+    assert.equal(state.prompts, 0);
+    const activation = reopened.turnOn();
+    assert.equal(state.prompts, 1, 'subscribe must start in the original tap');
+    await activation;
+    assert.deepEqual(state.options, { userVisibleOnly: true, applicationServerKey: key });
+    assert.deepEqual(state.times, daily);
+    assert.equal(calls.at(-1).path, '/status');
+    // Losing the schedule again demonstrates that the opt-out was cleared.
+    state.times = [];
+    assert.deepEqual((await reminderClient(automatic).sync()).times, daily);
+    assert.equal(state.prompts, 1);
+    assert(!calls.some((c) => c.path === '/test'));
+  });
+}
+
+test('failed status and save calls never report activation and can be retried', async (t) => {
+  const { client, state, calls } = existingPhone(t);
+  state.reject = '/status';
+  await assert.rejects(client.sync(), /unavailable/);
+  assert(!calls.some((c) => c.path === '/save'));
+  state.reject = '/save';
+  await assert.rejects(client.sync(), /unavailable/);
+  assert.deepEqual(state.times, []);
+  state.reject = null;
+  assert.deepEqual((await client.sync()).times, daily);
+  assert.equal(state.prompts, 0);
+});
+
+for (const method of ['sync', 'turnOn']) {
+  test(`${method} requires a matching schedule after save and cannot overwrite a stale subscription`, async (t) => {
+    const { client, state, calls } = existingPhone(t);
+    if (method === 'turnOn') await client.prepare();
+    state.afterSave = () => { state.endpoint = endpoint + '/different'; };
+    await assert.rejects(client[method](), /stale/);
+    await assert.rejects(client.sync(), /stale/);
+    assert.equal(calls.filter((c) => c.path === '/save').length, 1);
+    assert(!calls.some((c) => c.path === '/test'));
+  });
+}
+
+test('after an unavailable readback a later sync verifies the saved schedule without duplicating it', async (t) => {
+  const { client, state, calls } = existingPhone(t);
+  state.afterSave = () => { state.reject = '/status'; };
+  await assert.rejects(client.sync(), /unavailable/);
+  state.reject = null;
+  assert.deepEqual((await client.sync()).times, daily);
+  assert.equal(calls.filter((c) => c.path === '/save').length, 1);
+});
+
+test('a first-time turn-on cannot report success when the saved times are missing', async (t) => {
+  const { state, calls } = setup(t);
+  const client = reminderClient(automatic);
+  await client.prepare();
+  assert.equal(state.prompts, 0);
+  state.afterSave = () => { state.times = []; };
+  const activation = client.turnOn();
+  assert.equal(state.prompts, 1);
+  await assert.rejects(activation, /unavailable|stale/);
+  assert.deepEqual(calls.map((c) => c.path), ['/config', '/status', '/save', '/status']);
 });

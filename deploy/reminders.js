@@ -41,11 +41,13 @@ function icon(name) {
 
 export function mountReminders(config) {
   const client = reminderClient(config);
+  const automatic = config.automatic === true;
   const dialog = h('dialog', { id: 'pillbox', 'aria-labelledby': 'box-title' });
   document.body.append(dialog);
   let mode,
     generation = 0,
     statusCheck = 0,
+    retry,
     day,
     timer,
     fromHome = false,
@@ -76,16 +78,18 @@ export function mountReminders(config) {
     label(control, lang);
     return control;
   }
-  // Only revisit an existing device. Opening the book never requests
-  // permission, creates a subscription or saves a schedule.
-  async function checkState(onLaunch = false) {
+  // Only revisit an existing device. On automatic editions, finish the
+  // schedule in the background without opening a dialog or prompting.
+  async function checkState(onLaunch = false, attempts = 0) {
     if (dialog.open && mode === 'setup') return;
+    clearTimeout(retry);
     if (!client.hasDevice()) return showState('off');
     const request = ++statusCheck;
     showState('check');
     try {
-      const { times, unfinished } = await client.status();
+      const { times, unfinished } = await client.sync();
       if (request !== statusCheck) return;
+      if (automatic) return showState(times.length ? 'on' : 'off');
       showState(times.length ? 'on' : client.hasPending() ? 'pending' : 'off');
       // Give a phone left midway through the old flow one direct invitation
       // to finish. Never interrupt a game, a check-in or a fresh installation.
@@ -96,8 +100,12 @@ export function mountReminders(config) {
         fromHome = true;
         setup();
       }
-    } catch {
-      // Leave the button at "Check reminders" when offline or unverified.
+    } catch (error) {
+      // Leave the status unverified on failure and retry transient outages.
+      if (automatic && request === statusCheck && attempts < 3 &&
+          ['unavailable', 'offline'].includes(error.message)) {
+        retry = setTimeout(() => checkState(false, attempts + 1), [5000, 15000, 60000][attempts]);
+      }
     }
   }
   function render(screen, heading, close, ...children) {
@@ -247,7 +255,10 @@ export function mountReminders(config) {
     ],
     storage: ['ابتدا ذخیره‌سازی را روی گوشی فعال کنید.', 'Enable storage on this phone first.'],
     offline: ['اینترنت قطع است. دوباره وصل شوید.', 'You’re offline. Reconnect to check reminders.'],
-    stale: [
+    stale: automatic ? [
+      'اتصال قبلی کار نمی‌کند. یادآوری‌ها را خاموش کنید و دوباره روشن کنید.',
+      'The connection changed. Turn reminders off, then turn them back on.',
+    ] : [
       'اتصال قبلی کار نمی‌کند. یادآوری‌ها را خاموش کنید و دوباره آزمایش کنید.',
       'The previous connection needs resetting. Turn off reminders and test again.',
     ],
@@ -329,17 +340,31 @@ export function mountReminders(config) {
   }
   function setup() {
     statusCheck++;
+    clearTimeout(retry);
     run(
       async () => {
-        const { times } = await client.status();
+        const { times } = automatic ? await client.sync() : await client.status();
         if (times.length) return 'on';
         await client.prepare();
+        if (automatic) return 'off';
         return (await client.resume()) ? 'pending' : 'off';
       },
       (result) => {
         if (result === 'on') return enabled();
         if (result === 'pending') return received();
         showState('off');
+        if (automatic) return settings(
+          h('strong', { role: 'status' }, t(reminderLabels.off)),
+          note(
+            'اگر گوشی اجازه خواست، اعلان‌ها را مجاز کنید. نام داروها در اعلان نمی‌آید.',
+            'Allow notifications if asked. Alerts won’t mention medication.',
+          ),
+          button(
+            t(['روشن کردن یادآوری روزانه', 'Turn on daily reminders']),
+            () => run(client.turnOn, enabled),
+            'box-primary',
+          ),
+        );
         settings(
           h('strong', { role: 'status' }, t([
             'مرحلهٔ ۱ از ۲ · یادآوری خاموش است',
@@ -366,7 +391,7 @@ export function mountReminders(config) {
   }
   function open() {
     if (dialog.open && mode === 'setup') return;
-    if (!client.hasPending()) return openToday();
+    if (automatic || !client.hasPending()) return openToday();
     fromHome = true;
     setup();
   }
@@ -376,6 +401,7 @@ export function mountReminders(config) {
       checkState();
     }
   });
+  if (automatic) window.addEventListener('online', () => checkState());
   window.addEventListener('storage', (e) => {
     if (dialog.open && mode !== 'setup' && (!e.key || [key(0), key(1)].includes(e.key))) today();
   });
@@ -385,7 +411,7 @@ export function mountReminders(config) {
     clearInterval(timer);
     generation++;
   });
-  if (client.hasPending()) open();
+  if (!automatic && client.hasPending()) open();
   else checkState(true);
   return {
     open,

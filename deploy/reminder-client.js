@@ -2,6 +2,7 @@
 // and the local checkmarks. The push service never receives the book.
 const storageKey = 'daily-reminder-device-v1';
 const pendingKey = 'daily-reminder-test-v1';
+const disabledKey = 'daily-reminder-disabled-v1';
 const testWindow = 10 * 60_000;
 const times = ['09:00', '19:00'];
 const ok = () => ({ ok: true });
@@ -59,9 +60,10 @@ function endpointOf(subscription) {
   return subscription.endpoint || null;
 }
 
-export function reminderClient({ origin, capability }) {
+export function reminderClient({ origin, capability, automatic }) {
   let manager,
     applicationServerKey,
+    syncing,
     busy = false;
 
   // A tap on a notification can start a fresh copy of the app. Remember
@@ -166,7 +168,7 @@ export function reminderClient({ origin, capability }) {
     return ok();
   }
 
-  const test = exclusive(async () => {
+  async function subscribe() {
     clearTest();
     if (!manager) throw Error('retest');
     if (Notification.permission === 'denied') throw Error('denied');
@@ -181,8 +183,13 @@ export function reminderClient({ origin, capability }) {
     }
     const endpoint = endpointOf(subscription);
     if (!endpoint) throw Error('stale');
+    return { device, endpoint };
+  }
+
+  const test = exclusive(async () => {
+    const { device, endpoint } = await subscribe();
     if ((await post('test', { device, endpoint }))?.ok !== true) throw Error('unavailable');
-    // Acceptance is not delivery. Only the separate user confirmation can save.
+    // In the test-first flow only a separate user confirmation can save.
     const at = Date.now();
     const id = await fingerprint(device, endpoint, at);
     try {
@@ -202,13 +209,14 @@ export function reminderClient({ origin, capability }) {
     return ok();
   });
 
-  async function status() {
+  async function inspect() {
     const push = await pushManager();
     const sub = await push.getSubscription().catch(() => {
       throw Error('unavailable');
     });
     const endpoint = endpointOf(sub);
-    const result = await post('status', { device: deviceId(), ...(endpoint ? { endpoint } : {}) });
+    const id = deviceId();
+    const result = await post('status', { device: id, ...(endpoint ? { endpoint } : {}) });
     if (!Array.isArray(result?.times)) throw Error('unavailable');
     if (result.times.length || Notification.permission !== 'granted') clearTest();
     if (
@@ -219,14 +227,75 @@ export function reminderClient({ origin, capability }) {
         result.times.join() !== times.join())
     )
       throw Error('stale');
-    // Older builds could leave a working push subscription with no schedule.
-    // Offer setup on that phone, without treating an old test as consent.
-    if (!result.times.length && endpoint && Notification.permission === 'granted' && !pending())
-      return { times: [], unfinished: true };
-    return { times: result.times };
+    return { times: result.times, device: id, endpoint };
   }
 
+  async function status() {
+    const { times, endpoint } = await inspect();
+    // Older builds could leave a working push subscription with no schedule.
+    // Offer setup on that phone, without treating an old test as consent.
+    if (!times.length && endpoint && Notification.permission === 'granted' && !pending())
+      return { times: [], unfinished: true };
+    return { times };
+  }
+
+  async function saveAndVerify(device, endpoint) {
+    if ((await post('save', { device, endpoint, times }))?.ok !== true) throw Error('unavailable');
+    const saved = await inspect();
+    if (saved.device !== device || saved.endpoint !== endpoint || !saved.times.length)
+      throw Error('unavailable');
+    return { times: saved.times };
+  }
+
+  // On a dedicated edition an already paired, subscribed device can finish
+  // the old test-only setup. Never call subscribe() from a background check.
+  async function restore() {
+    if (!hasDevice()) return { times: [] };
+    if (automatic !== true) return status();
+    const current = await inspect();
+    if (current.times.length || !current.endpoint || Notification.permission !== 'granted' ||
+        localStorage.getItem(disabledKey)) return { times: current.times };
+
+    await prepare();
+    const sub = await manager.getSubscription();
+    if (endpointOf(sub) !== current.endpoint || deviceId() !== current.device) throw Error('stale');
+    // Check the server key where exposed. Older WebKit versions can omit it.
+    const key = sub.options?.applicationServerKey;
+    if (key) {
+      const bytes = new Uint8Array(key);
+      if (bytes.length !== applicationServerKey.length ||
+          bytes.some((v, i) => v !== applicationServerKey[i])) throw Error('stale');
+    }
+    if (Notification.permission !== 'granted' || localStorage.getItem(disabledKey))
+      return { times: [] };
+    return saveAndVerify(current.device, current.endpoint);
+  }
+
+  function sync() {
+    if (!syncing) {
+      syncing = restore().finally(() => { syncing = undefined; });
+    }
+    return syncing;
+  }
+
+  const turnOn = exclusive(async () => {
+    if (automatic !== true) throw Error('retest');
+    const { device, endpoint } = await subscribe();
+    if (Notification.permission !== 'granted') throw Error('denied');
+    const current = await inspect();
+    if (current.device !== device || current.endpoint !== endpoint) throw Error('stale');
+    const result = current.times.length ? { times: current.times } : await saveAndVerify(device, endpoint);
+    localStorage.removeItem(disabledKey);
+    return result;
+  });
+
   const disable = exclusive(async () => {
+    // Keep the decision even if the network or browser fails during removal.
+    if (automatic === true) {
+      localStorage.setItem(disabledKey, '1');
+      // A removal must be the last write even if a save is already in flight.
+      if (syncing) await syncing.catch(() => {});
+    }
     clearTest();
     const result = await post('remove', { device: deviceId() });
     if (result?.ok !== true) throw Error('unavailable');
@@ -240,5 +309,5 @@ export function reminderClient({ origin, capability }) {
     return ok();
   });
 
-  return { prepare, test, resume, hasPending: () => !!pending(), hasDevice, enable, disable, status };
+  return { prepare, test, resume, hasPending: () => !!pending(), hasDevice, enable, disable, status, sync, turnOn };
 }

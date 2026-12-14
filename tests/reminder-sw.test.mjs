@@ -169,3 +169,114 @@ test('cold launch carries only an open intent and still loads the cached shell o
     },
   });
 });
+
+const previous = '0123456789abcdef';
+const older = 'fedcba9876543210';
+const currentCache = 'family-release-test';
+
+// Keep cache state between activations. A removed release cannot trigger another reload.
+function upgrade({
+  versions = [previous],
+  allow = [older, previous],
+  windows = [{}],
+  subscribed = true,
+  failure,
+} = {}) {
+  const calls = [];
+  const keys = new Set(['unrelated', currentCache, ...versions.map((v) => 'family-release-' + v)]);
+  const caches = {
+    async keys() { return [...keys]; },
+    async delete(name) { return keys.delete(name); },
+  };
+  const step = (name, result) => async () => {
+    calls.push(name);
+    if (name === failure) throw Error(name);
+    return result;
+  };
+  const clients = windows.map((options) => ({
+    url: scope,
+    type: 'window',
+    frameType: 'top-level',
+    visibilityState: 'visible',
+    ...options,
+    async navigate(target) {
+      calls.push('navigate ' + target);
+      if (failure === 'navigate') throw Error('Tab closed');
+      if (failure === 'pending') return new Promise(() => {});
+    },
+  }));
+  let activate;
+  const self = {
+    addEventListener(type, handler) {
+      if (type === 'activate') activate = handler;
+    },
+    registration: {
+      scope,
+      pushManager: subscribed === null ? undefined : {
+        getSubscription: step('subscription', subscribed ? { endpoint: 'https://push.invalid/example' } : null),
+        subscribe: step('prompt'),
+      },
+      showNotification: step('show'),
+    },
+    clients: { claim: step('claim'), matchAll: step('windows', clients), openWindow: step('open') },
+  };
+  runInNewContext(source.replace('__REMINDER_UPGRADES__', allow.join(',')), {
+    self, caches, URL, Notification: { requestPermission: step('prompt') }, fetch: step('fetch'),
+  });
+  return async () => {
+    calls.length = 0;
+    const tasks = [];
+    activate({ waitUntil: (task) => tasks.push(task) });
+    assert(tasks.length);
+    await Promise.all(tasks);
+    assert.deepEqual([...keys], ['unrelated', currentCache]);
+    assert.equal(calls[0], 'claim');
+    assert(!calls.some((name) => ['prompt', 'show', 'open', 'fetch'].includes(name)));
+    return calls.filter((name) => name.startsWith('navigate '));
+  };
+}
+
+test('a known release refreshes a single visible subscribed app once, after claiming clients', async () => {
+  for (const versions of [[previous], [older], [previous, older]]) {
+    const activate = upgrade({ versions });
+    assert.deepEqual(await activate(), ['navigate ' + scope]);
+    assert.deepEqual(await activate(), []);
+  }
+});
+
+test('fresh installs, other releases and phones without a subscription never navigate', async () => {
+  for (const options of [
+    { versions: [] },
+    { versions: ['0123456789abcdee'] },
+    { allow: [] },
+    { subscribed: false },
+    { subscribed: null },
+  ]) assert.deepEqual(await upgrade(options)(), []);
+});
+
+test('activation leaves multiple windows, hidden apps, frames and non-root URLs alone', async () => {
+  for (const windows of [
+    [], [{}, {}],
+    [{ visibilityState: 'hidden' }],
+    [{ frameType: 'nested' }],
+    [{ frameType: 'auxiliary' }],
+    [{ url: scope + 'index.html' }],
+    [{ url: scope + 'other' }],
+    [{ url: scope + '?reminder=1' }],
+    [{ url: scope + '#pair=example' }],
+    [{ url: 'https://elsewhere.test/book/' }],
+  ]) assert.deepEqual(await upgrade({ windows })(), [], JSON.stringify(windows));
+});
+
+test('a failed subscription lookup, client lookup or navigation cannot reject cache activation', async () => {
+  for (const failure of ['subscription', 'windows', 'navigate']) {
+    const activate = upgrade({ failure });
+    assert.deepEqual(await activate(), failure === 'navigate' ? ['navigate ' + scope] : []);
+    assert.deepEqual(await activate(), []);
+  }
+});
+
+test('activation finishes even when navigation waits for the new worker', { timeout: 1500 }, async () => {
+  const activate = upgrade({ failure: 'pending' });
+  assert.deepEqual(await activate(), ['navigate ' + scope]);
+});

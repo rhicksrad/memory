@@ -14,6 +14,7 @@ const temp = mkdtempSync(join(tmpdir(), 'memory-fixture-'));
 const source = join(temp, 'example.html');
 const keyPath = join(temp, 'pairing-key');
 const release = join(temp, 'release');
+const automatic = join(temp, 'automatic');
 const site = join(temp, 'public');
 const engines = process.env.WEBKIT === '1' ? [chromium, webkit] : [chromium];
 const executable = (engine) => engine === webkit ? webkit.executablePath() : process.env.CHROMIUM_PATH;
@@ -163,34 +164,46 @@ async function testImport(page, base, book) {
   await page.getByText(book.greeting[1], { exact: true }).waitFor();
 }
 
-async function testReminders(page, base) {
+async function openReminders(page, base, { device, permission = 'granted', notification = false } = {}) {
   // Keep the real reminder UI and client, but replace both notification APIs
   // and the reminder worker. Keep their state across a cold notification tap.
   await page.clock.setFixedTime(new Date('2026-06-12T20:00:00Z'));
   const calls = [];
-  let schedule, failStatus = false;
+  const service = {};
   await page.exposeFunction('mockReminderService', (operation, body) => {
     calls.push(operation);
     if (operation === 'config') return { key: 'BA' + 'A'.repeat(85) };
-    if (operation === 'save') schedule = body;
-    if (operation === 'remove') schedule = null;
+    if (operation === 'save') service.schedule = body;
+    if (operation === 'remove') service.schedule = null;
     if (operation === 'status') {
-      if (failStatus) return null;
+      if (service.failStatus) return null;
+      const { schedule } = service;
       if (!schedule || schedule.device !== body.device) return { times: [] };
       return { times: schedule.times, current: schedule.endpoint === body.endpoint };
     }
     return { ok: true };
   });
   const writes = () => calls.filter(op => ['test', 'save', 'remove'].includes(op));
-  await page.addInitScript(() => {
-    Object.defineProperty(window, 'Notification', { value: { permission: 'granted' } });
+  await page.addInitScript(({ device, permission }) => {
+    // Seed only the initial pairing. Reloads must observe opt-out and unsubscribe.
+    if (device && location.hash.startsWith('#pair=')) {
+      localStorage.setItem('daily-reminder-device-v1', device);
+      sessionStorage.setItem('mock-push', '1');
+    }
+    Object.defineProperty(window, 'Notification', {
+      value: { permission: sessionStorage.getItem('mock-push') ? 'granted' : permission },
+    });
     const subscription = {
       endpoint: 'https://push.invalid/test',
       async unsubscribe() { sessionStorage.removeItem('mock-push'); return true; },
     };
     const pushManager = {
       getSubscription: async () => sessionStorage.getItem('mock-push') ? subscription : null,
-      async subscribe() { sessionStorage.setItem('mock-push', '1'); return subscription; },
+      async subscribe() {
+        Notification.permission = 'granted';
+        sessionStorage.setItem('mock-push', '1');
+        return subscription;
+      },
     };
     Object.defineProperty(navigator, 'serviceWorker', {
       value: Object.assign(new EventTarget(), { register: async () => ({}), ready: Promise.resolve({ pushManager }) }),
@@ -202,11 +215,16 @@ async function testReminders(page, base) {
       const result = await window.mockReminderService(operation, JSON.parse(options.body));
       return new Response(JSON.stringify(result), { status: result ? 200 : 503 });
     };
-  });
-  await page.goto(base + '?reminder=1#pair=' + readFileSync(keyPath, 'utf8').trim());
+  }, { device, permission });
+  await page.goto(base + (notification ? '?reminder=1' : '') + '#pair=' + readFileSync(keyPath, 'utf8').trim());
   const box = page.locator('#pillbox[open]');
   const homePhone = page.locator('.box-shortcuts .box-phone');
   const click = (name) => box.getByText(name, { exact: true }).click();
+  return { calls, writes, service, box, homePhone, click };
+}
+
+async function testReminders(page, base) {
+  const { calls, writes, service, box, homePhone, click } = await openReminders(page, base, { notification: true });
   const pending = () => box.getByText('Step 2 of 2 · Reminders are still off').waitFor();
   const notificationTap = () => page.evaluate(() => navigator.serviceWorker.dispatchEvent(
     new MessageEvent('message', { data: { type: 'open-reminder' } }),
@@ -253,8 +271,8 @@ async function testReminders(page, base) {
   await click('Turn on daily reminders');
   await box.getByText('Daily reminders are on.').waitFor();
   assert.deepEqual(writes(), ['test', 'save']);
-  assert.deepEqual(Object.keys(schedule).sort(), ['device', 'endpoint', 'times']);
-  assert.deepEqual(schedule.times, ['09:00', '19:00']);
+  assert.deepEqual(Object.keys(service.schedule).sort(), ['device', 'endpoint', 'times']);
+  assert.deepEqual(service.schedule.times, ['09:00', '19:00']);
   assert(calls.slice(calls.indexOf('save')).includes('status'), 'Verify the saved schedule');
   await click('Done');
   await homePhone.getByText('Reminders on').waitFor();
@@ -281,12 +299,12 @@ async function testReminders(page, base) {
   await homePhone.getByText('یادآوری خاموش است').click();
   await click('ارسال اعلان آزمایشی');
   await box.getByText('مرحلهٔ ۲ از ۲ · یادآوری هنوز خاموش است').waitFor();
-  failStatus = true;
+  service.failStatus = true;
   await click('روشن کردن یادآوری روزانه');
   await box.getByRole('alert').waitFor();
   assert.equal(await box.getByText('یادآوری‌های روزانه روشن است.').count(), 0);
   assert.equal(await homePhone.getAttribute('data-state'), 'check');
-  failStatus = false;
+  service.failStatus = false;
   await click('تلاش دوباره');
   await box.getByText('یادآوری‌های روزانه روشن است.').waitFor();
   assert.deepEqual(writes(), ['test', 'save', 'remove', 'test', 'save']);
@@ -298,8 +316,8 @@ async function testReminders(page, base) {
   // A previous version could leave a subscribed phone with no daily schedule.
   // Invite the user once, without sending anything or treating silence as consent.
   const before = writes();
-  const device = schedule.device;
-  schedule = null;
+  const device = service.schedule.device;
+  service.schedule = null;
   await page.reload();
   await box.getByText('ارسال اعلان آزمایشی').waitFor();
   await click('بازگشت');
@@ -313,12 +331,64 @@ async function testReminders(page, base) {
   assert.deepEqual(writes(), before);
 }
 
+async function testAutomaticReminders(page, base) {
+  const device = 'D'.repeat(43);
+  const { calls, writes, service, box, homePhone, click } = await openReminders(page, base, { device });
+  const on = async () => {
+    await homePhone.getByText('Reminders on').waitFor();
+    assert.equal(await homePhone.getAttribute('data-state'), 'on');
+    assert.equal(await box.count(), 0, 'An existing subscription should not interrupt the reader');
+  };
+  await on();
+  assert.deepEqual(calls.slice(0, 2).sort(), ['config', 'status']);
+  assert.deepEqual(calls.slice(2), ['save', 'status']);
+  assert.deepEqual(service.schedule, {
+    device, endpoint: 'https://push.invalid/test', times: ['09:00', '19:00'],
+  });
+  await page.reload();
+  await on();
+  assert.deepEqual(writes(), ['save']);
+
+  await homePhone.click();
+  await click('Turn off reminders');
+  await click('Yes, turn off');
+  await homePhone.getByText('Reminders off').waitFor();
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('mock-push')), null);
+  // A browser reporting the old endpoint again must not undo an explicit opt-out.
+  await page.evaluate(() => sessionStorage.setItem('mock-push', '1'));
+  await page.reload();
+  await homePhone.getByText('Reminders off').waitFor();
+  assert.equal(await homePhone.getAttribute('data-state'), 'off');
+  assert.equal(await box.count(), 0);
+  assert.deepEqual(writes(), ['save', 'remove']);
+}
+
+async function testNewPhone(page, base) {
+  const { calls, writes, box, homePhone, click } = await openReminders(page, base, { permission: 'default' });
+  await homePhone.getByText('Reminders off').click();
+  await box.getByText('Turn on daily reminders').waitFor();
+  assert.equal(await page.evaluate(() => Notification.permission), 'default');
+  assert.deepEqual(writes(), []);
+  await click('Turn on daily reminders');
+  await box.getByText('Daily reminders are on.').waitFor();
+  assert.deepEqual(writes(), ['save']);
+  assert.deepEqual(calls.slice(-2), ['save', 'status']);
+  await click('Done');
+  await homePhone.getByText('Reminders on').waitFor();
+  assert.equal(await homePhone.getAttribute('data-state'), 'on');
+}
+
+function buildEdition(book, input, output) {
+  writeFileSync(input, '<script id="edition" type="application/json">' + JSON.stringify(book) + '</script>');
+  run('deploy/build.mjs', input, keyPath, output);
+}
+
 process.env.MEMORY_HOST = '127.0.0.1';
 try {
   const book = await fixture();
-  writeFileSync(source, '<script id="edition" type="application/json">' + JSON.stringify(book) + '</script>');
-  run('deploy/build.mjs', source, keyPath, release);
+  buildEdition(book, source, release);
   run('deploy/check.mjs', release, keyPath, ...(engines.length === 1 ? ['--chromium-only'] : []));
+  buildEdition({ ...book, reminders: { ...book.reminders, automatic: true } }, join(temp, 'automatic.html'), automatic);
   buildSite(site);
   for (const engine of engines) {
     // WebKit's private contexts reject Files in IndexedDB. Use a fresh,
@@ -327,7 +397,10 @@ try {
       executablePath: executable(engine), viewport: { width: 375, height: 640 }, reducedMotion: 'reduce',
     });
     try {
-      for (const [root, test] of [[site, testImport], [release, testReminders]]) {
+      for (const [root, test] of [
+        [site, testImport], [release, testReminders],
+        [automatic, testAutomaticReminders], [automatic, testNewPhone],
+      ]) {
         const server = await serve(0, root);
         const page = await browser.newPage();
         const errors = [];

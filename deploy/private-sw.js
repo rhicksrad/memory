@@ -18,16 +18,29 @@ self.addEventListener('install', (e) => {
       .then(() => self.skipWaiting()),
   );
 });
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((k) => k.startsWith(prefix) && k !== release).map((k) => caches.delete(k))),
-      )
-      .then(() => self.clients.claim()),
-  );
-});
+// The old shell has no controllerchange handler. A dedicated release can
+// name exact predecessors for one refresh on an already subscribed phone.
+// Never restart a pairing link, notification launch, frame or background tab.
+async function refreshSubscribedWindow(previous) {
+  const upgrades = '__REMINDER_UPGRADES__'.split(',');
+  if (!previous.some((name) => upgrades.includes(name.slice(prefix.length)))) return;
+  if (!(await self.registration.pushManager?.getSubscription())) return;
+  const windows = await self.clients.matchAll({ type: 'window' });
+  if (windows.length !== 1) return;
+  const [app] = windows;
+  if (app.frameType !== 'top-level' || app.visibilityState !== 'visible' ||
+      app.url !== self.registration.scope) return;
+  // Do not block activation on a navigation the new worker must itself serve.
+  app.navigate(self.registration.scope).catch(() => {});
+}
+
+async function activate() {
+  const previous = (await caches.keys()).filter((k) => k.startsWith(prefix) && k !== release);
+  await Promise.all(previous.map((k) => caches.delete(k)));
+  await self.clients.claim();
+  await refreshSubscribedWindow(previous).catch(() => {});
+}
+self.addEventListener('activate', (e) => e.waitUntil(activate()));
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
   const path = e.request.mode === 'navigate' ? new URL('./', self.registration.scope).href : e.request.url;
