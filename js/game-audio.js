@@ -5,7 +5,21 @@ const roots = {
   maze: 55, slide: 57, reversi: 62, flood: 60, lanterns: 64, boxes: 57,
 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
-const gap = { wall: .065, brick: .045, pour: .1, good: .12, win: .6, open: .12 };
+// Rate-limit the whole mix as well as each cue. A drag across a grid
+// or several bouncing balls should make one quiet gesture, not a drum roll.
+// Chimes and Sound Pairs use the notes as clues, including repeated notes.
+const gap = { wall:.4, brick:.29, pour:.41, good:.35, win:.7, tap:.26 };
+const musical = cue => /^note[0-5]$/.test(cue);
+export function effectLevel(id,cue,now,previous,last) {
+  if (cue === 'open' || cue === 'turn') return 0;
+  if (musical(cue)) return .72;
+  if (id === 'chimes' || id === 'echo') return 0;
+  if (now - previous < (gap[cue] ?? .25)) return 0;
+  if (cue === 'win') return .4;
+  if (now - last < .19) return 0;
+  if (cue === 'wall' || cue === 'brick') return .22;
+  return cue === 'tap' ? .28 : .35;
+}
 
 // The noise for brushes, water and impacts doubles as a short stereo room
 // response. Normalizing the energy keeps its level stable across sample rates.
@@ -125,37 +139,29 @@ function perform(id, cue, step, instruments) {
   const root = roots[id] ?? 60;
   const note = offset => hz(root + offset);
   const pitch = note(0) * (1 + Math.random() * .05 - .025);
-  if (/^note[0-5]$/.test(cue)) {
+  if (musical(cue)) {
     const frequency = hz(60 + [0,2,4,7,9,12][Number(cue.at(-1))]);
     glass(0,frequency,.185);
     pluck(.01,frequency/2,.079);
     return;
   }
   switch (cue) {
-    case 'open':
-      pluck(0, note(0), .105);
-      pluck(.048, note(7), .074);
-      return;
     case 'star':
       glass(0, note(12), .094);
       glass(.075, note(19), .065);
       return;
     case 'hint':
-      pluck(0, note(7), .117);
-      pluck(.126, note(14), .087);
+      pluck(0, note(7), .098, .3);
       return;
     case 'undo':
-      pluck(0, note(7), .085, .24);
-      pluck(.06, note(0), .11, .32);
+      pluck(0, note(0), .092, .26);
       return;
     case 'good':
-      pluck(0, note(4), .127);
-      pluck(.078, note(12), .102);
+      pluck(0, note(4), .116, .34);
       return;
     case 'win':
-      pluck(0, note(-12), .14, .87);
-      [0, 4, 7, 12].forEach((n, i) => pluck(i * .097, note(n), .118, i === 3 ? .8 : .53));
-      glass(.314, note(16), .06);
+      pluck(0, note(0), .13, .36);
+      pluck(.14, note(7), .112, .48);
       return;
     case 'launch':
       brush(0, 480, 2000, .17, .078);
@@ -179,8 +185,7 @@ function perform(id, cue, step, instruments) {
       return;
   }
 
-  // The computer plays on the same board a little lower and more quietly.
-  const f = cue === 'turn' ? pitch * .82 : pitch;
+  const f = pitch;
   switch (id) {
     case 'bounce':
       tone(0, f * 1.68, .147, .155, f * .73);
@@ -270,7 +275,7 @@ function perform(id, cue, step, instruments) {
 export function createGameAudio() {
   let ctx, buffers, master, scene, pending;
   const recent = new Map();
-  let active = [];
+  let active = [], last = -Infinity;
 
   function unlock() {
     try {
@@ -298,6 +303,7 @@ export function createGameAudio() {
 
   function stop() {
     recent.clear();
+    last = -Infinity;
     if (!scene) return;
     const now = ctx.currentTime;
     scene.mix.gain.setValueAtTime(1, now);
@@ -311,7 +317,9 @@ export function createGameAudio() {
     if (!ctx || !master || ctx.state === 'closed') return;
     const now = ctx.currentTime;
     const previous = recent.get(cue);
-    if (previous && now - previous.time < (gap[cue] ?? .035)) return;
+    const level = effectLevel(id,cue,now,previous?.time ?? -Infinity,last);
+    if (!level) return;
+    last = now;
     const step = previous?.id === id && now - previous.time < .66 ? previous.step + 1 : 0;
     recent.set(cue, { time: now, step, id });
 
@@ -320,10 +328,10 @@ export function createGameAudio() {
       for (const group of active) fade(group, now);
       active = [];
     }
-    if (active.length >= 5) fade(active.shift(), now);
+    if (active.length >= 2) fade(active.shift(), now);
     scene ??= space(ctx, master, buffers.room);
     const bus = ctx.createGain();
-    bus.gain.value = (cue === 'turn' ? .74 : 1) / Math.sqrt(1 + .24 * active.length);
+    bus.gain.value = level / Math.sqrt(1 + .5 * active.length);
     bus.connect(scene.input);
     const group = { bus, sources: new Set(), end: now };
     active.push(group);

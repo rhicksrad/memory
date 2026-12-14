@@ -176,10 +176,7 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
       button(glyph('again'),() => choose(level),'restart',{'aria-label':t(['از نو','Restart'])}),favoriteButton);
     frame(game.title,redraw,[toolbar,root],'playing');
     document.body.style.setProperty('--game-paper',endpaper(games.indexOf(game)));
-    if (state.effects) {
-      audio.unlock();
-      sound('open');
-    }
+    if (state.effects) audio.unlock();
     let finished = false, timeout;
     root.addEventListener('click', e => {
       const target = e.target.closest('.logic-cell');
