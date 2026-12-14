@@ -1,15 +1,16 @@
 # Playthrough checks
 
-Run `npm test` for content, game rules, saved state and scheduling. Run `npm run test:e2e` for the Chromium tours below. The tours use disposable browser data. To check the storybook and private build in WebKit as well, install Playwright WebKit and run `WEBKIT=1 node tests/book.mjs` and `WEBKIT=1 node tests/family.mjs`.
+Run `npm test` and `npm run test:e2e`. Add `WEBKIT=1` to run the browser tours in both Chromium and WebKit. Tests use fresh, disposable synthetic data.
 
-| Area | What the checks cover | Test |
-| --- | --- | --- |
-| Home, settings and dictionary | English first, language switching, small phones, landscape, desktop, contrast, larger text, audio, search, recent words, saved words, return position, bookmarks and reloads | [Book](../tests/book.mjs) |
-| Word lessons | All 304 words and example translations, eight topics, 48 sets, six visits to each set, all 1,872 steps including 144 pair boards | [Lessons](../tests/lessons.mjs) |
-| Scenes and daily play | Tea time, winter feast, sea, garden pages, four melodies, 8/12/16 cards, missed choices, retries, all three session lengths, practice across saved pages | [Scenes](../tests/scenes.mjs) |
-| Puzzles and letters | Localized artwork and controls, language-specific bookmarks, hints, replay, completion, choice and answer validation | [Book](../tests/book.mjs), [puzzle logic](../tests/puzzles.test.mjs), [English crossword](../tests/en-cross.test.mjs), [word groups](../tests/en-groups.test.mjs), [letter games](../tests/classics-en.test.mjs) |
-| Family features | Synthetic import, removal, locked and unlocked states, offline access, photo index and detail, recorded sound, end note, simulated reminders | [Family](../tests/family.mjs), [private build](../deploy/check.mjs) |
-| Classic pages | Onboarding, home, personal cards, add/edit, settings, backup, calendar, data reset, About, navigation and accessibility | [Classic tour](../tests/e2e.mjs) |
-| Classic games | Both languages, basic and advanced decks, all 89 vocabulary cards, 12 sayings, 180 sorting prompts, room layouts, difficulty levels, Quick find targets and offline artwork | [Classic rounds](../tests/classic-rounds.mjs) |
+| Area | Coverage |
+| --- | --- |
+| [Public arcade](../tests/arcade.mjs) | All twelve tiles, moves, language changes, help, saving, favorites, level selection, replay, new rounds, screen widths, accessibility and offline music with the test server shut down |
+| [Board games](../tests/table.test.mjs) | Four-in-a-row directions, draws, captures, passing, extra turns, computer choices and restoration |
+| [Logic](../tests/logic.test.mjs) | Picture clue consistency and uniqueness, Sudoku solutions and solvable lantern boards |
+| [Garden](../tests/garden.test.mjs) | Generated paths and fills, moves, hints, save and restore |
+| [Ball and sorting](../tests/leisure.test.mjs) | Sliding reachability, sorting solutions, collisions, hints and level completion |
+| [Family edition](../tests/family.mjs) | Import and removal, saved words, photos, recordings, simulated reminders and phone setup |
+| [Encrypted build](../deploy/check.mjs) | Wrong key rejection, pairing, offline George playback for vocabulary and every game instruction, album and game progress |
+| [Card library](../tests/cards.mjs) | Editing, backup and restore, navigation, narrow layouts and accessibility |
 
-The storybook resumes an unfinished activity. The classic game URL reopens that game with a fresh round, keeping completed reviews and games. Random layouts and shuffle orders are sampled. A synthetic edition exercises the family features without access to anyone’s private content. Reminder tests use a simulated service and do not deliver notifications.
+No test sends a real phone notification. A successful browser test cannot confirm device-specific permissions or playback volume on a particular phone.

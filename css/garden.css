@@ -1,0 +1,250 @@
+.garden {
+  color: var(--ink);
+  width: min(100%, 500px);
+  margin: 0 auto;
+  display: grid;
+  gap: 12px;
+  font-size: clamp(17px, 4.8vw, 21px);
+  line-height: 1.3;
+  text-align: center;
+}
+.garden-prompt, .garden-actions, .garden-palette {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.garden-prompt {
+  min-height: 2.6em;
+  font-weight: 650;
+  text-wrap: balance;
+}
+.garden-prompt strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: var(--card);
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  border-radius: 20px;
+}
+.garden-board {
+  width: min(100%, 350px);
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  margin: auto;
+  background: #184842;
+  border: 3px solid #184842;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 3px 0 #183d383d;
+  touch-action: manipulation;
+}
+.garden .garden-board button, .garden .garden-pad button, .garden .garden-colour {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: none;
+  filter: none;
+  opacity: 1;
+  cursor: pointer;
+  position: relative;
+}
+.garden button:disabled { cursor: default; }
+.garden button:focus-visible { outline: 3px solid #172261; outline-offset: -4px; z-index: 2; }
+.garden-art, .garden-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.garden .garden-board .garden-stream {
+  --bank: #b29162;
+  --water: #fdf0cc;
+  background: linear-gradient(135deg,#f6efd6,#ebdbb8);
+  box-shadow: inset 0 0 0 1px #8454183d;
+  fill: #f7bbac;
+}
+.garden .garden-board .garden-wet {
+  --bank: #327490;
+  --water: #61d8eb;
+  background: linear-gradient(135deg,#e1f6e0,#b6dbb6);
+  fill: #fb7251;
+}
+.garden .garden-board .garden-stream:enabled:active { background: #ffdc8a; }
+.garden[data-game="maze"] .garden-board { width: min(100%, 316px); }
+.garden .garden-board .garden-square {
+  border-style: solid;
+  border-color: #184842;
+  background: #faf2d9;
+  fill: #f99940;
+}
+.garden .garden-board .garden-trail { background: #d6edc9; }
+.garden-trail:empty::after {
+  content: "";
+  width: 20%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #447862;
+}
+.garden-pad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(44px, 56px));
+  grid-template-rows: repeat(2, 49px);
+  gap: 4px;
+}
+.garden .garden-pad .garden-arrow {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font: bold 31px/1 sans-serif;
+  color: white;
+  background: var(--sea);
+}
+.garden .garden-pad .garden-arrow:disabled {
+  color: var(--ink);
+  background: var(--paper);
+  opacity: .48;
+}
+.garden-pad [data-dir="0"] { grid-column: 2; }
+.garden-pad [data-dir="1"] { grid-area: 2 / 3; }
+.garden-pad [data-dir="2"] { grid-area: 2 / 2; }
+.garden-pad [data-dir="3"] { grid-area: 2 / 1; }
+.garden[data-game="flood"] .garden-board {
+  gap: 2px;
+  width: min(100%, 312px);
+  padding: 4px;
+}
+.garden-patch {
+  display: grid;
+  place-items: center;
+  color: var(--tone);
+  background: var(--light);
+  border-radius: 6px;
+}
+.garden-grown { color: white; background: var(--tone); }
+.garden-patch .garden-art { width: 66%; height: 66%; }
+.garden[data-game="flood"] .garden-actions { flex-direction: column; }
+.garden-palette { gap: 7px; }
+.garden .garden-palette .garden-colour {
+  width: clamp(44px, 14vw, 56px);
+  height: clamp(46px, 14vw, 56px);
+  color: #fff;
+  background: var(--tone);
+  padding: 6px;
+  border-radius: 14px;
+}
+.garden .garden-palette .garden-colour:disabled {
+  color: var(--tone);
+  background: var(--light);
+  opacity: .64;
+}
+.garden .garden-hint {
+  min-width: 100px;
+  min-height: 46px;
+  color: var(--ink);
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 15px;
+  padding: 6px 12px;
+  font: inherit;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.garden .garden-tip::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 4px solid #ffca37;
+  border-radius: 11px;
+  box-shadow: 0 0 0 2px #713901, inset 0 0 0 1px #713901;
+  pointer-events: none;
+}
+/* Keep the color choices and arrow pad reachable on short phones. */
+@media (max-height: 650px) {
+  .garden, .garden[data-game="flood"] .garden-actions { gap: 7px; }
+  .garden:is([data-game="flood"], [data-game="maze"]) .garden-board {
+    width: min(100%, clamp(248px, 44dvh, 300px));
+  }
+  .garden-pad { grid-template-rows: repeat(2, 44px); }
+}
+
+/* Raised mosaic edges and hand-drawn banks keep each channel distinct. */
+.garden-board {
+  box-shadow: 0 0 0 2px #d9ad68, 0 4px 0 #336047, 0 8px 13px #102f3424;
+}
+.garden .garden-board .garden-stream {
+  --bank: #987444;
+  --water: #f3daa7;
+  background:
+    radial-gradient(circle at 83% 18%, #a679433d 0 2%, transparent 3%),
+    radial-gradient(circle at 24% 76%, #fffc 0 1%, transparent 3%),
+    linear-gradient(135deg, #fcf2d4, #e0c68e);
+  box-shadow: inset 0 0 0 1px #84541842, inset 0 -4px 5px #85591f28;
+  overflow: hidden;
+}
+.garden .garden-board .garden-wet {
+  --bank: #2d747b;
+  --water: #13bddd;
+  background:
+    radial-gradient(circle at 78% 25%, #fff3cb 0 2%, transparent 3%),
+    radial-gradient(ellipse at top, #dbf3c0, #a9ce8b);
+  fill: #fe8866;
+}
+.garden-stream:not(.garden-wet) .garden-bloom {
+  fill: #f1d2a7;
+  transform: scale(.8);
+}
+.garden-bloom {
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 3px 1px #58250544);
+}
+.garden-stream:not(.garden-wet) .garden-current { visibility: hidden; }
+.garden .garden-board .garden-square {
+  background:
+    radial-gradient(circle at 80% 71%, #a0895038 0 2%, transparent 3%),
+    radial-gradient(ellipse at 16% 36%, #ddbb7359 0 2%, transparent 3%),
+    linear-gradient(145deg, #fdf4d7, #f4e7bc);
+  border-color: #31673e;
+}
+.garden .garden-board .garden-trail {
+  background: radial-gradient(ellipse at 20% 80%, #b4d998, #dbedc5);
+}
+.garden .garden-square .garden-hedge {
+  position: absolute;
+  inset: 0;
+}
+.garden-player { z-index: 1; }
+.garden-player .garden-art:not(.garden-hedge) {
+  position: relative;
+  filter: drop-shadow(0 2px 1px #25432447);
+}
+.garden-trail:not(.garden-player)::after {
+  content: "";
+  width: 18%;
+  aspect-ratio: 1;
+  border-radius: 90% 20%;
+  transform: rotate(-30deg);
+  background: linear-gradient(135deg, #559749, #326444);
+  border: 1px solid #31673e;
+}
+.garden-patch, .garden .garden-palette .garden-colour {
+  background-image:
+    linear-gradient(153deg, #fff4, transparent 45%, #102c5210 85%, #0002);
+  box-shadow: inset 0 2px 0 #fff6, inset 0 -3px 0 #17383833, inset 2px 0 0 #fff2;
+}
+.garden-grown { box-shadow: inset 0 1px 0 #fff5, inset 0 -3px 0 #14385250; }
+.garden-grown .garden-art, .garden-colour .garden-art {
+  filter: drop-shadow(0 1px 1px #14244a45);
+}

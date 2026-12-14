@@ -13,7 +13,7 @@ npx playwright install chromium webkit
 node deploy/check.mjs "$HOME/site-v1" "$HOME/family.key"
 ```
 
-With `--george`, run Voice Studio on 127.0.0.1 port 7865 and have FFmpeg on PATH. The builder renders family words, examples, photo details and reward captions locally and includes them only inside encrypted book.bin. Omit the flag for a build without a generator. The builder groups the public voice clips for offline playback. Public George clips still work and missing family lines use device speech.
+With `--george`, run Voice Studio on 127.0.0.1 port 7865 and have FFmpeg on PATH. The builder renders family words, examples, photo details and reward captions locally and includes them only inside encrypted book.bin. Omit the flag for a build without a generator. The builder groups the public voice clips for offline playback. Public George clips still work. The reader reports an unavailable recording for a missing private line.
 
 Verify both engines passed. The local check uses a temporary loopback server, checks the site headers, tries an invalid link, pairs a device and turns off the server before checking offline resume. No credentials are printed. Do not enable Playwright tracing or debug logs with a real key.
 

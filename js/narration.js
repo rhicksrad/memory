@@ -4,8 +4,10 @@ import clips from './george-index.js';
 let generation = 0;
 let current;
 let privateClips = {};
+let missing;
 
-export function useEditionVoices(book) {
+export function useEditionVoices(book, onUnavailable) {
+  missing = onUnavailable;
   stopSpeech();
   privateClips = book.george || {};
 }
@@ -76,7 +78,12 @@ export function narrate(parts) {
     if (!text?.trim()) return next();
     if (lang !== 'en') return device(lang, text, rate, next);
     const fallback = () => {
-      if (id === generation) device(lang, text, rate, next);
+      if (id !== generation) return;
+      if (missing) {
+        missing();
+        return next();
+      }
+      device(lang, text, rate, next);
     };
     let src;
     try { src = source(text); } catch { return fallback(); }

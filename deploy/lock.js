@@ -81,7 +81,7 @@ async function unlock(invite) {
     }
   } catch {
     const app = document.querySelector('#app');
-    if (!app.querySelector('.hero')) app.textContent = 'دوباره باز کنید. · Please reopen the game.';
+    if (!app.querySelector('.hero')) app.textContent = 'دوباره باز کنید. · Please reopen the app.';
     else app.append('یادآورها در دسترس نیستند. · Reminders unavailable. Please reopen.');
   }
 }

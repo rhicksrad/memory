@@ -1,3 +1,4 @@
+import { publicFiles } from '../js/site-files.js';
 // Deploy a small set of audio files while keeping individual MP3s editable.
 // Each index entry records [file, start, end] in bytes. No audio is re-encoded.
 import { createHash } from 'node:crypto';
@@ -35,12 +36,7 @@ export function packVoices(output) {
 
 export function buildSite(output) {
   mkdirSync(output);
-  for (const path of ['index.html','about.html','manifest.webmanifest','sw.js','css','js','assets']) {
-    cpSync(join(root, path), join(output, path), {
-      recursive:true,
-      filter: src => src !== join(root, 'assets/george') && src !== join(root, 'js/george-index.js'),
-    });
-  }
+  for (const path of [...publicFiles,'sw.js']) cpSync(join(root, path), join(output, path));
   packVoices(output);
   writeFileSync(join(output, '.nojekyll'), '');
 }

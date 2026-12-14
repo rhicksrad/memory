@@ -1,0 +1,167 @@
+// Exercise the actual public distribution with an empty browser profile.
+import { strict as assert } from 'node:assert';
+import { mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { chromium, webkit } from 'playwright';
+import { games } from '../js/game-list.js';
+import { serve } from '../tools/serve.mjs';
+import { buildSite } from '../tools/site.mjs';
+
+const dir = mkdtempSync(join(tmpdir(),'memory-games-'));
+const site = join(dir,'public');
+const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+process.env.MEMORY_HOST = '127.0.0.1';
+const firstMoves = {
+  bounce:'.leisure-left', pour:'.leisure-hint', slide:'.leisure-hint', nonogram:'.logic-cell',
+  lanterns:'.logic-cell', sudoku:'.logic-hint', four:'[data-col]', reversi:'[data-cell]',
+  boxes:'[data-edge]', streams:'.garden-hint', maze:'.garden-hint', flood:'.garden-hint',
+};
+async function check(engine, server) {
+  const base = "http://127.0.0.1:"+server.address().port+"/";
+  const browser = await engine.launch({executablePath:engine === chromium ? process.env.CHROMIUM_PATH : undefined});
+  const context = await browser.newContext({viewport:{width:375,height:667},reducedMotion:'reduce'});
+  const page = await context.newPage(), errors = [];
+  const $ = q => page.locator(q);
+  const home = async () => {await $('header .home').click();await $('.hero').waitFor();};
+  const enter = async id => {await $('.tile[data-game="'+id+'"]').click();await $('.game-area').waitFor();};
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('response', r => { if (r.status() >= 400) errors.push(r.url() + ' ' + r.status()); });
+  page.on('request', r => {if (/^https?:/.test(r.url()) && !r.url().startsWith(base)) errors.push('External request');});
+  page.setDefaultTimeout(6500);
+  async function inspect(name, audit = false) {
+    const excess = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert(excess <= 1, name + ' overflow ' + excess);
+    if (audit && engine === chromium) {
+      if (!await page.evaluate(()=>!!window.axe)) await page.addScriptTag({path:axe});
+      const violations = await page.evaluate(async() => (await window.axe.run()).violations
+        .filter(v=>['critical','serious'].includes(v.impact)).map(v=>[v.id,v.nodes.map(n=>n.target)]));
+      assert.deepEqual(violations, [], name);
+    }
+  }
+  try {
+    await page.addInitScript(() => {
+      window.songs = [];
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function(...args) {
+        if (this.buffer?.duration>100) {
+          const item = {duration:this.buffer.duration,paused:false,get loop(){return this.node.loop;},node:this};
+          window.songs.push(item);
+          this.addEventListener('ended',()=>{item.paused=true;item.node=null;},{once:true});
+        }
+        return start.apply(this,args);
+      };
+    });
+    await page.goto(base + '#/session');
+    await $('.hero').waitFor();
+    assert.equal(await $('.tile').count(), 12);
+    assert.equal(await $('.welcome .library, .welcome .pillbox-link, .daily').count(),0);
+    await page.getByText('Choose a game').waitFor();
+    await inspect('home', true);
+    await page.evaluate(async() => {
+      await navigator.serviceWorker.register('./sw.js',{type:'module'});
+      await navigator.serviceWorker.ready;
+    });
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    // WebKit can bypass workers in network emulation. Turn off the origin itself.
+    server.close();
+    server.closeAllConnections();
+    await page.reload();
+    await $('.hero').waitFor();
+    await enter('bounce');
+    await page.waitForFunction(()=>window.songs.some(p=>p.duration>120&&!p.paused));
+    await $('.help').click();
+    await page.waitForFunction(()=>window.songs.every(p=>p.paused));
+    await $('.game-dialog .primary').click();
+    await $('.music-toggle').click();
+    for (const [n, minimum] of [[2,200],[3,240],[4,160],[5,150],[6,165],[7,200],[8,160],[9,130],[10,164],[11,120],[12,205],[1,120]]) {
+      await $('.tunes button').nth(n).click();
+      await page.waitForFunction(seconds => window.songs.some(p=>!p.paused && p.duration>seconds && p.duration<seconds+15),minimum);
+    }
+    await $('.shuffle').click();
+    await $('.skip-song').click();
+    await page.waitForFunction(()=>window.songs.some(p=>!p.paused && !p.loop && p.duration>120));
+    await $('.shuffle').click();
+    await $('.tunes button').first().click();
+    await $('.music-dialog .primary').click();
+    await page.waitForFunction(()=>window.songs.every(p=>p.paused));
+    await home();
+    await page.reload();
+    await $('.music-toggle[data-enabled=false]').waitFor();
+    for (const game of games) {
+      const id = game.id;
+      await page.setViewportSize({width:320,height:568});
+      await enter(id);
+      assert.equal(await $('header h1').innerText(), game.title[1]);
+      await inspect(id,true);
+      await $('.help').click();
+      await $('.game-dialog').getByText(game.help[1],{exact:true}).waitFor();
+      await $('.game-dialog .primary').click();
+      await $('.favorite').click();
+      await $(firstMoves[id]+':enabled').first().click();
+      if (['streams','flood','maze'].includes(id)) await $('.garden-tip').first().click();
+      if (id === 'slide' || id === 'pour') await $('.leisure-tip').first().click();
+      if (id === 'pour') await $('.leisure-tip').first().click();
+      const progress = () => page.evaluate(id=>JSON.parse(localStorage.getItem('arcade-v1-garden-'+id)),id);
+      const first = await progress();
+      assert.ok(first?.state || first?.level>1,id+' should save after a move');
+      await $('header .language').click();
+      assert.equal(await $('html').getAttribute('dir'),'rtl');
+      assert.equal(await $('header h1').innerText(),game.title[0]);
+      await inspect(id+' in Farsi');
+      await $('header .language').click();
+      await home();
+      assert.equal(await $('.tile').first().getAttribute('data-game'),id);
+      await page.reload();
+      await enter(id);
+      assert.equal(await $('.favorite').getAttribute('aria-pressed'),'true');
+      await $('.favorite').click();
+      await $('.level').click();
+      await $('.level-picker button').last().click();
+      if (await $('.game-dialog[open] .primary').count()) await $('.game-dialog .primary').click();
+      await $('.level').getByText('Level 25').waitFor();
+      await inspect(id+' at level 25');
+      await $('.restart').click();
+      if (await $('.game-dialog[open] .primary').count()) await $('.game-dialog .primary').click();
+      await home();
+    }
+    // A complete round, replay, next level, and separate navigation back home.
+    await enter('lanterns');
+    await $('.level').click();
+    await $('.level-picker button').first().click();
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await $('.logic-cell[data-index="4"]').click();
+    await $('.celebration').waitFor({state:'attached'});
+    await $('.game-dialog').getByText('Play again').click();
+    await $('.logic-hint').click();
+    await $('.game-dialog .primary').click();
+    await $('.level').getByText('Level 2').waitFor();
+    await home();
+    await page.setViewportSize({width:1024,height:768});
+    await inspect('wide home');
+    await $('header .icon').click();
+    await inspect('preferences',true);
+    for (const setting of ['dark','large','contrast','effects']) await $('[data-preference="'+setting+'"]').click();
+    await home();
+    await page.setViewportSize({width:320,height:568});
+    await inspect('high contrast home');
+    await enter('nonogram');
+    await inspect('large game');
+    assert.deepEqual(errors, []);
+    console.log(engine.name(),'12 games, offline music and saves, language, help, favorite, level, replay and navigation passed');
+  } catch (err) {
+    console.error(engine.name(),await $('h1').first().textContent({timeout:250}).catch(()=>''),errors.slice(0,5));
+    throw err;
+  } finally { await browser.close(); }
+}
+try {
+  buildSite(site);
+  for (const retired of ['js/parlour.js','js/classics.js','js/screens/session.js','assets/art/games','js/puzzles.js'])
+    assert(!existsSync(join(site,retired)),retired);
+  for (const engine of process.env.WEBKIT === '1' ? [chromium,webkit] : [chromium]) {
+    const server = await serve(0,site);
+    try { await check(engine,server); }
+    finally { if (server.listening) server.close(); }
+  }
+} finally {rmSync(dir,{recursive:true,force:true});}

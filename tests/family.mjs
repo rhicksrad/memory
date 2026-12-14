@@ -87,7 +87,8 @@ async function testImport(page, base, book) {
     assert.equal(await $('.hero').count(), 0);
   }
   await upload(book);
-  await page.getByText(book.greeting[1], { exact: true }).waitFor();
+  await $('.hero').waitFor();
+  assert.ok((await page.title()).includes(book.title[1]));
   assert.deepEqual(await mediaKeys(), ['book']);
   await page.goto(base);
   await page.reload();
@@ -95,22 +96,30 @@ async function testImport(page, base, book) {
   assert.match(await page.title(), /Synthetic photo book/);
   assert.equal(await $('.pillbox-link').count(), 0, 'Only the gated edition installs reminders');
 
-  await $('.album-button').click();
-  await click('The story behind it');
-  await click('The orchard in spring');
-  await $('.photo-pin[data-detail="0"]').click();
-  await $('.detail.close-up').waitFor();
-  assert.equal(await $('.photo-line .answer [lang=en]').textContent(), 'Pear');
-  await $('.photo-line .word-flip').first().click();
-  assert.equal(await $('.photo-line .answer [lang=fa]:visible').innerText(), 'گلابی');
-  await $('.play-actions .primary').click();
-  await click('Photo words');
-  await click('Next word');
-  assert.equal(await $('.photo-line .answer [lang=en]').textContent(), 'Apple');
-  await $('.save-word').click();
-  await click('Back to album');
-  await $('.play-actions .primary').click();
-  await $('.snapshot img[alt="Tea party"]').waitFor();
+  await $('header .icon').click();
+  await $('.album').click();
+  await $('.fa-story summary').click();
+  await $('.fa-story[open]').getByText('The orchard in spring').waitFor();
+  await $('.fa-pin[data-detail="0"]').click();
+  await $('.fa-detail.fa-zoomed').waitFor();
+  assert.equal(await $('.fa-speak [lang=en]').first().textContent(), 'Pear');
+  await $('.fa-flip').first().click();
+  assert.equal(await $('.fa-speak [lang=fa]').innerText(), 'گلابی');
+  await $('.fa-back').click();
+  await $('.fa-words').click();
+  await $('.fa-next').click();
+  assert.equal(await $('.fa-speak [lang=en]').first().textContent(), 'Apple');
+  await $('.fa-save').click();
+  await $('.fa-save[aria-pressed=true]').waitFor();
+  await $('.fa-back').click();
+  await $('.fa-next').click();
+  await $('.fa-photo img[alt="Tea party"]').waitFor();
+  await $('header .home').click();
+  await $('header .icon').click();
+  await $('.words').click();
+  await $('.fw-saved').click();
+  await $('.fw-tile[data-word="photo-0-1"] .fw-card').click();
+  assert.equal(await $('.fw-word [lang=en]').innerText(), 'Apple');
   await $('header .home').click();
   await $('header .icon').click();
 
@@ -124,26 +133,33 @@ async function testImport(page, base, book) {
       buffer: readFileSync('assets/george/' + clips[name] + '.mp3'),
     });
     await page.waitForFunction((i) => !document.querySelectorAll('input[accept="audio/*"]')[i].files.length, i);
-    await $('[role=status]').getByText('Saved', { exact: true }).waitFor();
+    await page.getByText(/^Saved\.?$/).waitFor();
   }
   assert.deepEqual(await mediaKeys(), ['book', 'book-fixture-second', 'book-fixture-song', 'book-fixture-voice']);
   await page.reload();
-  await $('.more').click();
-  await $('[data-place="4"]').click();
+  await $('header .icon').click();
+  await $('.note').click();
+  await page.getByText(book.greeting[1], { exact: true }).waitFor();
   await page.getByText(book.notes[4][1]).waitFor();
+  await page.getByText(book.closing[1], { exact: true }).waitFor();
+  // Record actual playback, even if the player is created off the document.
+  await page.evaluate(() => {
+    window.recordingsPlayed = 0;
+    const original = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      this.addEventListener('playing', () => {
+        if (this.currentSrc.startsWith('blob:') && this.duration > 0) window.recordingsPlayed++;
+      }, { once: true });
+      return original.call(this);
+    };
+  });
   const play = async (label) => {
+    const before = await page.evaluate(() => window.recordingsPlayed);
     await click(label);
-    await page.waitForFunction(() => {
-      const audio = document.querySelector('.flow audio');
-      return audio?.src.startsWith('blob:') && audio.readyState >= 2 && audio.duration > 0;
-    });
+    await page.waitForFunction(previous => window.recordingsPlayed > previous, before);
   };
   await play('First recording');
   await play('Second recording');
-  await click('Rises');
-  await $('.play-actions .primary').click();
-  await $('.note-link').click();
-  assert.equal(await $('.letter .prompt [lang=en]').innerText(), book.closing[1]);
   await play('A family message');
   await $('header .home').click();
   await $('header .icon').click();
@@ -161,7 +177,8 @@ async function testImport(page, base, book) {
   await $('header .icon').click();
   await click('Import family edition');
   await $('input[type=file]').setInputFiles(source);
-  await page.getByText(book.greeting[1], { exact: true }).waitFor();
+  await $('.hero').waitFor();
+  assert.ok((await page.title()).includes(book.title[1]));
 }
 
 async function openReminders(page, base, { device, permission = 'granted', notification = false } = {}) {

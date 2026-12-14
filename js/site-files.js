@@ -1,0 +1,26 @@
+// The release builders and offline installer share the same explicit allowlist.
+import {songs} from './songs.js';
+import {sample} from './chapters.js';
+
+export const sharedFiles = [
+  'js/game-audio.js','js/music.js','js/flipbook.js','css/flipbook.css',
+  'js/songs.js', ...songs.map(([,file]) => 'assets/music/' + file + '.mp3'),
+  'manifest.webmanifest', 'family-album.js', 'family-album.css', 'family-words.js', 'family-words.css',
+  ...['book', 'garden', 'logic', 'table', 'leisure'].map(name => 'css/' + name + '.css'),
+  ...['book','arcade','tiles','game-list','leisure','table','garden','logic','ui','icons',
+    'i18n','flip','chapters','everyday','catalog','book-storage','store','scheduler',
+    'narration','voice-files'].map(name => 'js/' + name + '.js'),
+  ...['fraunces-var','atkinson-400','atkinson-700','vazirmatn-400','vazirmatn-700',
+    'naskh-400','naskh-700'].map(name => 'assets/fonts/' + name + '.woff2'),
+  ...['apple-touch-icon.png','icon-192.png','icon-512.png','icon-maskable-512.png',
+    'icon.svg'].map(file => 'assets/icons/' + file),
+  ...Array.from({length:8}, (_,i) => 'assets/art/everyday/' + (i+1) + '.webp'),
+  'assets/art/scenes/theme-teahouse.webp', 'assets/art/scenes/theme-garden.webp',
+];
+
+export const publicFiles = [...new Set([
+  ...sharedFiles, 'index.html','about.html','js/site-files.js','js/entry.js','js/app.js',
+  'js/screens/things.js','js/screens/settings.js','css/styles.css','css/about.css','assets/art/bg/paper.webp',
+  ...sample.pictures.map(id => 'assets/art/' + id + '.webp'),
+  ...sample.art.map(id => 'assets/art/scenes/' + id + '.webp'),
+])];

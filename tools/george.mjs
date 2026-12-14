@@ -1,3 +1,4 @@
+import { games } from '../js/game-list.js';
 import { sample } from '../js/chapters.js';
 import { vocabulary } from '../js/everyday.js';
 import { VOCAB } from '../js/vocab.js';
@@ -8,6 +9,7 @@ import { mkdirSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { renderGeorge } from './render-george.mjs';
 
 const lines = [
+  ...games.map(game => game.help[1]),
   ...[...sample.words, ...vocabulary].flatMap(row => [row[1], row[3]]),
   ...VOCAB.map(v => v.en), ...ADVANCED.flatMap(v => [v.en, v.ex]),
   ...FINDS.map(v => v.en),

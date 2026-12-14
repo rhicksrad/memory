@@ -1,5 +1,5 @@
-import { backdropFiles } from '../js/chapters.js';
 import { chromium, webkit } from 'playwright';
+import { games } from '../js/game-list.js';
 import { resolve, sep } from 'node:path';
 import { readFileSync as read } from 'node:fs';
 import http from 'node:http';
@@ -58,6 +58,19 @@ for (const engine of process.argv.includes('--chromium-only') ? [chromium] : [ch
     const errors = [];
     p.on('pageerror', (e) => errors.push(e.message));
     p.setDefaultTimeout(8000);
+    // Reject any external request, including companion traffic on a real
+    // edition. The test only needs the local static server and its worker.
+    await p.route(/^https?:/, route => route.request().url().startsWith(base)
+      ? route.continue() : route.abort());
+    const $ = selector => p.locator(selector);
+    const home = async () => {
+      await $('header .home').click();
+      await $('.hero').waitFor();
+    };
+    const game = async name => {
+      await $('.tile[data-game="' + name + '"]').first().click();
+      await $('.game-area').waitFor();
+    };
     await p.goto(base);
     await p.waitForSelector('#invite');
     await p.fill('#invite', '#pair=' + 'A'.repeat(43));
@@ -67,169 +80,167 @@ for (const engine of process.argv.includes('--chromium-only') ? [chromium] : [ch
     await p.goto(base + '?open#pair=' + secret);
     await p.waitForSelector('.hero');
     assert(!p.url().includes('#'));
-    await p.locator('.primary').click();
-    await p.waitForSelector('.tray');
+    // A non-winning move, plus a favorite, should survive any number of
+    // offline launches and visits to other parts of the book.
+    await game('lanterns');
+    const lanternState = () => $('.logic-cell').evaluateAll(cells => cells.map(c => c.getAttribute('aria-pressed')));
+    const before = await lanternState();
+    assert.equal(before.length, 9);
+    await $('.logic-cell[data-index="0"]').click();
+    const saved = await lanternState();
+    assert.notDeepEqual(saved, before);
+    const favorite = $('.game-tools .favorite');
+    await favorite.click();
+    assert.equal(await favorite.getAttribute('aria-pressed'), 'true');
     await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
     server.close();
     server.closeAllConnections();
     await p.reload();
-    // Visit every setting for the first time without a network connection.
-    await p.evaluate(
-      (paths) =>
-        Promise.all(
-          paths.map(async (src) => {
-            const image = new Image();
-            image.src = src;
-            await image.decode();
-          }),
-        ),
-      backdropFiles,
-    );
-    // A picture lookup works offline without disturbing a paused game.
-    const progress = () =>
-      p.evaluate(() =>
-        localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('story-v1-'))),
-      );
-    const saved = await progress();
-    await p.locator('.word-link').click();
-    const pictures = p.locator('.picture-index .card');
-    assert.equal(await pictures.count(), 16);
-    for (const i of [0, 4, 15]) {
-      await pictures.nth(i).click();
-      await p.locator('.answer [lang=en]').waitFor();
-      const link = p.locator('.memory-link');
-      if (await link.count()) {
-        const word = await p.locator('.answer [lang=en]').innerText();
-        await link.click();
-        await p.locator('.photo-line .phrase').waitFor();
-        const detail = p.locator('.detail');
-        if (await detail.count()) {
-          const image = detail.locator('img');
-          await image.evaluate((img) => img.decode());
-          await detail.click();
-          assert(
-            await image.evaluate(
-              (img) =>
-                img.clientWidth > img.parentElement.clientWidth ||
-                img.clientHeight > img.parentElement.clientHeight,
-            ),
-          );
-          await detail.click();
-          assert.equal(await p.locator('.close-up').count(), 0);
-        }
-        await p.getByText('Back to word', { exact: true }).click();
-        assert.equal(await p.locator('.answer [lang=en]').innerText(), word);
-        assert.equal(await progress(), saved);
-      }
-      await p.getByText('All pictures', { exact: true }).click();
-    }
-    await p.locator('header .home').click();
-    assert.equal(await progress(), saved);
-    await p.locator('.word-link').click();
-    await p.locator('.recent-link').click();
-    await p.locator('.recent-grid button').first().click();
-    await p.locator('.play-actions').getByText('Recent words').click();
-    await p.getByText('Find a word', { exact: true }).click();
-    await p.getByText('Browse by topic').click();
-    assert.equal(await p.locator('.topic').count(), 8);
-    await p.evaluate(async () => {
-      await Promise.all(
-        Array.from({ length: 8 }, (_, i) => {
-          const image = new Image();
-          image.src = 'assets/art/everyday/' + (i + 1) + '.webp';
-          return image.decode();
-        }),
-      );
+    await $('.hero').waitFor();
+    assert.equal(await $('#invite').count(), 0);
+
+    // Verify the release actually fetches the packed George file and plays
+    // a decoded clip offline. A device speech fallback isn't a passing result.
+    await $('header .icon').click();
+    await $('.words').click();
+    const cards = $('.fw-card');
+    assert.equal(await cards.count(), 16);
+    const pear = cards.filter({ hasText: /^Pear$/ });
+    const usePear = !!(await pear.count());
+    if (!usePear) await $('.fw-search').fill('Piano');
+    await p.evaluate(() => {
+      const audio = window.audioEvents = { packed: [], played: 0, fallback: 0 };
+      const request = window.fetch;
+      window.fetch = async (...args) => {
+        const response = await request(...args);
+        if (response.ok && response.url.includes('/assets/george/')) audio.packed.push(response.url.split('/').pop());
+        return response;
+      };
+      const original = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        this.addEventListener('playing', () => {
+          if (!this.loop && this.currentSrc.startsWith('blob:') && this.duration > 0) audio.played++;
+        }, { once: true });
+        return original.call(this);
+      };
+      if (window.speechSynthesis) speechSynthesis.speak = () => { audio.fallback++; };
     });
-    await p.locator('.topic').last().click();
-    await p.locator('.topic').last().click();
-    await p.locator('.spread .card').last().click();
-    await p.getByText('Piano', { exact: true }).waitFor();
-    await p.locator('.say-example + .word-flip').click();
-    await p.locator('.say-example [lang="fa"]').waitFor();
-    await p.locator('.say-example + .word-flip').click();
-    await p.locator('.say-example .english-line strong').waitFor();
-    await p.locator('header .home').click();
-    assert.equal(await progress(), saved);
-    // A visit to the album, including zoom, must preserve the paused game offline.
-    await p.locator('.album-button').click();
-    const allPhotos = p.locator('.photo-index-link');
-    if (await allPhotos.count()) {
-      await allPhotos.click();
-      const prints = p.locator('.print-button');
-      await prints.last().click();
-      const title = await p.locator('.snapshot img').getAttribute('alt');
-      await p.locator('header .home').click();
-      await p.reload();
-      await p.locator('.album-button').click();
-      assert.equal(await p.locator('.snapshot img').getAttribute('alt'), title);
-      await allPhotos.click();
-      assert.equal(await prints.last().getAttribute('aria-current'), 'true');
-      await prints.first().click();
-      assert.equal(await progress(), saved);
+    async function george(control, line) {
+      await p.evaluate(() => { Object.assign(window.audioEvents, { packed: [], played: 0, fallback: 0 }); });
+      await control.click();
+      await p.waitForFunction(() => window.audioEvents.played || window.audioEvents.fallback);
+      const result = await p.evaluate(async key => {
+        const { default: index } = await import(new URL('js/george-index.js', location.href).href);
+        const entry = index[key];
+        const { packed, played, fallback } = window.audioEvents;
+        return { packed: Array.isArray(entry) && packed.includes(entry[0]), played, fallback };
+      }, line.toLowerCase());
+      assert.deepEqual(result, { packed: true, played: 1, fallback: 0 }, line);
     }
-    if (await p.getByText('Photo words', { exact: true }).count()) {
-      await p.locator('button').filter({ hasText: 'Photo words' }).click();
-      const photoName = await p.locator('.photo-line .answer [lang=en]').innerText();
-      await p.locator('.save-word').click();
-      await p.reload();
-      await p.locator('.hero').waitFor();
-      assert.equal(await p.locator('.shortcuts button').count(), 4);
-      await p.locator('.word-link').click();
-      await p.locator('.saved-link').click();
-      await p.locator('.kept-word').click();
-      assert.equal(await p.locator('.photo-line .answer [lang=en]').innerText(), photoName);
-      await p.locator('.save-word').click();
-      await p.locator('header .home').click();
-      await p.locator('.album-button').click();
-      assert.equal(await progress(), saved);
+    await george((usePear ? pear : cards.filter({ hasText: /^Piano$/ })).first(), usePear ? 'Pear' : 'Piano');
+    await $('.fw-word + .fw-flip').click();
+    await $('.fw-word [lang=fa]').waitFor();
+    await $('.fw-word + .fw-flip').click();
+    await $('.fw-word [lang=en]').waitFor();
+    await home();
+
+    for (const { id, help } of games) {
+      await game(id);
+      await $('.game-tools .help').click();
+      await george($('.game-dialog .listen'), help[1]);
+      await $('.game-dialog .primary').click();
+      await home();
     }
-    const pin = p.locator('.photo-pin').first();
+
+    // Eight original topics (and optional photo words) remain searchable.
+    await $('header .icon').click();
+    await $('.words').click();
+    await $('.fw-topics').click();
+    const topics = $('.fw-topic');
+    assert.ok([8, 9].includes(await topics.count()));
+    await p.evaluate(() => Promise.all(Array.from({ length: 8 }, async (_, i) => {
+      const image = new Image();
+      image.src = 'assets/art/everyday/' + (i + 1) + '.webp';
+      await image.decode();
+    })));
+    await topics.nth(7).click();
+    assert.equal(await cards.count(), 36);
+    await cards.filter({ hasText: /^Piano$/ }).click();
+    await $('.fw-word').getByText('Piano', { exact: true }).waitFor();
+    await home();
+
+    await $('header .icon').click();
+    await $('.album').click();
+    await $('.fa-all').click();
+    const prints = $('.fa-thumb');
+    await prints.last().click();
+    const title = await $('.fa-photo img').getAttribute('alt');
+    await home();
+    await p.reload();
+    await $('header .icon').click();
+    await $('.album').click();
+    assert.equal(await $('.fa-photo img').getAttribute('alt'), title);
+    await $('.fa-all').click();
+    assert.equal(await prints.last().getAttribute('aria-current'), 'true');
+    await prints.first().click();
+    if (await $('.fa-words').count()) {
+      await $('.fa-words').click();
+      const photoName = await $('.fa-speak [lang=en]').first().innerText();
+      await $('.fa-save').click();
+      await p.reload();
+      await $('.hero').waitFor();
+      await $('header .icon').click();
+      await $('.words').click();
+      await $('.fw-saved').click();
+      await $('.fw-tile[data-word="photo-0-0"] .fw-card').click();
+      assert.equal(await $('.fw-word [lang=en]').innerText(), photoName);
+      await $('.fw-save').click();
+      assert.equal(await $('.fw-save').getAttribute('aria-pressed'), 'false');
+      await home();
+      await $('header .icon').click();
+      await $('.album').click();
+    }
+    const pin = $('.fa-pin').first();
     if (await pin.count()) {
       const label = await pin.getAttribute('aria-label');
-      const title = await p.locator('.snapshot img').getAttribute('alt');
+      const caption = await $('.fa-photo img').getAttribute('alt');
       await pin.click();
-      await p.waitForSelector('.detail.close-up');
-      assert.equal(await p.locator('.photo-line .answer span').first().textContent(), label);
-      await p.locator('.play-actions .primary').click();
-      assert.equal(await p.locator('.snapshot img').getAttribute('alt'), title);
-      assert.equal(await progress(), saved);
+      await $('.fa-detail.fa-zoomed').waitFor();
+      assert.equal(await $('.fa-speak [lang=en]').first().textContent(), label);
+      const image = $('.fa-detail img');
+      await image.evaluate(img => img.decode());
+      assert(await image.evaluate(img => img.getBoundingClientRect().width > img.clientWidth));
+      await $('.fa-detail').click();
+      assert.equal(await $('.fa-zoomed').count(), 0);
+      await $('.fa-back').click();
+      assert.equal(await $('.fa-photo img').getAttribute('alt'), caption);
     }
-    await p.locator('.snapshot svg').click();
-    await p.locator('.viewer[open] button').click();
-    await p.locator('.viewer').waitFor({ state: 'detached' });
-    for (const [width, height] of [
-      [320, 568],
-      [667, 320],
-      [375, 640],
-    ]) {
+    await $('.fa-photo').click();
+    await $('.fa-viewer[open] .fa-close').click();
+    await $('.fa-viewer').waitFor({ state: 'detached' });
+    for (const [width, height] of [[320, 568], [667, 320], [375, 640]]) {
       await p.setViewportSize({ width, height });
-      const box = await p.locator('.play-actions .primary').boundingBox();
-      assert(box && box.y >= 0 && box.y + box.height <= height, 'Album navigation out of view');
+      const next = $('.fa-next');
+      await next.scrollIntoViewIfNeeded();
+      const box = await next.boundingBox();
+      assert(box && box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= height,
+        'Album navigation must be reachable on a small screen');
     }
-    await p.locator('header .home').click();
-    for (const [game, selector] of Object.entries({
-      hidden: '.letter-bank',
-      links: '.word-bank',
-      cross: '.cross-grid',
-      hunt: '.hunt-grid',
-      rack: '.rack',
-      trail: '.trail',
-      duet: '.duet',
-      ladder: '.ladder',
-      covered: '.covered',
-      cipher: '.cipher',
-    })) {
-      await p.locator('.more').click();
-      await p.locator('[data-shelf="' + (selector === '.' + game ? 2 : 1) + '"]').click();
-      await p.locator('[data-puzzle="' + game + '"]').click();
-      await p.waitForSelector(selector);
-      await p.locator('header .home').click();
+    await home();
+    for (const [name, selector] of [['maze', '.garden-board'], ['nonogram', '.logic-picture'], ['sudoku', '.logic-sudoku']]) {
+      await game(name);
+      await $('.game-area ' + selector).waitFor();
+      await home();
     }
-    await p.getByText('Continue playing').click();
-    await p.waitForSelector('.tray');
+    await game('lanterns');
+    assert.deepEqual(await lanternState(), saved);
+    assert.equal(await favorite.getAttribute('aria-pressed'), 'true');
+    await favorite.click();
+    assert.equal(await favorite.getAttribute('aria-pressed'), 'false');
+    await $('.logic-undo').click();
+    assert.deepEqual(await lanternState(), before);
     assert.deepEqual(errors, []);
-    console.log(engine.name(), 'reject, pair, remember, offline resume passed');
+    console.log(engine.name(), 'reject, pair, offline George, photos and game resume passed');
   } finally {
     server.close();
     await browser.close();

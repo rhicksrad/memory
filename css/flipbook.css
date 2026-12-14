@@ -1,0 +1,37 @@
+.fb-burst {
+  display: block;
+  position: fixed;
+  z-index: 1200;
+  width: 94px;
+  height: 94px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  user-select: none;
+  direction: ltr;
+  overflow: hidden;
+  contain: strict;
+  --fb-duration: 510ms;
+}
+.fb-burst[data-type="star"], .fb-burst[data-type="paper"] {
+  width: 150px;
+  height: 150px;
+  --fb-duration: 640ms;
+}
+.fb-burst > img {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% * var(--fb-count));
+  max-width: none;
+  height: 100%;
+  pointer-events: none;
+  animation: fb-turn var(--fb-duration) steps(var(--fb-count), end) both;
+}
+@keyframes fb-turn {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fb-burst { display: none; }
+}

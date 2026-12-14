@@ -1,3 +1,4 @@
+import { sharedFiles } from '../js/site-files.js';
 import { packVoices } from '../tools/site.mjs';
 import clips from '../js/george-index.js';
 import { voiceEdition } from '../tools/render-george.mjs';
@@ -14,7 +15,7 @@ import {
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname, sep } from 'node:path';
 import { randomBytes, createCipheriv, createHash } from 'node:crypto';
-import { validate, backdropFiles } from '../js/chapters.js';
+import { validate } from '../js/chapters.js';
 const [source, keyPath, output] = process.argv.slice(2).map((p) => resolve(p));
 const root = realpathSync(fileURLToPath(new URL('..', import.meta.url)));
 if (!output || existsSync(output))
@@ -67,38 +68,7 @@ const cipher = createCipheriv('aes-256-gcm', key, iv);
 const payload = Buffer.concat([iv, cipher.update(content, 'utf8'), cipher.final(), cipher.getAuthTag()]);
 mkdirSync(output);
 const out = (name, body) => write(resolve(output, name), body);
-for (const path of [
-  'assets/fonts',
-  'assets/icons',
-  ...backdropFiles,
-  'css/book.css',
-  'css/english-boards.css',
-  'js/book.js',
-  'js/flip.js',
-  'js/narration.js',
-  'js/voice-files.js',
-  'js/puzzles.js',
-  'js/word-clues.js',
-  'js/classics.js',
-  'js/classics-en.js',
-  'js/en-cross.js',
-  'js/en-groups.js',
-  'js/parlour.js',
-  'js/catalog.js',
-  'js/everyday.js',
-  'assets/art/everyday',
-  'assets/art/games',
-  'js/book-storage.js',
-  'js/chapters.js',
-  'js/ui.js',
-  'js/icons.js',
-  'js/i18n.js',
-  'js/store.js',
-  'js/scheduler.js',
-  'manifest.webmanifest',
-]) {
-  cpSync(path, resolve(output, path), { recursive: true });
-}
+for (const path of sharedFiles) cpSync(path, resolve(output, path));
 packVoices(output);
 out('book.bin', payload);
 out('lock.js', text('deploy/lock.js'));

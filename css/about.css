@@ -1,34 +1,11 @@
-.site { max-width: 50rem; margin: 0 auto; padding: 0.6rem 1.2rem 3rem; }
-.site-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; border-bottom: 2px solid var(--line); }
-.site-head .brand { text-decoration: none; }
-.site-head .btn { min-height: 56px; font-size: 0.9rem; }
-.lede { text-align: center; padding: 1rem 0 1rem; }
-.lede-art { border-radius: 24px; box-shadow: var(--shadow); aspect-ratio: 16 / 9; object-fit: cover; }
-.lede h1 { font-size: 1.9rem; max-width: 34rem; margin: 0.8rem auto 1rem; }
-.lede p { max-width: 34rem; margin-left: auto; margin-right: auto; }
-.cta { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; margin: 1.4rem 0 0.6rem; }
-section { margin-top: 2.2rem; }
-section h2 { font-size: 1.35rem; }
-.how { padding-left: 1.4rem; }
-.how li { margin-bottom: 0.7rem; }
-.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.9rem; }
-.feature { background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); padding: 0 0 1rem; box-shadow: var(--shadow); overflow: hidden; }
-.feature .art { aspect-ratio: 4 / 3; object-fit: cover; margin-bottom: 0.2rem; }
-.feature h3, .feature p { padding: 0 1.1rem; }
-.feature h3 { font-size: 1.05rem; margin: 0.5rem 0 0.3rem; color: var(--primary); }
-.feature p { font-size: 0.9rem; margin: 0; }
-.ticks { list-style: none; padding: 0; }
-.ticks li { position: relative; padding-left: 2rem; margin-bottom: 0.6rem; }
-.ticks li::before { content: ''; position: absolute; left: 0; top: 0.25rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--sun); border: 3px solid var(--text); }
-.site-foot { margin-top: 3rem; border-top: 2px solid var(--line); padding-top: 1rem; }
-
-.fa-line { display: block; font-family: 'Vazirmatn', Tahoma, sans-serif; text-align: right; }
-h1 .fa-line { font-family: 'Noto Naskh Arabic', 'Vazirmatn', serif; margin-bottom: 0.3rem; }
-
-@media (max-width: 30rem) {
-  .site { padding-inline: 0.8rem; overflow-wrap: anywhere; }
-  .site-head { flex-wrap: wrap; }
-  .site-head .btn { flex: 1; }
-  .lede h1 { font-size: 1.5rem; }
-  .cta .btn { width: 100%; }
+.courtyard {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 1rem;
+  box-shadow: var(--shadow);
+}
+.card p[lang="fa"] {
+  border-block-start: 1px solid var(--line);
+  padding-block-start: .75rem;
 }

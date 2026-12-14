@@ -1,6 +1,5 @@
-// Old bookmarks can still open the original games and existing saved cards.
-const classic = new URLSearchParams(location.search).has('classic') || location.hash.startsWith('#/');
-if (classic) {
+// Keep saved cards and backups available. Retired game bookmarks open the new library.
+if (new URLSearchParams(location.search).has('classic') || /^#\/(things|add|edit|settings)(\/|$)/.test(location.hash)) {
   document.querySelector('link[rel="stylesheet"]').href = 'css/styles.css';
   import('./app.js');
 } else {

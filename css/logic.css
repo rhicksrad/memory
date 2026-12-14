@@ -1,0 +1,194 @@
+.logic-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 10px;
+  width: min(100%, 500px);
+  margin-inline: auto;
+  color: var(--ink);
+  font-size: clamp(17px, 4.8vw, 21px);
+  line-height: 1.28;
+}
+.logic-panel button {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  min-width: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.logic-panel button:disabled { cursor: default; }
+.logic-panel button:focus-visible { outline: 3px solid #bf5420; outline-offset: 2px; z-index: 1; }
+.logic-status {
+  display: grid;
+  place-items: center;
+  min-height: 2.6em;
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  font-weight: 650;
+}
+.logic-actions, .logic-digits {
+  display: flex;
+  gap: 7px;
+  width: min(100%, 370px);
+}
+.logic-actions button, .logic-digits button { min-height: 48px; flex: 1; padding: 5px; }
+.logic-actions button:disabled, .logic-digits button:disabled { opacity: .56; }
+.logic-actions button[aria-pressed=true], .logic-panel .logic-digit {
+  border-color: var(--sea);
+  background: var(--sea);
+  color: #fff;
+}
+.logic-panel .logic-hint, .logic-panel .logic-digit:last-child {
+  background: #ffecbb;
+  color: #58390e;
+  border-color: #bc8737;
+}
+.logic-grid {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(var(--logic-n), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--logic-n), minmax(0, 1fr));
+  width: min(100%, 365px, max(295px, 58dvh));
+  aspect-ratio: 1;
+  gap: 3px;
+  touch-action: manipulation;
+}
+.logic-grid .logic-cell {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 7px;
+  position: relative;
+  opacity: 1;
+}
+.logic-cell.logic-tip::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 3px dashed #d47433;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Clue strips follow the same physical order as the squares in both languages. */
+.logic-picture .logic-grid {
+  --strip: 1.48fr;
+  grid-template-columns: minmax(0, var(--strip)) repeat(var(--logic-n), minmax(0, 1fr));
+  grid-template-rows: minmax(0, var(--strip)) repeat(var(--logic-n), minmax(0, 1fr));
+  gap: 2px;
+}
+.logic-clue, .logic-corner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-weight: 750;
+  font-size: clamp(14px, min(4.3vw, 2.8dvh), 18px);
+  line-height: 1.03;
+  background: var(--card);
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.logic-col { flex-direction: column; }
+.logic-row { gap: 3px; }
+.logic-corner { color: var(--sea); background: none; font-size: 1.5em; }
+.logic-clue.logic-guide { box-shadow: inset 0 0 0 2px var(--ink); }
+.logic-clue.logic-done { background: #daefde; color: #1d5c45; text-decoration: line-through; }
+.logic-clue.logic-done.logic-guide { box-shadow: inset 0 0 0 2px #1d5c45; }
+.logic-clue.logic-check { box-shadow: inset 0 0 0 3px #b83f2f; background: #ffe2ce; color: #70220e; }
+.logic-picture .logic-cell {
+  border: 1px solid #819e9b;
+  font-size: 1.45em;
+  line-height: 1;
+  border-radius: 5px;
+}
+.logic-picture .logic-cell:not([data-color='']) {
+  border-color: transparent;
+  background-color: var(--paint, var(--sea));
+  box-shadow: inset 0 2px #ffffff47, inset 0 -3px #0002;
+}
+:is(.dark,.contrast) .logic-corner { color: var(--ink); }
+:is(.dark,.contrast) .logic-cell[data-color=ink] { --paint: #90ead7; }
+.contrast .logic-actions button[aria-pressed=true], .contrast .logic-panel .logic-digit {
+  background: white;
+  color: black;
+  border-color: white;
+}
+.logic-cell[data-color=r] { --paint: #d9485a; }
+.logic-cell[data-color=y] { --paint: #f8bd31; }
+.logic-cell[data-color=b] { --paint: #2374af; }
+.logic-cell[data-color=c] { --paint: #59bcd9; }
+.logic-cell[data-color=p] { --paint: #ce6195; }
+.logic-cell[data-color=g] { --paint: #197859; }
+.logic-cell[data-color=l] { --paint: #7ea93a; }
+.logic-cell[data-color=o] { --paint: #e07d2a; }
+.logic-cell[data-color=t] { --paint: #8d512e; }
+.logic-complete.logic-picture .logic-cell[data-color=''] { background: transparent; border-color: transparent; }
+.logic-complete .logic-cell.logic-tip::after { display: none; }
+
+/* The wider center rules split the four 2×2 boxes. */
+.logic-sudoku .logic-grid {
+  width: min(100%, 305px, max(278px, 51dvh));
+  background: var(--sea);
+  border: 3px solid var(--sea);
+  border-radius: 12px;
+  overflow: hidden;
+  gap: 1px;
+}
+.logic-sudoku .logic-cell { border: 0; border-radius: 0; font-size: 1.6em; color: #196387; background: #fffdf5; }
+.logic-sudoku .logic-cell:nth-child(4n + 2) { border-right: 3px solid var(--sea); }
+.logic-sudoku .logic-cell:nth-child(n + 5):nth-child(-n + 8) { border-bottom: 3px solid var(--sea); }
+.logic-sudoku .logic-given { color: #173b39; background: #dcebe7; }
+.logic-sudoku .logic-near:not(.logic-given) { background: #fff4d2; }
+.logic-sudoku .logic-cell[aria-pressed=true] { background: #ffde83; box-shadow: inset 0 0 0 4px #966223; }
+.logic-sudoku .logic-cell:focus-visible { outline-offset: -5px; }
+.logic-digits .logic-digit { font-size: 1.25em; }
+
+/* Lantern glow, hanging loop, ribs and tassel. */
+.logic-lanterns .logic-grid {
+  border-radius: 20px;
+  padding: 8px;
+  background: linear-gradient(145deg, #164b50, #102838);
+  gap: 5px;
+}
+.logic-lanterns .logic-cell { border-color: #74b2b336; background: #092534; border-radius: 12px; }
+.logic-lanterns .logic-cell[aria-pressed=true] { background: radial-gradient(ellipse, #ffce576e, #173a47 80%); }
+.logic-lantern {
+  display: block;
+  width: 50%;
+  height: 54%;
+  box-sizing: border-box;
+  border-radius: 41% / 36%;
+  border: 2px solid currentColor;
+  color: #8aadb4;
+  position: relative;
+  background: #204351;
+  box-shadow: inset 4px 0 #ffffff18, inset -4px 0 #0002;
+}
+.logic-lantern::before, .logic-lantern::after {
+  content: '';
+  position: absolute;
+  left: 31%;
+  width: 38%;
+  box-sizing: border-box;
+  height: 22%;
+  border: 2px solid currentColor;
+}
+.logic-lantern::before { bottom: 100%; border-radius: 50% 50% 0 0; }
+.logic-lantern::after { top: 100%; border-bottom: 0; }
+.logic-cell[aria-pressed=true] .logic-lantern {
+  background: repeating-linear-gradient(90deg, transparent 0 17%, #c16d282e 17% 21%), radial-gradient(#fff6a9, #ffad20);
+  border-color: #ffda74;
+  color: #ffcc68;
+  box-shadow: inset 0 -4px #e7952e, 0 0 14px #ffc23ab0;
+}

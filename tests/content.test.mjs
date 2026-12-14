@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { WORD_GROUPS, ROOMS, OBJECTS, CATEGORY_ART, CATEGORY_FA, FINDS, SAYINGS } from '../js/content.js';
 import { VOCAB } from '../js/vocab.js';
 import fs from 'node:fs';
-import { PLACE_LEVELS } from '../js/screens/places.js';
 
 test('no word appears in two categories', () => {
   const seen = new Map();
@@ -16,12 +15,6 @@ test('no word appears in two categories', () => {
         }
       }
     }
-  }
-});
-
-test('places levels fit every room', () => {
-  for (const l of PLACE_LEVELS) {
-    for (const r of ROOMS) assert.ok(l.objects <= r.places.length && l.objects <= OBJECTS.length);
   }
 });
 
