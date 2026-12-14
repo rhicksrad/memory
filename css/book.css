@@ -398,3 +398,36 @@ h1:focus,main:focus { outline:none; }
 @media (max-width:480px) {
   .large .return-art { display:none; }
 }
+
+.music-dialog .music-power { flex:none; font-size:.88rem; min-height:44px; padding:5px 9px; }
+.music-dialog .music-collection {
+  font-size:.98rem; width:100%; min-height:46px; padding:6px 10px; background:var(--card);
+  border:2px solid var(--sea); border-radius:13px; font-weight:700;
+}
+.music-dialog .track-title,.music-dialog .tunes bdi,.track-credit { overflow-wrap:anywhere; }
+.music-dialog .tunes { grid-auto-rows:max-content; align-content:start; overscroll-behavior:contain; }
+.music-dialog .tunes button { padding:9px; }
+.music-dialog .tunes .setting-row span { flex:none; }
+.music-dialog summary { font-size:.85rem; padding:8px 0; cursor:pointer; }
+.music-dialog .track-credit { display:block; }
+.music-dialog .music-message { font-size:.85rem; }
+
+.illuminated .music-heading:first-child {
+  background:linear-gradient(90deg,#072d3ee8,#14364326,#072d3eb0),url('../assets/art/ketab/gol-o-morgh.webp') center 46% / 365px;
+  color:#fff8dc; border-bottom:3px double #e8b964; margin:-14px -14px 2px; padding:10px 14px;
+}
+.illuminated .music-heading h2 { text-shadow:0 1px 4px #002125,0 0 9px #002125; }
+.illuminated .music-heading .primary { background:#fff8dc; color:#09384b; border-color:#ffe2a1; }
+.music-heading .primary { min-height:44px; padding:5px 12px; white-space:nowrap; }
+.music-dialog .track-title { text-align:start; line-height:1.17; }
+.music-dialog .tunes .setting-row { flex-wrap:wrap; gap:3px 8px; }
+.music-dialog .tunes .setting-row span { margin-inline-start:auto; }
+.music-dialog .tunes bdi { min-width:0; }
+@media (max-width:390px) {
+  .large .music-dialog .music-heading h2 { font-size:1.15rem; }
+  .large .music-dialog .music-heading:nth-child(2) { flex-direction:column; gap:5px; }
+  .large .music-dialog .music-power { width:100%; }
+  .large .music-dialog .row button { font-size:.85rem; }
+  .large .music-dialog .track-title { text-align:center; }
+  .music-dialog .row { gap:5px; }
+}

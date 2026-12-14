@@ -1,22 +1,73 @@
 import { h } from './ui.js';
 import { glyph } from './tiles.js';
 import { songs } from './songs.js';
+import { licenses } from './travels.js';
 
 const label = ['موسیقی','Music'];
 const credit = (url,text) => h('a',{href:url,rel:'noreferrer noopener',target:'_blank',lang:'en',dir:'ltr'},text);
+const optional = i => songs[i][1].startsWith('travels/');
+const files = songs.map(([,file]) => 'assets/music/' + file + '.mp3');
+const all = songs.map((_,i)=>i);
+const starters = all.filter(i=>songs[i][1].startsWith('calm/'));
+const first = starters.find(i=>songs[i][3].region==='ionia');
+const mix = [first,...starters.filter(i=>i!==first),...all.filter(optional)];
+const collections = new Map([
+  ['calm', {label:['آهنگ‌های آرام','Calm mix'],items:mix}],
+  ['all', {label:['همهٔ آهنگ‌ها','All music'],items:all}],
+  ['original', {label:['آهنگ‌های قبلی','Originals'],items:all.filter(i=>!songs[i][3])}],
+  ...starters.map(i=>{
+    const region = songs[i][3].region;
+    return [region,{label:songs[i][2],items:mix.filter(n=>songs[n][3].region===region)}];
+  }),
+]);
 
-// Keep a single decoded track. A buffer avoids unreliable media-element seeking on offline iOS.
-// Always load the full file so media range requests cannot bypass offline storage.
+// Optional recordings have content-addressed names and survive shell updates.
+// Keep at most twelve extra recordings, even after a long shuffle session.
+const cacheName = 'travel-music-v1-' + new URL('.',import.meta.url).pathname;
+async function remember(cache,file,bytes) {
+  await cache.put(file,new Response(bytes,{headers:{'Content-Type':'audio/mpeg'}}));
+  const keys = await cache.keys();
+  await Promise.all(keys.slice(0,-12).map(key=>cache.delete(key)));
+}
+async function load(context,index,signal) {
+  const file = files[index];
+  let cache, stored;
+  if (optional(index)) {
+    try {
+      cache = await caches.open(cacheName);
+      stored = await cache.match(file);
+    } catch { /* Storage is optional. */ }
+  }
+  const response = stored || await fetch(file,{signal});
+  if (response.status!==200) throw Error('Music unavailable');
+  const bytes = await response.arrayBuffer();
+  if (signal.aborted) return;
+  const save = cache && !stored;
+  try {
+    const decoded = await context.decodeAudioData(save ? bytes.slice(0) : bytes);
+    if (save && !signal.aborted) remember(cache,file,bytes).catch(()=>{});
+    return decoded;
+  } catch (err) {
+    if (stored) cache.delete(file).catch(()=>{});
+    throw err;
+  }
+}
+
+// Hold one decoded track. A buffer avoids unreliable offline seeking on iOS.
 export function soundtrack({t,button,state,save}) {
-  let version = 0, current, screen = false, preview = false, context, gain;
+  let current, screen = false, preview = false, context, gain, pending, mark;
   let player, buffer, at = 0, offset = 0;
-  let selected = songs[state.song] ? state.song : 0;
+  let selected = songs[state.song] ? state.song : first;
+  let group = collections.get(state.collection)?.items.includes(selected) ? state.collection :
+    (songs[selected][3] ? 'calm' : 'original');
   let enabled = state.music !== false;
-  let shuffle = !!state.shuffle, remaining = [];
-  let mark;
+  let shuffle = state.shuffle !== false, remaining = [], message = '';
+  const items = () => collections.get(group).items;
   const active = () => enabled && !document.hidden && (screen || preview) &&
     !document.querySelector('dialog[open]:not(.music-dialog)');
   function pause() {
+    pending?.abort();
+    pending = undefined;
     if (!player) return;
     offset = (offset + context.currentTime - at) % buffer.duration;
     player.onended = null;
@@ -33,11 +84,11 @@ export function soundtrack({t,button,state,save}) {
   }
   async function update() {
     sync();
-    const token = ++version;
     if (!active()) return pause();
+    if (pending && current === selected) return;
+    let controller;
     try {
       if (!context) {
-        // Small enough to hold even the longest track in a phone's memory.
         try { context = new AudioContext({sampleRate:32000}); }
         catch { context = new AudioContext(); }
         gain = context.createGain();
@@ -49,14 +100,15 @@ export function soundtrack({t,button,state,save}) {
         pause();
         buffer = undefined;
         offset = 0;
-        const path = 'assets/music/' + songs[selected][1] + '.mp3';
-        const response = await fetch(path);
-        if (!response.ok) throw Error('Music unavailable');
-        const bytes = await response.arrayBuffer();
-        if (token !== version || !active()) return;
-        const decoded = await context.decodeAudioData(bytes);
-        if (token !== version || !active()) return;
         current = selected;
+        controller = pending = new AbortController();
+        const timeout = setTimeout(()=>controller.abort(),15000);
+        let decoded;
+        try { decoded = await load(context,selected,controller.signal); }
+        finally { clearTimeout(timeout); }
+        if (pending !== controller || !active()) return;
+        if (!decoded) throw Error('Music unavailable');
+        pending = undefined;
         buffer = decoded;
       }
       if (player) {
@@ -74,23 +126,38 @@ export function soundtrack({t,button,state,save}) {
       };
       at = context.currentTime;
       player.start(at,offset);
-    } catch (error) {
-      if (token !== version || !active()) return;
-      const hint = document.querySelector('.music-message');
-      if (hint) hint.textContent = t(['برای پخش، دوباره آهنگ را بزنید.', 'Tap a track to try playing again.']);
+    } catch {
+      if (pending !== controller || !active()) return;
+      pending = undefined;
+      if (optional(selected)) {
+        // No modal or interruption to the game when a connection disappears.
+        // Every collection includes at least one installed track.
+        selected = items().find(i=>!optional(i));
+        message = t(['این آهنگ به اینترنت نیاز دارد. یک آهنگ ذخیره‌شده پخش می‌شود.',
+          'That song needs a connection. Playing a saved song.']);
+        return update();
+      }
+      message = t(['برای پخش، دوباره آهنگ را بزنید.', 'Tap a track to try playing again.']);
+      sync();
     }
   }
   function next() {
-    if (!remaining.length) remaining = songs.map((_,i)=>i).filter(i=>i!==selected);
-    const index = Math.floor(Math.random()*remaining.length);
-    state.song = selected = remaining.splice(index,1)[0];
+    const pool = items().filter(i=>navigator.onLine || !optional(i));
+    let index;
+    if (shuffle && pool.length > 1) {
+      remaining = remaining.filter(i=>pool.includes(i) && i!==selected);
+      if (!remaining.length) remaining = pool.filter(i=>i!==selected);
+      index = remaining.splice(Math.floor(Math.random()*remaining.length),1)[0];
+    } else index = pool[(pool.indexOf(selected)+1)%pool.length];
+    message = '';
+    state.song = selected = index;
     save();
     update();
   }
 
   function open() {
     const list = h('div',{class:'flow tunes'});
-    const message = h('p',{class:'music-message', role:'status'});
+    const hint = h('p',{class:'music-message', role:'status'});
     const volume = h('input',{type:'range',min:5,max:75,step:1,value:Math.round(100*(state.volume ?? .29)),
       onInput:() => {
         state.volume = Number(volume.value) / 100;
@@ -103,28 +170,59 @@ export function soundtrack({t,button,state,save}) {
       remaining = [];
       save();
       preview = true;
-      message.textContent = '';
+      message = '';
       update();
     }
+    const power = button('',()=>choose(enabled ? -1 : selected),'music-power');
     const mode = button('', () => {
       state.shuffle = shuffle = !shuffle;
-      choose(selected);
+      remaining = [];
+      save();
+      update();
     },'shuffle');
     const skip = button(['بعدی','Next song'],() => {
       preview = true;
       state.music = enabled = true;
-      if (shuffle) next();
-      else choose((selected+1)%songs.length);
+      next();
     },'skip-song');
     const now = h('bdi',{class:'track-title',lang:'en'});
-    list.append(button(['بدون موسیقی','Music off'], () => choose(-1)),
-      ...songs.map(([name,,mood],i) => button(h('span',{class:'setting-row'},
-        h('bdi',{lang:'en'},name),h('span',{},t(mood))), () => choose(i))));
+    const source = h('small',{class:'track-credit'});
+    const select = h('select',{class:'music-collection','aria-label':t(['مجموعهٔ موسیقی','Music collection']),
+      onChange:()=>{
+        state.collection = group = select.value;
+        remaining = [];
+        if (!items().includes(selected)) state.song = selected = items()[0];
+        save();
+        showList();
+        preview = enabled;
+        message = '';
+        update();
+      }}, [...collections].map(([value,{label,items}])=>h('option',{value,selected:value===group},
+        t(label)+' · '+items.length.toLocaleString(t(['fa','en'])))));
+    function showList() {
+      list.replaceChildren(...items().map(i=>{
+        const [name,,mood] = songs[i];
+        return button(h('span',{class:'setting-row'},h('bdi',{lang:'en'},name),h('span',{},t(mood))),
+          ()=>choose(i),'',{'data-track':i});
+      }));
+      list.scrollTop = 0;
+    }
+    showList();
     mark = () => {
-      [...list.children].forEach((b,i) => b.setAttribute('aria-pressed',String(i === (enabled ? selected+1 : 0))));
+      for (const b of list.children) b.setAttribute('aria-pressed',String(enabled && +b.dataset.track===selected));
       mode.setAttribute('aria-pressed',String(shuffle));
       mode.textContent = t(shuffle ? ['پخش تصادفی ✓','Shuffle ✓'] : ['پخش تصادفی','Shuffle']);
-      now.textContent = enabled ? songs[selected][0] : t(['بدون موسیقی','Music off']);
+      power.textContent = t(enabled ? ['قطع موسیقی','Music off'] : ['پخش موسیقی','Music on']);
+      const [title,,,info] = songs[selected];
+      now.textContent = title;
+      hint.textContent = message;
+      source.replaceChildren(
+        credit(info?.page || 'https://incompetech.com/music/royalty-free/',
+          info?.credit || title+' · Kevin MacLeod (incompetech.com)'),
+        ' · ',credit(licenses[info?.license || 'CC BY 4.0'],info?.license || 'CC BY 4.0'),
+        h('span',{},t(info ? ['آهنگ برش خورده، محو، تنظیم و فشرده شده است.',
+          'Edited, faded, volume adjusted and compressed.'] :
+          ['صدا تنظیم و فشرده شده است.', 'Volume adjusted and audio compressed.'])));
     };
     mark();
     const dialog = h('dialog',{class:'game-dialog music-dialog','aria-label':t(label),onClose:() => {
@@ -133,20 +231,18 @@ export function soundtrack({t,button,state,save}) {
       preview = false;
       update();
     }},h('div',{class:'flow'},h('div',{class:'music-heading'},h('h2',{},t(label)),
-        button(['انجام شد','Done'],()=>dialog.close(),'primary')),now,
-      h('div',{class:'row'},mode,skip),h('label',{},t(['بلندی صدا','Music volume']),volume),message,
-      list,h('small',{},credit('https://incompetech.com/music/royalty-free/','Kevin MacLeod (incompetech.com)'),
-        ' · ',credit('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0'),
-        h('span',{},t(['صدا تنظیم و فشرده شده است.', 'Volume adjusted and audio compressed.'])))));
+        button(['انجام شد','Done'],()=>dialog.close(),'primary')),
+      h('div',{class:'music-heading'},now,power),
+      h('div',{class:'row'},mode,skip),h('label',{},t(['بلندی صدا','Music volume']),volume),
+      select,hint,list,h('details',{},h('summary',{},t(['دربارهٔ آهنگ','Song credits'])),source)));
     document.body.append(dialog);
     dialog.showModal();
-    if (screen) update();
   }
   const watch = new MutationObserver(entries => {
-    if (entries.some(entry=>entry.target.matches('dialog'))) update();
+    if (entries.some(entry=>entry.target.matches('dialog:not(.music-dialog)'))) update();
   });
   watch.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
-  const hide = () => { version++; pause(); };
+  const hide = () => { pause(); };
   document.addEventListener('visibilitychange',update);
   window.addEventListener('pagehide',hide);
   return {
@@ -154,7 +250,6 @@ export function soundtrack({t,button,state,save}) {
     open,
     screen(value) { screen = value; update(); },
     destroy() {
-      version++;
       pause();
       buffer = undefined;
       watch.disconnect();

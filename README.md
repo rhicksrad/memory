@@ -18,7 +18,11 @@ Home goes directly to a game picker. The private edition also shows the pillbox 
 
 ## Sound
 
-The music button offers twelve Kevin MacLeod tracks, shuffle, repeat, volume and an off setting. Music starts during play, pauses for dialogs and stops on leaving the game. Sound effects and automatic word narration have separate switches. The five local flipbook effects use twelve frames each. Card and board moves have short animations. Gold vines and flowers unfold around the painting after a win. Reduced motion disables decorative animations while preserving essential gameplay movement.
+The music button offers 60 recordings totaling 3 hours and 45 minutes. Calm mix shuffles through 48 pieces from six regions. Originals has the previous twelve Kevin MacLeod recordings. The app installs one track per region and the twelve originals for offline use, then saves up to twelve additional recordings as they play if storage allows. Select a region, choose a track, or use Next song. Turning Shuffle off repeats a track. Music pauses for help and stops on leaving the game.
+
+Ordinary moves are silent. A round ends with a single quiet two-note phrase. Chimes and Sound Pairs play only the notes needed for their puzzles. Music, game sounds and automatic word narration have separate switches.
+
+The five local flipbook effects use twelve frames each. Card and board moves have short animations. Gold vines and flowers unfold around the painting after a win. Reduced motion disables decorative animations while preserving essential gameplay movement.
 
 The English reader uses local Kokoro George recordings. Run Voice Studio on this computer at 127.0.0.1 port 7865 and install FFmpeg to generate missing clips with `node tools/george.mjs`. Check coverage with `node tools/george.mjs --check`. The hosted reader reports missing recordings instead of sending private text to a remote speech engine. Supply `--george` when building a private edition from its original source to include custom recordings inside its encrypted payload.
 
@@ -30,6 +34,7 @@ Run `node tools/site.mjs` to produce a new, empty-destination public release at 
 
 ## Credits
 
+- [Calm mix music credits and licenses](assets/music/TRAVELS.md)
 - [Kevin MacLeod music and license information](assets/music/README.md)
 - [Illustration provenance](assets/art/PROVENANCE.json)
 - Fraunces, Atkinson Hyperlegible, Vazirmatn and Noto Naskh Arabic. License files are in [assets/fonts](assets/fonts).

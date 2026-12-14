@@ -16,3 +16,5 @@ Kevin MacLeod of [Incompetech](https://incompetech.com/music/royalty-free/) comp
 - [Windswept](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100757) · 3:28
 
 [Artist's attribution instructions](https://www.incompetech.com/music/royalty-free/faq.html)
+
+[Travels music credits for the 48 additional recordings](TRAVELS.md)

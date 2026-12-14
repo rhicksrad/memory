@@ -1,8 +1,9 @@
 import { audioFile } from './js/voice-files.js';
 import clips from './js/george-index.js?packed';
 import { publicFiles } from './js/site-files.js';
-const VERSION = 'kim-v37';
-const SHELL = ['./', ...publicFiles, 'js/george-index.js'];
+const VERSION = 'kim-v38';
+const SHELL = ['./', ...publicFiles, 'js/george-index.js']
+  .filter(path => !path.startsWith('assets/music/travels/'));
 
 // A transient error should retry only that file and leave the previous
 // release in control if the new cache cannot be completed.
@@ -30,8 +31,7 @@ self.addEventListener('install', (e) => {
         for (let i = 0; i < paths.length; i += 12) {
           await Promise.all(paths.slice(i, i + 12).map(path => cacheAsset(c, path)));
         }
-      })
-      .then(() => self.skipWaiting()),
+      }), // Wait for open games to close before switching releases.
   );
 });
 
@@ -49,6 +49,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (
     e.request.method !== 'GET' ||
+    e.request.url.startsWith(self.registration.scope + 'assets/music/travels/') ||
     !e.request.url.startsWith(self.registration.scope) ||
     new URL(e.request.url).pathname.includes('/api/')
   )

@@ -3,7 +3,9 @@ const prefix = 'family-release-';
 const release = prefix + '__VERSION__';
 // Pages redirects /index.html to /. A redirected response cannot fulfill
 // a WebKit navigation through respondWith, even when its body is cached.
-const assets = __FILES__.map((path) => (path === 'index.html' ? './' : path));
+const assets = __FILES__.map((path) => (path === 'index.html' ? './' : path))
+  .filter(path => !path.startsWith('assets/music/travels/'));
+const upgrades = '__REMINDER_UPGRADES__'.split(',').filter(Boolean);
 // During a Pages rollout, an edge on the previous build can return the
 // old HTML landing page with a 200 for a new asset. Never activate it.
 async function installFile(cache, path) {
@@ -32,14 +34,17 @@ self.addEventListener('install', (e) => {
           await Promise.all(assets.slice(i, i + 32).map(path => installFile(cache, path)));
         }
       })
-      .then(() => self.skipWaiting()),
+      .then(() => {
+        // Routine upgrades wait for open games to close. Only the explicit
+        // one-time reminder migration can request an immediate switch.
+        if (!self.registration.active || upgrades.length) return self.skipWaiting();
+      }),
   );
 });
 // The old shell has no controllerchange handler. A dedicated release can
 // name exact predecessors for one refresh on an already subscribed phone.
 // Never restart a pairing link, notification launch, frame or background tab.
 async function refreshSubscribedWindow(previous) {
-  const upgrades = '__REMINDER_UPGRADES__'.split(',');
   if (!previous.some((name) => upgrades.includes(name.slice(prefix.length)))) return;
   if (!(await self.registration.pushManager?.getSubscription())) return;
   const windows = await self.clients.matchAll({ type: 'window' });
@@ -60,6 +65,7 @@ async function activate() {
 self.addEventListener('activate', (e) => e.waitUntil(activate()));
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
+  if (e.request.url.startsWith(self.registration.scope + 'assets/music/travels/')) return;
   const path = e.request.mode === 'navigate' ? new URL('./', self.registration.scope).href : e.request.url;
   e.respondWith(
     caches

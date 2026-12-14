@@ -1,4 +1,6 @@
-// [Title, local file stem, mood]
+import { travels } from './travels.js';
+
+// The first twelve indices are saved on existing phones.
 export const songs = [
   ["Easy Lemon", "easy-lemon", ["ملایم", "Light"]],
   ["Carefree", "carefree", ["شاد", "Sunny"]],
@@ -12,4 +14,5 @@ export const songs = [
   ["In Your Arms", "in-your-arms", ["سوئینگ", "Swing"]],
   ["Monkeys Spinning Monkeys", "monkeys-spinning-monkeys", ["بازیگوش", "Playful"]],
   ["Windswept", "windswept", ["زهی", "Strings"]],
+  ...travels,
 ];

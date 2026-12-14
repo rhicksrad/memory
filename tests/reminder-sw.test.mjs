@@ -281,13 +281,14 @@ test('activation finishes even when navigation waits for the new worker', { time
   assert.deepEqual(await activate(), ['navigate ' + scope]);
 });
 
-function simulateInstall(staleRequests) {
+function simulateInstall(staleRequests, updating = false) {
   const saved = new Map(), requests = [];
   let install, active = false;
-  runInNewContext(source.replace('["index.html"]','["index.html","js/game.js"]'), {
+  runInNewContext(source.replace('__REMINDER_UPGRADES__','')
+    .replace('["index.html"]','["index.html","js/game.js","assets/music/travels/test.mp3"]'), {
     URL, setTimeout:resolve=>resolve(),
     self: {
-      registration:{scope},
+      registration:{scope,active:updating},
       addEventListener(type,fn){if(type==='install')install=fn;},
       skipWaiting(){active=true;},
     },
@@ -319,5 +320,12 @@ test('Persistent HTML fallbacks leave the working offline release active',async(
   await assert.rejects(run.done,/Incomplete release file/);
   assert.equal(run.requests.length,4);
   assert.equal(run.saved.has(scope+'js/game.js'),false);
+  assert.equal(run.active(),false);
+});
+
+test('routine updates wait for open games and leave optional music on demand',async()=>{
+  const run=simulateInstall(0,true);
+  await run.done;
+  assert.deepEqual(run.requests,[scope+'js/game.js']);
   assert.equal(run.active(),false);
 });

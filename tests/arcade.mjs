@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { chromium, webkit } from 'playwright';
+import { songs } from '../js/songs.js';
 import { games,shelves } from '../js/game-list.js';
 import { serve } from '../tools/serve.mjs';
 import { buildSite } from '../tools/site.mjs';
@@ -87,6 +88,24 @@ async function check(engine, server) {
       await navigator.serviceWorker.ready;
     });
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    // An update must not fetch 42 extra recordings while someone is playing.
+    const files = await page.evaluate(async()=>{
+      const keys = (await Promise.all((await caches.keys()).map(async name=>(await caches.open(name)).keys()))).flat();
+      return keys.filter(key=>key.url.endsWith('.mp3')).map(key=>key.url);
+    });
+    assert.equal(files.filter(file=>file.includes('/music/')).length,18);
+    assert(!files.some(file=>file.includes('/travels/')));
+    await $('.music-toggle').click();
+    assert.equal(await $('.music-collection').inputValue(),'calm');
+    assert.equal(await $('.tunes button').count(),48);
+    await inspect('music',true);
+    const online = songs.findIndex(([,file])=>file.startsWith('travels/'));
+    const path = 'assets/music/'+songs[online][1]+'.mp3';
+    await $('[data-track="'+online+'"]').click();
+    await page.waitForFunction(seconds=>window.songs.some(p=>!p.paused && Math.abs(p.duration-seconds)<1),songs[online][3].seconds);
+    await page.waitForFunction(async file=>!!await caches.match(file),path);
+    await $('.music-dialog .primary').click();
+    await page.waitForFunction(()=>window.songs.every(p=>p.paused));
     // WebKit can bypass workers in network emulation. Turn off the origin itself.
     server.close();
     server.closeAllConnections();
@@ -107,20 +126,24 @@ async function check(engine, server) {
       }
     });
     await enter('bounce');
-    await page.waitForFunction(()=>window.songs.some(p=>p.duration>120&&!p.paused));
+    await page.waitForFunction(seconds=>window.songs.some(p=>!p.paused && Math.abs(p.duration-seconds)<1),songs[online][3].seconds);
     await $('.help').click();
     await page.waitForFunction(()=>window.songs.every(p=>p.paused));
     await $('.game-dialog .primary').click();
     await $('.music-toggle').click();
+    await $('[data-track="'+(online+1)+'"]').click();
+    await $('.music-message').getByText(/saved song/).waitFor();
+    await page.waitForFunction(()=>window.songs.some(p=>p.duration>120&&!p.paused));
+    await $('.music-collection').selectOption('original');
     for (const [n, minimum] of [[2,200],[3,240],[4,160],[5,150],[6,165],[7,200],[8,160],[9,130],[10,164],[11,120],[12,205],[1,120]]) {
-      await $('.tunes button').nth(n).click();
+      await $('.tunes button').nth(n-1).click();
       await page.waitForFunction(seconds => window.songs.some(p=>!p.paused && p.duration>seconds && p.duration<seconds+15),minimum);
     }
-    await $('.shuffle').click();
+    assert.equal(await $('.shuffle').getAttribute('aria-pressed'),'true');
     await $('.skip-song').click();
     await page.waitForFunction(()=>window.songs.some(p=>!p.paused && !p.loop && p.duration>120));
     await $('.shuffle').click();
-    await $('.tunes button').first().click();
+    await $('.music-power').click();
     await $('.music-dialog .primary').click();
     await page.waitForFunction(()=>window.songs.every(p=>p.paused));
     await home();

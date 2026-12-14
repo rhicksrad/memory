@@ -5,7 +5,7 @@ import {sample} from './chapters.js';
 export const sharedFiles = [
   'js/bloom.js','css/bloom.css','js/movement.js','css/movement.css',
   'js/game-audio.js','js/music.js','js/flipbook.js','css/flipbook.css',
-  'js/songs.js', ...songs.map(([,file]) => 'assets/music/' + file + '.mp3'),
+  'js/songs.js','js/travels.js', ...songs.map(([,file]) => 'assets/music/' + file + '.mp3'),
   'manifest.webmanifest', 'family-album.js', 'family-album.css', 'family-words.js', 'family-words.css',
   ...Array.from({length:8}, (_,i) => 'assets/art/covers/' + (i+1) + '.webp'),
   'assets/art/ketab/gol-o-morgh.webp', 'js/illumination.js',
