@@ -1,4 +1,6 @@
 import { burst } from './flipbook.js';
+import { observeMoves } from './movement.js';
+import { bloom } from './bloom.js';
 import { h } from './ui.js';
 import { games, shelves } from './game-list.js';
 import { endpaper, sceneProperties } from './illumination.js';
@@ -187,11 +189,13 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
             button(['مرحلهٔ بعد','Next level'],redraw,'primary'),
             button(['دوباره بازی کنید','Play again'], () => start(level)),
             button(['همهٔ بازی‌ها','All games'],home));
+          bloom(painting);
           modal.oncancel = () => home();
         },850);
       },
     });
-    onLeave(() => { clearTimeout(timeout); dismiss(); cleanup?.(); audio.stop(); });
+    const stopMovement = observeMoves(root,id);
+    onLeave(() => { clearTimeout(timeout); dismiss(); stopMovement(); cleanup?.(); audio.stop(); });
   }
   return home;
 }

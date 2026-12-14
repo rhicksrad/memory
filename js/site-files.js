@@ -3,9 +3,11 @@ import {songs} from './songs.js';
 import {sample} from './chapters.js';
 
 export const sharedFiles = [
+  'js/bloom.js','css/bloom.css','js/movement.js','css/movement.css',
   'js/game-audio.js','js/music.js','js/flipbook.js','css/flipbook.css',
   'js/songs.js', ...songs.map(([,file]) => 'assets/music/' + file + '.mp3'),
   'manifest.webmanifest', 'family-album.js', 'family-album.css', 'family-words.js', 'family-words.css',
+  ...Array.from({length:8}, (_,i) => 'assets/art/covers/' + (i+1) + '.webp'),
   'assets/art/ketab/gol-o-morgh.webp', 'js/illumination.js',
   ...Array.from({length:12}, (_,i) => 'assets/art/ketab/' + String(i+1).padStart(2,'0') + '.webp'),
   ...['parlor','fair','club','study','cats','royal','paths','pier'].flatMap(name => ['css/' + name + '.css','js/' + name + '.js','js/' + name + '-list.js']),

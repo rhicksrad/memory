@@ -6,7 +6,7 @@ A phone-friendly collection of 80 original games, a searchable English and Farsi
 
 Choose any illustrated tile. A star inside the game pins it to the top of Home. The play triangle on a tile marks a saved board. Tap the level to start at a different difficulty, the curved arrow to restart, or **How to play** to read the rules or hear George explain them. Each game saves separately. Finishing a level opens replay and next-level choices.
 
-Open **All games** for six categories and a Favorites shelf once a game is starred. The [game guide](docs/game-guide.md) has the full list and rules. The Persian backgrounds use the illustrated Farsi books’ birds-and-flowers endpaper, geometric tiles and 120 miniatures. The artwork is included for offline use. Turn it off in Settings or choose high contrast to use plain backgrounds.
+Open **All games** for six categories and a Favorites shelf once a game is starred. The [game guide](docs/game-guide.md) has the full list and rules. All 80 game covers are original, AI-generated illustrations in the style of contemporary Persian miniatures. The Persian backgrounds use the illustrated Farsi books’ birds-and-flowers endpaper, geometric tiles and 120 miniatures. The artwork is included for offline use. Turn it off in Settings or choose high contrast to use plain backgrounds.
 
 See the [reference inventory](docs/offline-games-inventory.md) for the research behind the selection. The rules, layouts, illustrations, sound effects and levels here were developed for this project. Scores and levels are for enjoyment only. They do not assess health or memory.
 
@@ -18,7 +18,7 @@ Home goes directly to a game picker. The private edition also shows the pillbox 
 
 ## Sound
 
-The music button offers twelve Kevin MacLeod tracks, shuffle, repeat, volume and an off setting. Music starts during play, pauses for dialogs and stops on leaving the game. Sound effects and automatic word narration have separate switches. The five local flipbook effects use twelve frames each. The app respects reduced motion.
+The music button offers twelve Kevin MacLeod tracks, shuffle, repeat, volume and an off setting. Music starts during play, pauses for dialogs and stops on leaving the game. Sound effects and automatic word narration have separate switches. The five local flipbook effects use twelve frames each. Card and board moves have short animations. Gold vines and flowers unfold around the painting after a win. Reduced motion disables decorative animations while preserving essential gameplay movement.
 
 The English reader uses local Kokoro George recordings. Run Voice Studio on this computer at 127.0.0.1 port 7865 and install FFmpeg to generate missing clips with `node tools/george.mjs`. Check coverage with `node tools/george.mjs --check`. The hosted reader reports missing recordings instead of sending private text to a remote speech engine. Supply `--george` when building a private edition from its original source to include custom recordings inside its encrypted payload.
 

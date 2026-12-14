@@ -1,0 +1,47 @@
+/* Move only artwork. Buttons remain in their final positions, even when
+   players make their next move before the previous one has settled. */
+.mv-surface { position: relative; }
+.mv-surface .mv-raised { position: relative; z-index: 5; overflow: visible; }
+.mv-surface :is(.club-counter,.club-frog,.club-domino,.club-pips,.club-seeds,.pl-card,.pl-color,.pl-discs,.paths-reel,.study-value,.logic-lantern) { pointer-events: none; }
+.mv-copy {
+  position: absolute;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  user-select: none;
+  border-radius: 9px;
+  background: var(--mv-color, #fff9db);
+  box-shadow: 0 3px 4px #182f332d, inset 0 2px #fff6;
+  direction: ltr;
+  font-weight: 700;
+  color: #153e3b;
+}
+.mv-copy::before { content: attr(data-face); }
+.mv-rank { border: 1px solid #e3c084; }
+.mv-color { color: white; }
+.mv-coin { border-radius: 50%; border: 2px solid #173b39a0; }
+.mv-block {
+  color: #fff9d6;
+  font-size: 1.4em;
+  background: linear-gradient(171deg,#ffffff30,transparent 68%),var(--mv-color);
+  border: 1px solid #33250f66;
+  box-shadow: inset 0 -4px 0 #0002, inset 0 2px 0 #fff4, 0 2px 2px #603a154d;
+}
+.mv-block[data-face=""]::before {
+  width: 14px;
+  height: 20px;
+  background: repeating-linear-gradient(90deg, #10211e45 0 3px, transparent 3px 6px);
+}
+.mv-block-tall::before { transform: rotate(90deg); }
+@media (prefers-reduced-motion: no-preference) {
+  /* The observer replaces landing-only CSS and skips unchanged pieces. */
+  .mv-surface .pl-up svg,
+  .mv-surface .pl-played .pl-card,
+  .mv-surface .royal-land svg,
+  .mv-surface .club-grid [data-last] .club-counter { animation: none; }
+}
+.mv-number {
+  font-size: clamp(22px, 9vw, 32px);
+  box-shadow: inset 0 -4px #19332d23, inset 0 3px #ffffff4a;
+}

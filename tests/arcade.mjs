@@ -91,6 +91,20 @@ async function check(engine, server) {
     server.closeAllConnections();
     await page.reload();
     await $('.hero').waitFor();
+    await page.evaluate(async()=>{
+      const sources=new Set();
+      for(const cover of document.querySelectorAll('.tile .picture')){
+        const path=getComputedStyle(cover).backgroundImage.split('"')[1];
+        if(!path||cover.offsetWidth+4<cover.closest('button').offsetWidth)throw Error('Missing or narrow painting');
+        sources.add(path);
+      }
+      if(sources.size!==8)throw Error('Expected all eight sheets offline');
+      for(const src of sources){
+        const image = new Image();
+        image.src=src;
+        await image.decode();
+      }
+    });
     await enter('bounce');
     await page.waitForFunction(()=>window.songs.some(p=>p.duration>120&&!p.paused));
     await $('.help').click();

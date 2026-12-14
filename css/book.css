@@ -1,3 +1,5 @@
+@import 'movement.css';
+@import 'bloom.css';
 @import 'flipbook.css';
 @import '../family-album.css';
 @import '../family-words.css';
@@ -126,8 +128,13 @@ h1:focus,main:focus { outline:none; }
   display:block; border-radius:22px; border:1px solid var(--line); padding:0;
   overflow:hidden; transition:transform .16s,box-shadow .16s;
 }
-.tile-content { display:flex; flex-direction:column; height:100%; position:relative; }
-.picture { width:100%; aspect-ratio:1.6; display:block; flex:none; direction:ltr; }
+.tile-content { width:100%; display:flex; flex-direction:column; height:100%; position:relative; }
+.picture {
+  width:100%; aspect-ratio:1.6; display:block; flex:none; direction:ltr;
+  background-repeat:no-repeat; background-color:#135d62;
+  box-shadow:inset 0 0 0 1px #5c2e1822, inset 0 -1px 0 #e9b65f;
+}
+.tile:focus-visible { outline-offset:3px; }
 .tile-label {
   flex:1; display:grid; place-content:center; line-height:1.04; text-wrap:balance;
   padding:9px 3px 10px; font-size:1.08rem; font-weight:700;
