@@ -12,13 +12,13 @@ Moves are silent. A soft two-note phrase marks a win. Chimes and Sound Pairs use
 
 | Game | فارسی | How to play |
 | --- | --- | --- |
-| Solitaire | پاسور تک‌نفره | Build each suit from the ace up. On the table, stack cards down in alternating colors. Tap the pack for another card. |
-| FreeCell | خانه‌های آزاد | Bring each suit home from the ace up. Park one card in each free space. Stack down in alternating colors on the table. |
-| Spider | عنکبوت | Stack cards in descending order. Tap the top of a run to move it. A complete run down to the ace clears away. |
+| Solitaire | پاسور تک‌نفره | Build each suit from the ace up. On the table, stack cards down in alternating colors. Drag a card or a run to a gold outline. Tap the pack for another card. |
+| FreeCell | خانه‌های آزاد | Bring each suit home from the ace up. Park one card in each free space. Drag an ordered group when there is enough room to move it. Stack down in alternating colors on the table. |
+| Spider | عنکبوت | Stack cards in descending order. Tap the top of a run or drag it onto a highlighted column. A complete run down to the ace clears away. |
 | Pyramid | هرم | Choose two free cards that add up to ten. Tap the pack to turn over extra cards. Clear the pyramid. |
 | Petal Pairs | جفت گل‌ها | Turn over two tiles to look for matching flowers. Find all the pairs at your own pace. |
 | Hearts | دل‌ها | Follow the first suit if you can. The highest card of that suit takes the trick. Try to collect as few hearts as possible. |
-| Spades | پیک‌ها | Choose how many tricks you can win. Follow suit if possible. Spades beat the other suits. Reach your bid. |
+| Spades | پیک‌ها | Choose a bid. Dimmed bids are out of reach for this hand. Follow suit if possible. Spades beat the other suits. Reach your bid. |
 | Color Cards | رنگ و نشان | Match the color or the symbol. Draw a card if nothing fits. Empty your hand before the computer. |
 
 ## Arcade · سرگرمی
@@ -50,6 +50,7 @@ Moves are silent. A soft two-note phrase marks a win. Chimes and Sound Pairs use
 | Game | فارسی | How to play |
 | --- | --- | --- |
 | Nonograms | تصویر پنهان | Paint the squares to reveal a picture. Each number tells you how many squares to paint together. Leave a gap between groups. Start with a full row. |
+| Shiraz Garden | باغ شیراز | Tap two neighboring pieces or drag one onto the other to swap them. Line up three or more alike in a row or column to collect them. Take as many moves as you like. |
 | Water Sort | مرتب کردن | Tap a tube, then an empty tube or one with the same color on top. Put each color in its own tube. |
 | Flower Garden | آبیاری | Tap a path to turn it. Connect the spring to every flower so the water can flow. |
 | Maze | هزارتو | Tap the arrows or a nearby square to follow the open paths to the goal. You can always go back. |
@@ -114,6 +115,6 @@ Moves are silent. A soft two-note phrase marks a win. Chimes and Sound Pairs use
 | --- | --- | --- |
 | Hidden Letters | حرف‌های پنهان | Pick letters to reveal a secret word. A leaf falls when you miss. Use a hint whenever you like. |
 | Word Guess | حدس واژه | Make a guess with the letters shown. Green means the right place. Gold means the letter belongs elsewhere. Use the clues and try again. |
-| Word Finder | واژه‌یاب | Find the hidden word across or down. Tap its first letter and then its last letter. |
+| Word Finder | واژه‌یاب | Find the hidden word across or down. Swipe along it in either direction or tap the two ends. |
 | Jumbled Words | حرف‌های درهم | Look at the picture and put the letters in order. Tap a letter in your answer to take it back. |
 | Who’s Here? | مهمان کیست؟ | Use three clues to find the guest. Look at their hat, glasses and shirt. |

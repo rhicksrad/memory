@@ -199,7 +199,7 @@ function cards(id, old, now, a) {
       if (!handShift) stagger += 22;
     } else if (!source && card.source) {
       a.fly(card.node, card.source, card, { angle: 9, delay: stagger += 55, duration: 186 });
-    } else if (!source && card.stock) a.turn(card.node);
+    } else if (!source && (card.stock || id==='solitaire')) a.turn(card.node);
   }
   if (id === 'spider' && outgoing.length && now.goal) {
     outgoing.slice(-6).forEach((card, i) => a.vanish(card, { ...card, x: now.goal.x, y: now.goal.y }, 'rank', i * 18));

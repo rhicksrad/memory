@@ -109,7 +109,6 @@
   grid-auto-rows: 1fr;
 }
 .study-game[data-game=balance] .study-pair { font-size: clamp(19px,7.6cqw,28px); }
-.study-game[data-game=chain] .study-board { background: #e9f2d8; }
 .study-board .study-dot {
   justify-self: center;
   align-self: center;
@@ -159,26 +158,13 @@
 }
 .study-clue, .study-corner { display: grid; place-content: center; justify-items: center; background: #185651; color: white; }
 .study-clue { font-size: clamp(15px, 5.9cqw, 21px); line-height: 1; }
-.study-arrow { line-height: .88; color: #ffda77; font-size: .88em; }
-.study-game[data-game=towers] .study-number::before {
-  content: '';
-  position: absolute;
-  bottom: 2px;
-  width: 72%;
-  height: var(--study-height,0%);
-  border-radius: 4px 4px 0 0;
-  background: repeating-linear-gradient(0deg, #87bec359 0 7px, #63858a70 7px 8px);
-}
+.study-arrow { color:#ffe38e; font:bold clamp(13px,5cqw,19px)/.9 sans-serif; }
 .study-game[data-game=binary] .study-number[data-value="1"] .study-value { color: #104f73; border-radius: 50%; background: #bfe6f6; }
 .study-game[data-game=binary] .study-number[data-value="2"] .study-value { color: #773d03; border-radius: 7px; background: #ffdb88; }
 .study-game[data-game=binary] .study-value { width: 80%; height: 80%; display: grid; place-items: center; }
 .study-game[data-game=binary] .study-number:disabled { background: #476a68; }
 
 /* Bridges, paths and loops use the same coordinate system as their clues. */
-.study-game[data-game=bridges] .study-board {
-  background: repeating-linear-gradient(-10deg,#9edce1 0 9px,#abe5ea 10px 13px);
-  border-color: #37888f;
-}
 .study-board .study-island, .study-board .study-terminal {
   place-self: center;
   width: 89%;
@@ -190,7 +176,6 @@
 }
 .study-board .study-island.study-complete { background: #195d52; color: white; border-color: #fff3c9; }
 .study-board .study-island[aria-pressed=true] { box-shadow: inset 0 0 0 4px #ee762a; }
-.study-game[data-game=wires] .study-board { background: #e4e9d7; }
 .study-board .study-terminal { width: 76%; height: 76%; color: white; border-color: #fff; }
 .study-board .study-terminal[aria-pressed=true] { box-shadow: 0 0 0 4px #194645; }
 .study-board .study-track { background: transparent; border-color: #c5d5c1; }
@@ -246,4 +231,199 @@
   .study-game button:active { filter: brightness(.92); }
   .study-tip { animation: study-pop .24s; }
   @keyframes study-pop { 50% { scale: .9; } }
+}
+
+/* Keep measurements and the instruction in a single glance. */
+.study-status { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 410px; }
+.study-status bdi {
+  font-variant-numeric: tabular-nums;
+  border-radius: 20px; padding: 5px 10px; background: var(--card);
+  border: 1px solid var(--line); box-shadow: 0 2px 0 var(--shade);
+}
+.study-board {
+  margin: 3px auto 5px;
+  box-shadow: 0 0 0 1px #ffe2a5, 0 0 0 3px #795631, 0 4px 0 #5b3b22, 0 7px 12px #67480735;
+}
+.study-controls button, .study-tray button {
+  box-shadow: inset 0 2px #fff2, inset 0 -3px #31250a19, 0 2px 0 var(--shade);
+}
+.study-game:is([data-game=bridges],[data-game=chain],[data-game=wires],[data-game=regions]) .study-board {
+  touch-action: none;
+}
+.study-board .study-cell.study-preview { outline: 4px solid #c05e14; outline-offset: -4px; }
+.study-game[data-game=chain] .study-board {
+  background: radial-gradient(ellipse at 60% 30%,#f7efd0,#dfd4af);
+  border-color: #895834;
+}
+.study-board .study-dot {
+  background-image: radial-gradient(ellipse at 37% 18%,#fff9,transparent 50%),linear-gradient(#fff1,transparent 65%,#4a270f33);
+  box-shadow: inset 0 2px #fff9, inset 0 -3px #723e1b33, 0 3px 2px #703a2045;
+  border-color: #7c58228c;
+}
+.study-dot.study-head { outline: 2px solid #422311; }
+.study-game:is([data-game=doubles],[data-game=matchnum]) .study-board {
+  background: linear-gradient(140deg,#133948,#165c60 85%);
+  border: 3px solid #103946;
+}
+.study-tile:not([data-value="0"]), .study-board .study-pair:enabled {
+  background-image: linear-gradient(135deg,#fffa,transparent 25%,#fff1 61%,#79451617);
+  box-shadow: inset 2px 2px #ffffffbc, inset -1px -5px #48180422, inset 0 0 0 1px #382b1250, 0 2px 3px #041d29aa;
+  text-shadow: 0 1px #fffc;
+}
+.study-game[data-game=doubles] .study-tile { font-size: clamp(24px,10cqw,42px); }
+.study-game[data-game=doubles] .study-tile[data-value="128"] { font-size: 8cqw; }
+.study-tile[data-value="0"] {
+  background: radial-gradient(circle,#55837a 2px, transparent 3px),#0e363c99;
+  box-shadow: inset 0 3px 5px #02160f66, 0 1px #ffffff30;
+}
+.study-game[data-game=balance] .study-board {
+  gap: 7px 14px; background: linear-gradient(90deg,#265359 49.6%,#d5aa61 49.7% 50.3%,#61322e 50.4%);
+}
+.study-board .study-pair[aria-pressed=true] {
+  outline: 3px solid #ffb439; outline-offset: -4px;
+}
+.study-board .study-pair:disabled { background: #102e33a8; color: #ffe8a8; box-shadow: inset 0 2px 5px #1114; }
+
+/* A mossy field. The pennants stay distinct when colors are unavailable. */
+.study-game[data-game=safe] .study-board { width: min(100%,338px,51dvh); background: #305842; }
+.study-board .study-hidden:not([aria-pressed=true]) {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='%23296530' fill-opacity='.6'%3E%3Cpath d='M28 38Q19 36 21 25Q28 27 28 38M30 38Q26 27 33 21Q37 29 30 38M33 39Q34 31 44 30Q43 37 33 39'/%3E%3C/g%3E%3Cpath fill='%23e4f5a6' d='M24 28Q28 31 29 36Q23 35 24 28M31 36Q28 27 33 24Q35 29 31 36'/%3E%3C/svg%3E") center/100%,
+    linear-gradient(154deg,#cde58b,#75b767 64%,#589b53);
+}
+.study-board .study-open { background: linear-gradient(145deg,#fff6d9,#f8dfb7); box-shadow: inset 0 1px 3px #6a431e42; }
+.study-board .study-hidden[aria-pressed=true] { color: #8a2818; background: #ffea9e; }
+
+/* Drafting paper, stars and brass pins. */
+.study-game[data-game=regions] .study-cell:not(.study-filled) {
+  background-image: radial-gradient(circle,#65898466 1.6px,transparent 2px);
+  border-color: #a6b8ae;
+}
+.study-game[data-game=regions] .study-cell.study-tag:not(.study-filled) {
+  background-image: radial-gradient(circle,#e6f1e5 36%,#437b68 37% 39%,transparent 40%);
+}
+.study-game[data-game=regions] .study-cell[aria-pressed=true] { outline: 4px solid #b95b12; outline-offset: -5px; }
+.study-board .study-region {
+  background-image: radial-gradient(ellipse at top,#fff4,transparent 75%);
+}
+.study-board .study-region:not([aria-pressed=true],.study-blocked)::before {
+  content: ''; position: absolute; width: 26%; aspect-ratio: 1; background-color: #1e46583b;
+  clip-path: polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);
+}
+.study-board .study-region[aria-pressed=true] {
+  color: #ffd34c; text-shadow: 0 1px #442f0a,0 0 2px #711b02;
+  background-image: radial-gradient(circle,#19415e 48%,#23566a 49% 55%,#ffdc67 56% 60%,transparent 61%);
+}
+.study-board .study-region.study-blocked {
+  background-image: repeating-linear-gradient(135deg,#14344d1f 0 2px,transparent 2px 7px);
+}
+.study-game[data-game=loops] .study-board {
+  background: radial-gradient(ellipse at center,#fffdf4,#faebc1);
+  border-color: #644529;
+}
+.study-game .study-joint {
+  width: 14px; height: 14px; border: 1px solid #573111;
+  background: radial-gradient(circle at 34% 33%,#fffce0,#f5bf5e 40%,#875720 78%);
+  box-shadow: 0 2px 2px #64421f66;
+}
+.study-edge[aria-pressed=true]::before { background: #116759; box-shadow: inset 0 1px #c4eceb,0 2px #054131; }
+
+/* Seaside islands and their rope bridges. */
+.study-game[data-game=bridges] .study-board {
+  border-color: #106978;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 48'%3E%3Cg stroke='%23efffff' stroke-linecap='round' stroke-width='2' fill='none'%3E%3Cpath opacity='.5' d='M10 15q6 4 12 0t12 0M56 36q5 4 10 0t10 0'/%3E%3Cpath opacity='.24' d='M12 22q5 3 10 0t10 0M50 42q5 3 10 0'/%3E%3C/g%3E%3C/svg%3E") 0 0/75px 45px,
+    radial-gradient(ellipse at 32% 21%,#95edda,#40b7c6 60%,#1490ae);
+}
+.study-board .study-island {
+  width: 82%; height: 82%; background: radial-gradient(ellipse at 40% 32%,#fff2c6,#f8cd7d 80%);
+  border-color: #ac6b33;
+  box-shadow: 0 0 0 2px #fff2d5,0 2px 0 3px #227a63,0 5px 0 5px #cdf8ef88, inset 0 -3px #a151231f;
+}
+.study-board .study-island.study-reachable { outline: 3px dashed #274157; outline-offset: 1px; }
+.study-board .study-island[aria-pressed=true] { border-color: #99371f; }
+.study-game[data-game=bridges] .study-paths { filter: drop-shadow(1px 2px 0 #0f576866); }
+
+/* Socket board with contrasting traces and enamel terminals. */
+.study-game[data-game=wires] .study-board {
+  background: radial-gradient(circle at top,#265264,#0f3044);
+  border-color: #102d42;
+}
+.study-board .study-track {
+  border-color: #7eb1b436;
+  background-image: radial-gradient(circle,#6c9fac 6%,transparent 8%);
+}
+.study-game[data-game=wires] .study-paths { filter: drop-shadow(0 0 2px #ffffffbd); }
+.study-board .study-terminal {
+  border: 3px solid #fff2cf;
+  background-image: linear-gradient(135deg,#ffffff61,transparent 44%);
+  box-shadow: inset 0 -4px #0002,0 2px 3px #0008;
+  text-shadow: 0 1px 2px #152e46;
+}
+.study-board :is(.study-terminal,.study-track)[aria-pressed=true] { outline: 3px solid #ffcb5c; outline-offset: 2px; }
+
+/* Number boards distinguish printed clues from player entries. */
+.study-board .study-number:not(:disabled) .study-value { font-style: italic; }
+.study-game:not([data-game=binary]) .study-number[data-value=""]::after {
+  content: ''; position: absolute; width: 9%; aspect-ratio: 1; border-radius: 50%;
+  background: #54706d78;
+}
+.study-game[data-game=cages] .study-total { top: 2px; left: 4px; font-weight: 700; }
+.study-board .study-clue.study-axis { background: #286d72; }
+.study-board .study-clue.study-met { background: #125b48; color: #fff5a9; text-decoration: line-through; }
+.study-board .study-clue.study-crossed { background: #853720; }
+.study-board .study-cell.study-conflict { color: #a52a1d; text-decoration: underline; }
+.study-game:is([data-game=sums],[data-game=towers]) .study-number.study-peer:not(:disabled,[aria-pressed=true]) { background: #fff2ca; }
+.study-game[data-game=towers] .study-facade {
+  position:absolute; inset:0; pointer-events:none;
+}
+.study-facade svg { display:block; width:100%; height:100%; }
+.study-game[data-game=towers] .study-number:disabled { background: linear-gradient(#a9d9eb, #ecf6e9); }
+.study-game[data-game=towers] .study-value:not(:empty) {
+  font-size: .88em; padding: 1px 5px; background: #fffdf2; border-radius: 5px;
+  box-shadow: 0 1px 3px #0e4a526b;
+}
+.study-game[data-game=binary] .study-value:not(:empty) {
+  box-shadow: inset 0 2px #fff9, inset 0 -4px #4b271527, 0 1px 2px #0004;
+}
+.study-game[data-game=locks] .study-board {
+  background: linear-gradient(140deg,#244e5a,#173446);
+  border: 2px solid #112c35;
+}
+.study-slot {
+  color: #492711; background: linear-gradient(#e6ab51,#fff0b1 28%,#fbd98b 74%,#bc7539);
+  border: 2px solid #925720; box-shadow: 0 0 0 2px #081e2c;
+}
+.study-empty-log {
+  display: block; max-width: 28ch; text-align: center; margin: 1em auto; padding-inline: 8px;
+  font-size: .94em; color: #425b5e;
+}
+.study-attempts { background: repeating-linear-gradient(transparent 0 31px,#32555522 31px 32px), #fff9e8; }
+.study-keypad .study-cell { box-shadow: inset 0 -4px #d3cdbf; }
+/* Corner inlays give the two sides a visual identity beyond their hue. */
+.study-game[data-game=balance] .study-pair:enabled::before,
+.study-game[data-game=balance] .study-pair:enabled::after {
+  content: ''; position: absolute; width: 8%; aspect-ratio: 1;
+  border: 2px solid #2d5c696b; border-bottom: none; border-right: none;
+}
+.study-game[data-game=balance] .study-pair:nth-child(2n):enabled::before,
+.study-game[data-game=balance] .study-pair:nth-child(2n):enabled::after {
+  border-color: #92543982; border-top-left-radius: 80%;
+}
+.study-game[data-game=balance] .study-pair::before { top: 7px; left: 7px; }
+.study-game[data-game=balance] .study-pair::after { bottom: 8px; right: 7px; transform: rotate(180deg); }
+@media (max-height: 640px) {
+  .study-game { gap: 6px; }
+  .study-status { min-height: 2.5em; }
+  .study-board { width: min(100% - 6px,52dvh); }
+  .study-game:is([data-game=doubles],[data-game=cages],[data-game=sums],[data-game=towers]) .study-board { width: min(100%,43dvh); }
+  .study-game[data-game=safe] .study-board { width: min(100%,44dvh); }
+  .study-game[data-game=locks] .study-board { gap: 7px; padding: 7px; }
+  .study-controls button, .study-tray button { min-height: 44px; }
+  :root:not(.large) .study-game:is([data-game=doubles],[data-game=cages],[data-game=sums],[data-game=towers],[data-game=safe]) .study-board {
+    width: min(100%,47dvh);
+  }
+  .study-slot { min-height: 40px; }
+  .study-attempts { height: 95px; }
+  .study-empty-log { margin: .45em auto; }
 }

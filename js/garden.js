@@ -103,8 +103,10 @@ export function gardenView(state) {
   if (kind === 'maze') {
     const { path } = state, at = path.at(-1), goal = cells.length - 1;
     const route = walk(goal, i => connections(cells, n, i));
+    let distance = 0;
+    for (let i = at; i !== goal; i = route.get(i)) distance++;
     return {
-      at, goal, tip: route.get(at), choices: connections(cells, n, at), done: at === goal,
+      at, goal, distance, tip: route.get(at), choices: connections(cells, n, at), done: at === goal,
       move: i => ({ ...state, path: i === path.at(-2) ? path.slice(0, -1) : [...path, i] }),
     };
   }
@@ -112,14 +114,17 @@ export function gardenView(state) {
     const joined = pool(cells, n);
     const move = colour => ({ ...state, cells: cells.map((c, i) => joined.has(i) ? colour : c) });
     // Only offer colours that grow the patch. The largest gain is a gentle hint.
-    const choices = [];
+    const choices = [], reachable = new Set();
     let best = joined.size, tip;
     for (let colour = 0; colour < state.colours; colour++) {
-      const size = pool(move(colour).cells, n).size;
-      if (size > joined.size) choices.push(colour);
-      if (size > best) { best = size; tip = colour; }
+      const expanded = pool(move(colour).cells, n);
+      if (expanded.size <= joined.size) continue;
+      choices.push(colour);
+      // The entire connected patch is a target, including its far side.
+      for (const i of expanded.keys()) if (!joined.has(i)) reachable.add(i);
+      if (expanded.size > best) { best = expanded.size; tip = colour; }
     }
-    return { joined, choices, tip, move, done: joined.size === cells.length };
+    return { joined, reachable, choices, tip, move, done: joined.size === cells.length };
   }
   const joined = walk(0, i => connections(cells, n, i));
   const flowers = cells.flatMap((mask, i) => flower(mask, i) ? [i] : []);
@@ -185,7 +190,8 @@ function water(mask, i, n, parent) {
       <path d="${path}" stroke="var(--water)" stroke-width="23"/>
       <path d="${path}" stroke="#ffffff57" stroke-width="12"/>
       <path d="${path}" class="garden-current" stroke="white" stroke-width="3.5" stroke-dasharray="8 22"/>
-    </g>${!i ? drop : flower(mask, i) ? bloom : ''}`);
+    </g>${!i ? drop : flower(mask, i) ? bloom : canTurn(mask, i) ?
+      '<circle cx="50" cy="50" r="11" fill="#fff0bb" stroke="#79552a" stroke-width="1.5"/><path d="M56 50a6 6 0 1 0-2 5M51 48l5 2 1-5" fill="none" stroke="#77431d" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"/>' : ''}`);
 }
 
 // Small clusters of leaves follow the closed edges, leaving every opening clear.
@@ -202,20 +208,29 @@ function garden(ctx, kind) {
   const { root, t, num, level, rng, save, sound, win } = ctx;
   let state = ctx.state?.kind === kind && ctx.state.level === level
     ? ctx.state : gardenLevel(kind, level, rng);
+  // Cells and maze paths are immutable snapshots. Store only the changing
+  // part of each board and keep the original save shape for existing rounds.
+  const history = [...(state.history || [])];
+  const keyName = kind === 'maze' ? 'path' : 'cells';
+  const store = () => save({ ...state, history: [...history] });
   let help = false;
   function render(focus, previous, moved) {
     const view = gardenView(state);
     const { n, cells } = state;
     const board = h('div', { class: 'garden-board', dir: 'ltr', style: { gridTemplateColumns: 'repeat(' + n + ', 1fr)' } });
     const actions = h('div', { class: 'garden-actions' });
-    const play = id => {
-      if (view.done || !view.choices.includes(id)) return;
-      state = view.move(id);
+    const commit = (next, id, previewed = false) => {
+      history.push(state[keyName]);
+      if (history.length > 40) history.shift();
+      state = next;
       help = false;
-      save(state);
-      const done = render(kind === 'streams' ? '[data-cell="' + id + '"]' : '.garden-hint', view, id);
+      store();
+      const done = render(kind === 'streams' ? '[data-cell="' + id + '"]' : '.garden-hint', previewed ? null : view, id);
       sound?.(done ? 'good' : 'tap');
       if (done) win();
+    };
+    const play = id => {
+      if (!view.done && view.choices.includes(id)) commit(view.move(id), id);
     };
     const tile = (id, label, cls, content, props = {}) => h('button', {
       type: 'button', class: cls + (help && view.tip === id && !cls.startsWith('garden-square') ? ' garden-tip' : ''),
@@ -236,20 +251,74 @@ function garden(ctx, kind) {
           : canTurn(mask, i) ? ['چرخش مسیر', 'Rotate path'] : ['چهارراه', 'Crossing'];
         const sides = directions.flatMap((pair, d) => mask & (1 << d) ? [t(pair)] : []);
         const label = [position(i), t(name), ...sides, t(wet ? ['آب دارد', 'Water flowing'] : ['خشک', 'Dry'])];
-        board.append(tile(i, label.join(' · '), 'garden-stream' + (wet ? ' garden-wet' : ''),
-          water(mask, i, n, view.joined.get(i)), { 'data-cell': i }));
+        const cell = tile(i, label.join(' · '), 'garden-stream' + (wet ? ' garden-wet' : ''),
+          water(mask, i, n, view.joined.get(i)), { 'data-cell': i });
+        if (wet && flower(mask, i)) cell.style.fill = ['#fa7454', '#f2af35', '#e66a95', '#a990eb'][i % 4];
+        board.append(cell);
       });
     } else if (kind === 'maze') {
       prompt = help ? ['فلش مشخص‌شده را بزنید', 'Tap the outlined arrow']
         : ['کفشدوزک را به گل برسانید', 'Guide the ladybug to the flower'];
+      progress = t([num(view.distance) + ' گام', num(view.distance) + (view.distance === 1 ? ' step' : ' steps')]);
       const sides = adjacent(view.at, n);
+      // A swipe anywhere takes one step. Starting on the ladybug also
+      // lets a finger follow an entire corridor, with one undo per stroke.
+      let swipe;
+      const squareAt = e => {
+        const rect = board.getBoundingClientRect();
+        const x = Math.floor((e.clientX - rect.left) * n / rect.width);
+        const y = Math.floor((e.clientY - rect.top) * n / rect.height);
+        return x >= 0 && x < n && y >= 0 && y < n ? y * n + x : -1;
+      };
+      board.addEventListener('pointerdown', e => {
+        if (!e.isPrimary || e.button || view.done) return;
+        swipe = { x: e.clientX, y: e.clientY, id: e.pointerId, trace: squareAt(e) === view.at, path: state.path };
+      });
+      board.addEventListener('pointermove', e => {
+        if (swipe?.id !== e.pointerId) return;
+        if (!swipe.drag && Math.hypot(e.clientX - swipe.x, e.clientY - swipe.y) > 14) {
+          board.setPointerCapture(e.pointerId);
+          swipe.drag = true;
+        }
+        if (!swipe.drag || !swipe.trace) return;
+        let at = swipe.path.at(-1);
+        const next = squareAt(e);
+        if (at === view.goal || next < 0 || at === next) return;
+        if (at % n !== next % n && Math.floor(at / n) !== Math.floor(next / n)) return;
+        const by = Math.sign(next - at) * (at % n === next % n ? n : 1);
+        while (at !== next && connections(cells, n, at).includes(at + by)) {
+          at += by;
+          swipe.path = swipe.path.at(-2) === at ? swipe.path.slice(0, -1) : [...swipe.path, at];
+          swipe.traced = true;
+          if (at === view.goal) break;
+        }
+        const origin = board.children[view.at], end = board.children[at];
+        const bug = origin.querySelector('.garden-art:not(.garden-hedge)');
+        bug.style.translate = (end.offsetLeft - origin.offsetLeft) + 'px ' + (end.offsetTop - origin.offsetTop) + 'px';
+        for (const [i, el] of [...board.children].entries()) el.classList.toggle('garden-trail', swipe.path.includes(i));
+      });
+      const release = e => {
+        if (swipe?.id !== e.pointerId) return;
+        const { x, y, path, traced } = swipe;
+        swipe = null;
+        if (traced) {
+          if (e.type === 'pointerup' && path.at(-1) !== view.at) commit({ ...state, path }, path.at(-1), true);
+          else render();
+          return;
+        }
+        const dx = e.clientX - x, dy = e.clientY - y;
+        if (e.type === 'pointerup' && Math.max(Math.abs(dx), Math.abs(dy)) > 18)
+          play(sides[Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 1 : 3 : dy > 0 ? 2 : 0]);
+      };
+      board.addEventListener('pointerup', release);
+      board.addEventListener('pointercancel', release);
       const pad = h('div', { class: 'garden-pad', dir: 'ltr' });
       directions.forEach((pair, d) => pad.append(tile(sides[d], t(pair), 'garden-arrow', arrows[d], { 'data-dir': d })));
       actions.append(pad);
       cells.forEach((mask, i) => {
         const player = i === view.at, goal = i === view.goal;
         const label = (player ? t(['کفشدوزک', 'Ladybug']) : goal ? t(['گل', 'Flower']) : '') + ' ' + position(i);
-        const cls = 'garden-square' + (state.path.includes(i) ? ' garden-trail' : '') + (player ? ' garden-player' : '');
+        const cls = 'garden-square' + (state.path.includes(i) ? ' garden-trail' : '') + (player ? ' garden-player' : goal ? ' garden-goal' : '');
         const walls = directions.map((_, d) => mask & (1 << d) ? '0' : '3px').join(' ');
         board.append(tile(i, label, cls, [hedge(mask), player ? art(bug) : goal ? art(bloom) : null],
           { 'data-cell': i, style: { borderWidth: walls } }));
@@ -258,17 +327,26 @@ function garden(ctx, kind) {
       prompt = help ? ['نشانهٔ مشخص‌شده را بزنید', 'Tap the outlined symbol']
         : ['از گوشهٔ بالا سمت چپ، یک رنگ را گسترش دهید', 'Grow one colour from the top left'];
       progress = num(view.joined.size) + ' / ' + num(cells.length);
-      const symbol = index => art('<path fill="currentColor" d="' + palette[index][3] + '"/>');
+      const symbol = index => {
+        const shape = '<path d="' + palette[index][3] + '"/>';
+        return art('<g fill="currentColor">' + shape + '</g><g transform="translate(9 9) scale(.82)" fill="none" stroke="var(--light)" stroke-width="3" opacity=".47">' + shape + '</g>');
+      };
       const paint = (node, index) => {
         node.style.setProperty('--tone', palette[index][1]);
         node.style.setProperty('--light', palette[index][2]);
         return node;
       };
-      board.setAttribute('role', 'img');
+      board.setAttribute('role', 'group');
       board.setAttribute('aria-label', t(palette[cells[0]][0]) + ' · ' + progress);
-      cells.forEach((colour, i) => board.append(paint(h('span', {
-        class: 'garden-patch' + (view.joined.has(i) ? ' garden-grown' : ''),
-      }, symbol(colour)), colour)));
+      cells.forEach((colour, i) => {
+        const grown = view.joined.has(i);
+        const tile = h('button', {
+          type: 'button', class: 'garden-patch' + (grown ? ' garden-grown' : ''),
+          'aria-label': position(i) + ' · ' + t(palette[colour][0]),
+          disabled: view.done || !view.reachable.has(i), onClick: () => play(colour),
+        }, symbol(colour));
+        board.append(paint(tile, colour));
+      });
       const bar = h('div', { class: 'garden-palette', dir: 'ltr' });
       for (let i = 0; i < state.colours; i++)
         bar.append(paint(tile(i, t(palette[i][0]), 'garden-colour', symbol(i), { 'data-colour': i }), i));
@@ -283,7 +361,19 @@ function garden(ctx, kind) {
         render('.garden-hint');
       },
     }, t(help ? ['نشانم بده', 'Show me'] : ['راهنما', 'Hint']));
-    actions.append(hint);
+    const undo = h('button', {
+      type: 'button', class: 'garden-undo', disabled: !history.length || view.done,
+      onClick: () => {
+        if (!history.length || view.done) return;
+        state = { ...state, [keyName]: history.pop() };
+        help = false;
+        ctx.assist?.('undo');
+        store();
+        render(history.length ? '.garden-undo' : '.garden-hint');
+        sound?.('undo');
+      },
+    }, t(['برگردان', 'Undo']));
+    actions.append(h('div', { class: 'garden-tools' }, undo, hint));
     const key = event => {
       if (kind !== 'maze') return;
       const d = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].indexOf(event.key);
@@ -293,7 +383,7 @@ function garden(ctx, kind) {
     };
     const box = h('div', { class: 'garden', 'data-game': kind, onKeydown: key },
       h('div', { class: 'garden-prompt', role: 'status' }, h('span', {}, t(prompt)),
-        progress && h('strong', { dir: 'ltr' }, progress)),
+        progress && h('strong', { dir: kind === 'maze' ? 'auto' : 'ltr' }, progress)),
       board, actions,
     );
     root.replaceChildren(box);

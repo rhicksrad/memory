@@ -1,6 +1,7 @@
 export default {
   "tap to aim, then launch the ball. bounce it off the walls to clear every brick.": "bebbd4f8aba8678d",
   "paint the squares to reveal a picture. each number tells you how many squares to paint together. leave a gap between groups. start with a full row.": "e83b22cb818f9bb9",
+  "tap two neighboring pieces or drag one onto the other to swap them. line up three or more alike in a row or column to collect them. take as many moves as you like.": "c91ddb873fa1ab28",
   "tap a tube, then an empty tube or one with the same color on top. put each color in its own tube.": "6469ba5178d5e468",
   "tap a column to drop your piece. get four in a row across, down or diagonally before the computer does.": "a7b20aaf200648e5",
   "tap a path to turn it. connect the spring to every flower so the water can flow.": "679857b6d63ef29d",
@@ -23,7 +24,7 @@ export default {
   "make a guess with the letters shown. green means the right place. gold means the letter belongs elsewhere. use the clues and try again.": "a550cfd3e1a36440",
   "find the hidden word across or down. tap its first letter and then its last letter.": "3c65d5a8579aaff8",
   "look at the picture and put the letters in order. tap a letter in your answer to take it back.": "73db8cf0df4e92bd",
-  "use three clues to find the guest. look at their hat, glasses and shirt.": "e33cde530ff49612",
+  "tap the guest who matches all three clues. for help, tap a clue to fade guests who don’t match it.": "c62714ea6810c84e",
   "checkmate the black king in one move. pick a white piece, then a marked square.": "1e882ec5bf44a496",
   "choose a die and a stack to move toward home. an exact roll takes a piece off. a higher roll can take off your farthest piece. bring all your pieces home first.": "803b13f9fc1a6c81",
   "steer the snake with the arrows to collect apples. each apple makes it longer. watch out for its tail.": "36355ca57a7da469",

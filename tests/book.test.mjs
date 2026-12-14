@@ -77,6 +77,15 @@ test('family books cannot contain external image URLs', () => {
     album: [['الف', 'A', data]],
   };
   assert.equal(validate(b), b);
+  const album = {title:b.title,pages:[{src:data,caption:b.greeting,alt:b.title}]};
+  const gameGuests = {seats:[b.title,b.title,b.title],note:b.greeting,signature:b.title,
+    portraits:data,cardBack:data,postcard:data,album};
+  const privateBook = {...b, gameGuests};
+  assert.equal(validate(privateBook), privateBook);
+  const external='https://example.com/picture.jpg';
+  for(const key of ['portraits','cardBack','postcard'])
+    assert.throws(()=>validate({...b,gameGuests:{...gameGuests,[key]:external}}));
+  assert.throws(()=>validate({...b,gameGuests:{...gameGuests,album:{...album,pages:[{...album.pages[0],src:external}]}}}));
   assert.throws(() => validate({ ...b, albumLabels: [] }));
   assert.throws(() => validate({ ...b, albumLabels: [['single']] }));
   const labelled = { ...b, albumLabels: [['عکس', 'Photo']] };

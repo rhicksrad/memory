@@ -24,7 +24,7 @@ export const parlorGames = [
   ['jumble',['حرف‌های درهم','Jumbled Words'],
     ['به تصویر نگاه کنید و حرف‌ها را به ترتیب درست بچینید. برای برگرداندن یک حرف روی آن بزنید.', 'Look at the picture and put the letters in order. Tap a letter in your answer to take it back.']],
   ['portraits',['مهمان کیست؟','Who’s Here?'],
-    ['با کمک سه نشانه مهمان را پیدا کنید. به رنگ کلاه، عینک و لباس نگاه کنید.', 'Use three clues to find the guest. Look at their hat, glasses and shirt.']],
+    ['مهمانی را پیدا کنید که هر سه نشانه را دارد. برای کمک روی یک نشانه بزنید تا بقیه کم‌رنگ شوند.', 'Tap the guest who matches all three clues. For help, tap a clue to fade guests who don’t match it.']],
   ['chess',['مات در یک حرکت','Chess Puzzles'],
     ['با یک حرکت شاه سیاه را مات کنید. مهرهٔ سفید و سپس یک خانهٔ مشخص‌شده را انتخاب کنید.', 'Checkmate the black king in one move. Pick a white piece, then a marked square.']],
   ['gammon',['تخته نرد','Backgammon Run'],

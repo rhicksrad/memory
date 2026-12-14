@@ -216,3 +216,90 @@
   transform: translateY(-8px);
   box-shadow: 0 5px 9px #46280860;
 }
+
+.paths-status { display:flex; align-items:center; justify-content:center; gap:10px; }
+.paths-status bdi {
+  padding: 5px 10px; font-variant-numeric: tabular-nums; background: var(--card);
+  border: 1px solid var(--line); border-radius: 20px;
+}
+.paths-controls button, .paths-tray button {
+  box-shadow: inset 0 2px #fff2, inset 0 -3px #37271521,0 2px var(--shade);
+}
+.paths-board { margin-block: 4px; }
+
+/* The sliding blocks sit on a marquetry board. */
+.paths-game[data-game=escape] .paths-board {
+  border-color: #69442d;
+  box-shadow: 0 0 0 2px #d9a465,0 5px 0 #69442d,0 9px 14px #46291440,inset 0 0 12px #562e1873;
+  background:
+    linear-gradient(#95643661 1px, transparent 1px) 0 0 / 100% calc(100% / var(--paths-n)),
+    linear-gradient(90deg,#95643661 1px,transparent 1px) 0 0 / calc(100% / var(--paths-n)) 100%,
+    repeating-linear-gradient(171deg,#ffdf991a 3px 5px,#6a47250c 5px 7px,transparent 8px 13px),
+    linear-gradient(125deg,#f2c588,#ffe6b6 50%,#dfad72);
+}
+.paths-board .paths-block {
+  --grain: 3deg;
+  background:
+    linear-gradient(168deg,#fff3,transparent 44%,#22110923),
+    repeating-linear-gradient(var(--grain),transparent 0 3px,#eeeecc11 3px 5px,#2117220e 5px 6px,transparent 6px 10px),
+    var(--piece);
+  box-shadow: inset 1px 2px #fff6, inset -1px -5px #24120542, 0 2px 4px #33150366;
+}
+.paths-block[data-axis=y] { --grain: 93deg; }
+.paths-block::before,.paths-block::after {
+  content: ''; position: absolute; width: clamp(5px,2.7cqw,9px); aspect-ratio:1; border-radius:50%;
+  background: radial-gradient(circle at 38% 30%,#fff7c1,#df9a43 57%,#52251d 88%);
+  box-shadow: 0 0 0 1px #462a127d;
+}
+.paths-block[data-axis=x]::before { left: 9%; }
+.paths-block[data-axis=x]::after { right: 9%; }
+.paths-block[data-axis=y]::before { top: 9%; }
+.paths-block[data-axis=y]::after { bottom: 9%; }
+.paths-grip { filter: drop-shadow(1px 1px 0 #fff5); }
+.paths-block[data-block="0"] .paths-grip { filter: drop-shadow(0 2px 1px #761c12); }
+.paths-gate { background: linear-gradient(#ffe493,#f2b342); box-shadow: 0 2px #633a22; }
+
+/* Polished arrows run on a dot grid. */
+.paths-game[data-game=pointers] .paths-board {
+  border: 3px solid #12464b;
+  background:
+    radial-gradient(circle,#7396899e 1.5px,transparent 2px) 0 0 / calc(100% / var(--paths-n)) calc(100% / var(--paths-n)),
+    radial-gradient(ellipse at top,#fffef7,#ede8cc);
+  box-shadow: 0 0 0 1px #ffdc8c, 0 0 0 3px #845631, 0 5px 0 #694326,0 9px 13px #41251630;
+}
+.paths-ink { filter: drop-shadow(0 2px 1px #172a3152); }
+.paths-board .paths-arrow.paths-obstacle { box-shadow: inset 0 0 0 4px #9b301c; background: #eea93244; }
+
+/* A wooden sewing box, with a space to lift a spool off its spindle. */
+.paths-game[data-game=spools] .paths-board {
+  background:
+    repeating-linear-gradient(45deg,#c6864512 0 2px,transparent 2px 5px),
+    repeating-linear-gradient(-45deg,#f7f0db7a 0 1px,transparent 1px 4px),
+    linear-gradient(#fceccd 47%,#ce9e67 49%,#9b6639 50%,#dbad76 51%,#fae7c6 54%);
+  border: 4px solid #794928;
+  box-shadow: inset 0 0 8px #6c3c2766,0 0 0 2px #e3b367,0 5px #634326,0 9px 15px #351f1133;
+}
+.paths-board .paths-spindle { touch-action:none; }
+.paths-board .paths-spindle:disabled { opacity:1; cursor:default; }
+.paths-spindle.paths-lift { z-index: 3; }
+.paths-lift .paths-reel:last-child { pointer-events: none; box-shadow: 0 7px 8px #2b180c70; }
+.paths-spindle.paths-fit { outline: 3px dashed #34644b; outline-offset: -3px; background: #fff5b899; }
+.paths-sorted .paths-base { background: linear-gradient(#3b9577,#1f644d); }
+.paths-sorted .paths-base::after {
+  content: ''; position:absolute; width: 8px; height: 4px; top: 1px; left: calc(50% - 5px);
+  border-left:3px solid #fff4bb; border-bottom:3px solid #fff4bb; transform:rotate(-45deg);
+}
+.paths-reel {
+  width: 69%;
+  background:
+    linear-gradient(90deg,#3311044d,#fff1 24%,transparent 54%,#27091f4d),
+    repeating-linear-gradient(-7deg,transparent 0 1px,#fff2 1px 2px,#0916221a 2px 3px),var(--thread);
+}
+.paths-mark { color:#fff; font-size:clamp(14px,5.4cqw,20px); text-shadow:0 1px 1px #251124a8; }
+@media (max-height:640px) {
+  .paths-game { gap:6px; }
+  .paths-board { width:min(100% - 6px,51dvh); }
+  .paths-game[data-game=escape] .paths-board { width:min(100% - 26px,43dvh); }
+  .paths-controls > button,.paths-tray > button { min-height:44px; }
+  :root:not(.large) .paths-game[data-game=escape] .paths-board { width:min(100% - 28px,47dvh); }
+}

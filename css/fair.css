@@ -78,7 +78,96 @@
 .fair-pad .fair-tip { outline:3px solid var(--ink); outline-offset:1px; }
 .fair-catch .fair-actions, .fair-sails .fair-actions { direction:ltr; }
 @media (hover:hover) {
-  .fair-hit:enabled:hover:not(.fair-surface) { box-shadow:inset 0 0 0 3px #173e46aa; background:#fff2; }
+  .fair-hit:enabled:hover:not(.fair-surface,.fair-back) { box-shadow:inset 0 0 0 3px #173e46aa; background:#fff2; }
 }
 .fair .fair-main, .fair .fair-pause { min-width:5.4em; }
 .fair-catch .fair-actions button, .fair-sails .fair-actions button { min-width:4.8em; padding-inline:8px; }
+
+.fair-status strong {
+  position:relative;
+  border-radius:12px;
+  padding:5px 12px 10px;
+  box-shadow:0 2px 0 var(--shade);
+}
+.fair-status strong::after {
+  content:'';
+  position:absolute;
+  inset:auto 9px 4px;
+  height:4px;
+  border-radius:5px;
+  background:linear-gradient(90deg,var(--sea) var(--progress),var(--line) var(--progress));
+}
+.fair .fair-swipe { touch-action:none; }
+.fair-stage.fair-error { box-shadow:0 0 0 3px #b05235,0 5px #ecad53; }
+.fair-actions .fair-main, .fair-pad button {
+  box-shadow:inset 0 2px 1px #ffffff3a,0 3px 0 #0c4346;
+  background-image:linear-gradient(165deg,#ffffff14,transparent 60%,#041c271e);
+}
+.fair-actions .fair-pause::before {
+  content:''; display:inline-block; margin-inline-end:.36em;
+  width:.4em; height:.64em; border-inline:.15em solid currentColor;
+}
+.fair-actions .fair-resume::before {
+  width:0; height:0; border:solid transparent;
+  border-width:.34em 0 .34em .5em; border-left-color:currentColor;
+}
+.fair-actions .fair-undo::before { content:'↶'; margin-inline-end:.3em; }
+.fair-pad button { min-width:clamp(54px,19vw,75px); }
+@media (max-height:650px) {
+  .fair { gap:8px; }
+  .fair-status { min-height:2.4em; }
+  .fair-actions button { min-height:44px; }
+}
+.fair-actions .fair-undo, .fair-actions .fair-pause {
+  display:flex; align-items:center; justify-content:center; white-space:nowrap;
+  padding-inline:10px;
+}
+.fair-actions .fair-main.fair-ready {
+  color:#183e40; background:#ffda68; border-color:#8f5718;
+  box-shadow:inset 0 0 0 3px #fff0ab,0 3px 0 #a6691c;
+}
+
+.fair-portrait {
+  --painting:url('../assets/art/parlor/valley.webp');
+  --veil:linear-gradient(#0c365612,#081d3c1c);
+  width:min(100%,540px,max(300px,100dvh - 260px));
+  height:calc(100dvh - var(--play-top,145px) - max(16px,env(safe-area-inset-bottom)));
+  min-height:min(100vw + 100px,390px);
+  grid-template-rows:auto minmax(250px,1fr) auto;
+}
+.fair-stack,.fair-catch,.fair-balloons { --painting:url('../assets/art/parlor/dusk.webp'); }
+.fair-sails { --painting:url('../assets/art/parlor/shore.webp'); }
+.fair-chimes,.fair-orbit,.fair-echo,.fair-sand {
+  --painting:url('../assets/art/parlor/stars.webp');
+  --veil:linear-gradient(#0617321c,#08123855);
+}
+:root:not(.illuminated) .fair-portrait { --painting:none; }
+.fair-portrait .fair-stage {
+  background:var(--veil),var(--painting) center / cover no-repeat,#123248;
+  box-shadow:0 0 0 2px #704421,inset 0 0 0 2px #efcf92,inset 0 0 0 4px #1d2f38ad,0 4px #a57743,0 7px 12px #2c1e1833;
+}
+.fair-portrait .fair-stage.fair-error {box-shadow:0 0 0 3px #ac4322,inset 0 0 0 2px #fec478,0 4px #a57743;}
+.fair-portrait canvas {position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;}
+.fair-portrait .fair-actions button {flex:1;}
+.fair-portrait .fair-actions .fair-main {flex:1.4;}
+.fair-portrait .fair-actions button:only-child {max-width:350px;}
+.illuminated .fair-echo .fair-hit.fair-back {
+  background:
+    linear-gradient(#0b294133,#10274440),
+    url('../assets/art/parlor/nightingales.webp') center / cover;
+}
+.fair-echo .fair-hit.fair-back {
+  background:#105673;
+  border:3px double #f4d090;
+  box-shadow:inset 0 0 8px #27100b,0 2px 3px #030f21aa;
+}
+.fair-echo .fair-back::after {
+  content:'♫'; display:grid; place-items:center; margin:auto;
+  width:clamp(33px,13vw,58px); aspect-ratio:1;
+  font-size:clamp(22px,8vw,30px); color:#ffedc4;
+  background:#072d42ed; border-radius:50%; border:3px double #fcd695;
+  box-shadow:0 3px 6px #0714236b;
+}
+.fair-echo .fair-back:hover {border-color:white;}
+/* The next cloud is already tappable while the scene settles after a jump. */
+.fair-clouds .fair-hit { transform:translateY(var(--jump,0%)); }

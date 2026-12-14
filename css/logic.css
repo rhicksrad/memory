@@ -154,41 +154,98 @@
 .logic-sudoku .logic-cell:focus-visible { outline-offset: -5px; }
 .logic-digits .logic-digit { font-size: 1.25em; }
 
-/* Lantern glow, hanging loop, ribs and tassel. */
+/* Lacquer cases with a narrow brass edge, ivory keycaps and printed ink. */
+.logic-panel .logic-grid {
+  box-shadow: 0 0 0 1px #f1cc7e, 0 0 0 3px #64532e, 0 5px 0 #5e4428, 0 9px 14px #46291429;
+  margin: 4px auto;
+}
+.logic-panel .logic-actions button, .logic-panel .logic-digit {
+  box-shadow: inset 0 2px #ffffff2c, inset 0 -3px #44362218, 0 2px 0 var(--shade);
+}
+.logic-picture .logic-grid {
+  touch-action: none;
+  background: radial-gradient(ellipse at 35% 10%, #265e77, #093b4a 75%);
+  padding: 5px;
+  border-radius: 12px;
+  user-select: none;
+}
+.logic-picture .logic-clue:not(.logic-done,.logic-check) { color: #fff8d5; background: #113948; }
+.logic-picture .logic-clue.logic-guide { outline: 2px solid #f1c357; outline-offset: -2px; }
+.logic-picture .logic-cell {
+  border: none;
+  background-image: radial-gradient(ellipse at top, #fff2, transparent);
+  box-shadow: inset 0 2px #fff4, inset 0 -3px #7053281a;
+}
+.logic-picture .logic-cell[data-color=ink] {
+  --paint: #008583;
+  background-image: linear-gradient(140deg,#73e4d644,transparent 55%,#03395677);
+}
+.logic-picture .logic-cell.logic-stroke { box-shadow: inset 0 0 0 4px #ef8629; }
+.logic-picture .logic-cell.logic-tip::after { border-color: #f4962e; }
+.logic-picture .logic-actions { gap: 5px; }
+.logic-picture .logic-actions button { padding-inline: 2px; }
+.logic-complete.logic-picture .logic-grid { background: #fff4cd; }
+.logic-complete.logic-picture .logic-cell { box-shadow: none; border-radius: 2px; }
+.logic-sudoku .logic-grid { border-color: #20575b; }
+.logic-sudoku .logic-cell { font-size: 1.8em; box-shadow: inset 0 -4px #173d4012; }
+.logic-sudoku .logic-cell.logic-given {
+  background: linear-gradient(145deg,#e0efe8,#c1d9d9);
+  color: #153c3e;
+  text-shadow: 0 2px #ffffffa8;
+}
+.logic-sudoku .logic-cell:enabled:not([aria-pressed=true]):empty::before {
+  content: ''; width: 11%; aspect-ratio: 1; border-radius: 50%; background: #99aea6;
+}
+.logic-digits .logic-used { background: var(--card); color: var(--ink); text-decoration: line-through; }
 .logic-lanterns .logic-grid {
-  border-radius: 20px;
-  padding: 8px;
-  background: linear-gradient(145deg, #164b50, #102838);
-  gap: 5px;
+  border-radius: 15px; padding: 7px; gap: 4px;
+  background: linear-gradient(135deg,#0d4151,#146a73 50%,#0b293c);
 }
-.logic-lanterns .logic-cell { border-color: #74b2b336; background: #092534; border-radius: 12px; }
-.logic-lanterns .logic-cell[aria-pressed=true] { background: radial-gradient(ellipse, #ffce576e, #173a47 80%); }
-.logic-lantern {
-  display: block;
-  width: 50%;
-  height: 54%;
-  box-sizing: border-box;
-  border-radius: 41% / 36%;
-  border: 2px solid currentColor;
-  color: #8aadb4;
-  position: relative;
-  background: #204351;
-  box-shadow: inset 4px 0 #ffffff18, inset -4px 0 #0002;
+.logic-lanterns .logic-cell {
+  --metal: #29465a; --glass: #143848; --light: #274d5b; --pendant: #578192;
+  color: #8babba; border-color: #668e9944; border-radius: 10px;
+  background:
+    radial-gradient(circle at 17% 21%, #b3e7d68a 1px, transparent 2px),
+    radial-gradient(circle at 81% 71%, #e0ded973 1px, transparent 1.7px),
+    linear-gradient(#092032,#103e50);
 }
-.logic-lantern::before, .logic-lantern::after {
-  content: '';
-  position: absolute;
-  left: 31%;
-  width: 38%;
-  box-sizing: border-box;
-  height: 22%;
-  border: 2px solid currentColor;
+.logic-lanterns .logic-cell[aria-pressed=true] {
+  color: #ffd471; --metal: #964321; --glass: #ff961c; --light: #fffdd4; --pendant: #ca4a32;
+  background: radial-gradient(ellipse,#fabe499c 0%,#97553e66 50%,#103548 90%);
 }
-.logic-lantern::before { bottom: 100%; border-radius: 50% 50% 0 0; }
-.logic-lantern::after { top: 100%; border-bottom: 0; }
-.logic-cell[aria-pressed=true] .logic-lantern {
-  background: repeating-linear-gradient(90deg, transparent 0 17%, #c16d282e 17% 21%), radial-gradient(#fff6a9, #ffad20);
-  border-color: #ffda74;
-  color: #ffcc68;
-  box-shadow: inset 0 -4px #e7952e, 0 0 14px #ffc23ab0;
+.logic-lantern { display: block; width: 88%; height: 94%; pointer-events: none; }
+.logic-lantern svg { display: block; width: 100%; height: 100%; }
+.logic-lanterns [aria-pressed=true] .logic-lantern { filter: drop-shadow(0 0 6px #ffb323a6); }
+.logic-lanterns .logic-last { border-color: #ffdc7e; }
+.logic-lanterns .logic-cell.logic-tip::after { border-color: #fff0a3; }
+@media (max-height:640px) {
+  .logic-panel { gap: 7px; }
+  .logic-status { min-height: 2.45em; }
+  .logic-panel .logic-grid { width: min(100% - 6px,51dvh); }
+  .logic-sudoku .logic-grid { width: min(100% - 6px,47dvh); }
+  .large .logic-sudoku .logic-grid { width: min(100% - 6px,43dvh); }
+  .logic-actions button, .logic-digits button { min-height: 44px; }
 }
+@media (prefers-reduced-motion:no-preference) {
+  .logic-lanterns .logic-cell { transition: color .18s, box-shadow .18s; }
+  .logic-actions button:active, .logic-digit:active { transform: translateY(2px); }
+}
+.logic-picture .logic-corner {
+  color: #ffdd8c; font-size: clamp(12px,3.9vw,17px); letter-spacing: -.02em;
+}
+.logic-picture .logic-cell[data-color=""]:empty {
+  background-image: linear-gradient(145deg,#ffffff14,transparent);
+  border: 1px solid #8fa9ad66;
+}
+.logic-complete.logic-picture .logic-corner { color: #143f49; }
+.logic-picture .logic-cell:not([data-color=""]):not([data-color=ink]) { border: 0; }
+.logic-pencil {
+  position: absolute; inset: 6%;
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+  justify-items: center; align-items: center; font-weight: 700;
+  color: #2c526b; font-size: clamp(15px, 5vw, 20px);
+}
+.logic-sudoku .logic-actions .logic-notes[aria-pressed=true] {
+  background: #1f5874; color: white; border-color: #153f53;
+}
+.logic-lanterns .logic-cell.logic-linked { box-shadow: inset 0 0 0 2px #ffe381; }

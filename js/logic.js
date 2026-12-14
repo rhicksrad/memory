@@ -215,6 +215,31 @@ function action(label, cls, onClick) {
   return h('button', { type: 'button', class: 'logic-' + cls, onClick }, label);
 }
 
+// A paint stroke is one change, as is an entry followed by auto-selection.
+// Keep previous values with the saved board so Undo survives a language switch.
+function edits(ctx, controls, values, restore) {
+  const stack = Array.isArray(ctx.state?.edits)
+    ? ctx.state.edits.filter(a => Array.isArray(a?.values) && a.values.length === values.length) : [];
+  const undo = action(ctx.t(['برگردان', 'Undo']), 'undo', () => {
+    if (!stack.length) return;
+    ctx.assist?.('undo');
+    const old = stack.pop();
+    undo.disabled = !stack.length;
+    values.splice(0, values.length, ...old.values);
+    restore(old);
+  });
+  undo.disabled = !stack.length;
+  controls.prepend(undo);
+  return {
+    remember(extra) {
+      stack.push({ values: [...values], ...extra });
+      if (stack.length > 32) stack.shift();
+      undo.disabled = false;
+    },
+    save: extra => ({ values: [...values], edits: [...stack], ...extra }),
+  };
+}
+
 function panel(ctx, kind, n, onMove, onHint) {
   const { root, t, num } = ctx;
   const status = h('p', { class: 'logic-status', role: 'status' });
@@ -253,13 +278,20 @@ export function nonogram(ctx) {
   const values = restored(state, n * n, 2) || Array(n * n).fill(0);
   let mode = state?.mode === 2 ? 2 : 1;
   const { board, cells, status, controls, describe, finish } = panel(ctx, 'picture', n, move, hint);
+  const history = edits(ctx, controls, values, old => {
+    mode = old.mode;
+    guide(-1);
+    finish(history.save({ mode }), draw());
+  });
   const paint = action(t(['رنگ', 'Paint']), 'paint', () => choose(1));
   const mark = action(t(['ضربدر', 'Mark ×']), 'mark', () => choose(2));
   controls.prepend(paint, mark);
   const clues = lines.map(({ clue }, i) => h('span', {
     class: 'logic-clue' + (i < n ? ' logic-row' : ' logic-col'),
   }, clue.map(k => h('span', {}, num(k)))));
-  board.append(h('span', { class: 'logic-corner', 'aria-hidden': 'true' }, '↘'), ...clues.slice(n));
+  const counter = h('bdi', { class: 'logic-corner', dir: 'ltr' });
+  const total = answer.filter(Boolean).length;
+  board.append(counter, ...clues.slice(n));
   cells.forEach((cell, i) => {
     if (!(i % n)) board.append(clues[i / n]);
     board.append(cell);
@@ -272,37 +304,82 @@ export function nonogram(ctx) {
 
   function guide(i) {
     clues.forEach((node, k) => {
-      node.classList.toggle('logic-guide', Math.floor(i / n) === k || n + i % n === k);
+      node.classList.toggle('logic-guide', i >= 0 && (Math.floor(i / n) === k || n + i % n === k));
     });
   }
   function choose(value) {
     mode = value;
-    ctx.save({ values: [...values], mode });
+    ctx.save(history.save({ mode }));
     draw();
   }
-  function move(i) {
-    guide(i);
-    values[i] = values[i] === mode ? 0 : mode;
-    if (values[i] && (values[i]===1)!==!!answer[i]) ctx.assist?.('miss');
-    finish({ values: [...values], mode }, draw());
+  function move(i, end = i) {
+    history.remember({ mode });
+    guide(end);
+    const value = values[i] === mode ? 0 : mode;
+    const stroke = segment(i, end);
+    // A plausible stroke is exploration. Only a newly contradicted clue
+    // counts as a mistake, even if the row was already in conflict.
+    const checked = lines.filter(line => line.cells.some(i => stroke.includes(i)) && !impossible(line));
+    stroke.forEach(j => { values[j] = value; });
+    if (value && checked.some(impossible)) ctx.assist?.('miss');
+    finish(history.save({ mode }), draw());
   }
+  function impossible({ cells, options }) {
+    return !options.some(bits => cells.every((i, j) => !values[i] || bits[j] === Number(values[i] === 1)));
+  }
+  function segment(i, end) {
+    const step = (i % n === end % n ? n : 1) * (i > end ? -1 : 1);
+    return range((end - i) / step + 1).map(k => i + step * k);
+  }
+  // Keep taps intact. Once a drag crosses a cell boundary, preview the
+  // chosen row or column, then commit the whole stroke with one sound.
+  let stroke;
+  board.addEventListener('pointerdown', e => {
+    const cell = e.target.closest('.logic-cell:enabled');
+    if (e.isPrimary && e.button === 0 && cell) stroke = { id: e.pointerId, i: Number(cell.dataset.index) };
+  });
+  board.addEventListener('pointermove', e => {
+    if (e.pointerId !== stroke?.id) return;
+    const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest('.logic-cell');
+    if (!cell || !board.contains(cell)) return;
+    const { i } = stroke, j = Number(cell.dataset.index);
+    if (j === i && stroke.end == null) return;
+    if (!stroke.axis) {
+      stroke.axis = Math.abs(j % n - i % n) >= Math.abs(Math.floor(j / n) - Math.floor(i / n)) ? 'row' : 'column';
+      board.setPointerCapture(e.pointerId);
+    }
+    stroke.end = stroke.axis === 'row' ? Math.floor(i / n) * n + j % n : Math.floor(j / n) * n + i % n;
+    const marked = segment(i, stroke.end);
+    cells.forEach((tile, k) => tile.classList.toggle('logic-stroke', marked.includes(k)));
+    guide(stroke.end);
+  });
+  function release(e) {
+    if (e.pointerId !== stroke?.id) return;
+    if (stroke.end != null && e.type === 'pointerup') move(stroke.i, stroke.end);
+    cells.forEach(tile => tile.classList.remove('logic-stroke'));
+    stroke = null;
+  }
+  board.addEventListener('pointerup', release);
+  board.addEventListener('pointercancel', release);
   function hint() {
     // Repair an incorrect mark first. Otherwise paint a forced square.
     const wrong = order.find(i => values[i] && (values[i] === 1) !== !!answer[i]);
     const i = wrong ?? order.find(i => !values[i] && answer[i]);
     if (i == null) return;
     guide(i);
+    history.remember({ mode });
     values[i] = answer[i] ? 1 : 2;
-    finish({ values: [...values], mode }, draw(i));
+    finish(history.save({ mode }), draw(i));
   }
   function draw(hinted) {
     const won = values.every((v, i) => (v === 1) === !!answer[i]);
+    counter.textContent = num(values.filter(v => v === 1).length) + '/' + num(total);
     paint.setAttribute('aria-pressed', String(mode === 1));
     mark.setAttribute('aria-pressed', String(mode === 2));
     let conflict = false;
-    lines.forEach(({ cells: indices, clue, options }, k) => {
+    lines.forEach(({ cells: indices, clue }, k) => {
       const done = runs(indices.map(i => values[i])).join() === clue.join();
-      const invalid = !options.some(bits => indices.every((i, j) => !values[i] || bits[j] === (values[i] === 1 ? 1 : 0)));
+      const invalid = impossible(lines[k]);
       conflict ||= invalid;
       clues[k].classList.toggle('logic-done', done);
       clues[k].classList.toggle('logic-check', invalid);
@@ -317,7 +394,7 @@ export function nonogram(ctx) {
     status.textContent = t(won ? name : conflict ? ['عدد مشخص‌شده را بررسی کنید یا راهنما را بزنید.', 'Check the outlined clue or tap Hint.']
       : hinted != null && values[hinted] === 2 ? ['این خانه خالی می‌ماند.', 'This square stays empty.']
       : mode === 2 ? ['با ضربدر جای خالی را مشخص کنید.', 'Mark squares that stay empty.']
-      : ['عددها طول هر خط رنگی را نشان می‌دهند.', 'Each number gives a run of painted squares.']);
+      : ['به اندازهٔ هر عدد بزنید یا بکشید.', 'Tap or drag to paint the length shown.']);
     return won;
   }
   draw();
@@ -338,20 +415,66 @@ export function sudoku(ctx) {
     return button;
   }));
   controls.before(pad);
-  const snapshot = () => ({ values: [...values], selected });
+  // Pencil marks are candidates, never guesses. Keep them separate from
+  // entered digits so erasing, hinting and undoing can't corrupt a puzzle.
+  let marks = saved && state?.marks?.length === 16 ? [...state.marks] : Array(16).fill(0);
+  let pencil = !!state?.pencil;
+  const notes = action(t(['یادداشت', 'Notes']), 'notes', () => {
+    pencil = !pencil;
+    ctx.save(snapshot());
+    draw();
+  });
+  controls.prepend(notes);
+  const history = edits(ctx, controls, values, old => {
+    selected = old.selected;
+    marks = old.marks || Array(16).fill(0);
+    pencil = !!old.pencil;
+    finish(snapshot(), draw());
+  });
+  const extra = () => ({ selected, marks: [...marks], pencil });
+  const snapshot = () => history.save(extra());
+  function enter(i, value) {
+    values[i] = value;
+    marks[i] = 0;
+    if (value) for (const j of peers[i]) marks[j] &= ~(1 << value);
+  }
+  board.parentNode.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return;
+    const value = '۱۲۳۴'.includes(event.key) ? '۱۲۳۴'.indexOf(event.key) + 1 :
+      /^[1-4]$/.test(event.key) ? Number(event.key) : ['Delete', 'Backspace'].includes(event.key) ? 0 : null;
+    if (value == null || selected < 0) return;
+    event.preventDefault();
+    play(value);
+  });
   function select(i) {
     selected = i;
     ctx.save(snapshot());
     draw();
   }
+  const blocked = () => values.some((v, i) => !v && !choices(values, i).length);
   function play(value) {
     if (selected < 0) return;
-    if (value && value!==answer[selected]) ctx.assist?.('miss');
+    if (pencil) {
+      if (values[selected]) {
+        status.textContent = t(['یک خانهٔ خالی را بزنید.', 'Pick a blank square for notes.']);
+        return;
+      }
+      if (!value && !marks[selected]) return;
+      history.remember(extra());
+      marks[selected] = value ? marks[selected] ^ (1 << value) : 0;
+      finish(snapshot(), draw());
+      return;
+    }
+    if (values[selected] === value && (value || !marks[selected])) return;
     if (value && !choices(values, selected).includes(value)) {
+      ctx.assist?.('miss');
       status.textContent = t(['این عدد در ردیف، ستون یا کادر هست.', 'That number is already in this row, column or box.']);
       return;
     }
-    values[selected] = value;
+    history.remember(extra());
+    const wasBlocked = blocked();
+    enter(selected, value);
+    if (value && !wasBlocked && blocked()) ctx.assist?.('miss');
     if (value) advance();
     finish(snapshot(), draw());
   }
@@ -360,15 +483,28 @@ export function sudoku(ctx) {
     selected = next >= 0 ? next : values.indexOf(0);
   }
   function hint() {
-    const wrong = values.findIndex((v, i) => v && v !== answer[i]);
-    const i = wrong < 0 ? single(values) : wrong;
+    // Wrong guesses can block one another. Prefer a correction that still
+    // fits every peer. Break a cycle by erasing just one blocking digit.
+    const wrong = range(16).filter(i => values[i] && values[i] !== answer[i]);
+    const fix = wrong.find(i => choices(values, i).includes(answer[i]));
+    const erase = wrong.length && fix == null;
+    const i = erase ? wrong[0] : fix ?? single(values);
     if (i < 0) return;
-    values[i] = answer[i];
-    advance();
+    history.remember(extra());
+    pencil = false;
+    enter(i, erase ? 0 : answer[i]);
+    if (erase) selected = i;
+    else advance();
     finish(snapshot(), draw(i));
+    if (erase) status.textContent = t(['یک عدد مانع بود و پاک شد. دوباره راهنما را بزنید.', 'Cleared a blocking digit. Tap Hint again for the next step.']);
   }
   function draw(hinted) {
     const won = values.every((v, i) => v === answer[i]);
+    notes.setAttribute('aria-pressed', String(pencil));
+    for (const digit of pad.children) {
+      const value = Number(digit.dataset.value);
+      digit.classList.toggle('logic-used', value > 0 && values.filter(v => v === value).length === 4);
+    }
     cells.forEach((cell, i) => {
       cell.disabled = !!given[i];
       cell.classList.toggle('logic-given', !!given[i]);
@@ -376,10 +512,15 @@ export function sudoku(ctx) {
       cell.classList.toggle('logic-tip', i === hinted);
       cell.setAttribute('aria-pressed', String(i === selected));
       cell.textContent = values[i] ? num(values[i]) : '';
-      describe(i, (cell.textContent || t(['خالی', 'Blank'])) + (given[i] ? t(['، ثابت', ', fixed']) : ''));
+      if (!values[i] && marks[i]) {
+        const candidates = digits.map(d => marks[i] & (1 << d) ? num(d) : '');
+        cell.append(h('span', { class: 'logic-pencil' }, candidates.map(v => h('span', {}, v))));
+        describe(i, t(['یادداشت', 'Notes']) + ' ' + candidates.filter(Boolean).join(', '));
+      } else describe(i, (cell.textContent || t(['خالی', 'Blank'])) + (given[i] ? t(['، ثابت', ', fixed']) : ''));
     });
     status.textContent = t(won ? ['جدول کامل شد!', 'Every square fits!']
-      : values.some((v, i) => !v && !choices(values, i).length) ? ['یکی از عددها را عوض کنید یا راهنما را بزنید.', 'A square is blocked. Change a number or tap Hint.']
+      : pencil ? ['شماره‌ای را بزنید. برای ثبت پاسخ یادداشت را خاموش کنید.', 'Tap digits to pencil them in. Tap Notes again to enter answers.']
+      : blocked() ? ['یکی از عددها را عوض کنید یا راهنما را بزنید.', 'A square is blocked. Change a number or tap Hint.']
       : ['برای خانهٔ مشخص‌شده عددی انتخاب کنید.', 'Pick a number for the outlined square.']);
     return won;
   }
@@ -397,7 +538,31 @@ export function lanterns(ctx) {
   const undo = action(t(['برگردان', 'Undo']), 'undo', () => { ctx.assist?.('undo'); move(history.pop(), false); });
   controls.prepend(undo);
   board.append(...cells);
-  for (const cell of cells) cell.append(h('span', { class: 'logic-lantern', 'aria-hidden': 'true' }));
+  for (const cell of cells) {
+    const lamp = h('span', { class: 'logic-lantern', 'aria-hidden': 'true' });
+    lamp.innerHTML = `<svg viewBox="0 0 80 96" fill="none" stroke-linejoin="round">
+      <path d="M40 0v11M35 14V9a5 5 0 0 1 10 0v5M40 76v8" stroke="currentColor" stroke-width="3"/>
+      <path d="M40 11Q37 18 23 22L18 29H62L57 22Q43 18 40 11ZM18 66L26 74 40 78 54 74 62 66Z"
+        fill="var(--metal)" stroke="currentColor" stroke-width="2.4"/>
+      <path d="M19 30 15 49 19 66H61L65 49 61 30Z" fill="var(--glass)" stroke="currentColor" stroke-width="3"/>
+      <path d="M28 31 24 48 29 65M52 31 56 48 51 65M18 48H62" stroke="var(--metal)" stroke-width="2"/>
+      <path d="M40 31 45 40 53 48 45 56 40 65 35 56 27 48 35 40Z" fill="var(--light)" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M19 25H61M21 69H59" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <path d="M40 80Q35 85 34 90L40 93 46 90Q45 85 40 80Z" fill="var(--pendant)" stroke="currentColor" stroke-width="1.5"/>
+    </svg>`;
+    cell.append(lamp);
+    const preview = on => {
+      const i = Number(cell.dataset.index);
+      cells.forEach((other, j) => {
+        const near = Math.abs(i % n - j % n) + Math.abs(Math.floor(i / n) - Math.floor(j / n)) <= 1;
+        other.classList.toggle('logic-linked', on && near);
+      });
+    };
+    cell.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') preview(true); });
+    cell.addEventListener('pointerleave', () => preview(false));
+    cell.addEventListener('focus', () => preview(true));
+    cell.addEventListener('blur', () => preview(false));
+  }
   function move(i, record = true, hinted = false) {
     toggleLanterns(values, n, i);
     if (record) {
@@ -415,6 +580,8 @@ export function lanterns(ctx) {
     undo.disabled = !history.length;
     cells.forEach((cell, i) => {
       cell.setAttribute('aria-pressed', String(!!values[i]));
+      const last = history.at(-1);
+      cell.classList.toggle('logic-last', last === i);
       cell.classList.toggle('logic-tip', hinted === i);
       describe(i, t(values[i] ? ['فانوس روشن', 'Lantern on'] : ['فانوس خاموش', 'Lantern off']));
     });

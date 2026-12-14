@@ -4,8 +4,9 @@ import { observeMoves } from './movement.js';
 import { bloom } from './bloom.js';
 import { h } from './ui.js';
 import { games, shelves } from './game-list.js';
-import { endpaper, sceneProperties } from './illumination.js';
+import { endpaper, sceneProperties, tableScene } from './illumination.js';
 import { glyph, illustration, coverObserver } from './tiles.js';
+import { shiraz } from './shiraz.js';
 import { bounce, slide, pour } from './leisure.js';
 import { nonogram, sudoku, lanterns } from './logic.js';
 import { four, reversi, boxes } from './table.js';
@@ -22,7 +23,7 @@ import * as paths from './paths.js';
 import * as royal from './royal.js';
 import * as pier from './pier.js';
 
-const players = { ...cats, ...paths, ...royal, ...pier, ...parlor, ...fair, ...club, ...study, bounce, slide, pour, nonogram, sudoku, lanterns, four, reversi, boxes, streams, maze, flood };
+const players = { ...cats, ...paths, ...royal, ...pier, ...parlor, ...fair, ...club, ...study, bounce, slide, pour, shiraz, nonogram, sudoku, lanterns, four, reversi, boxes, streams, maze, flood };
 
 // Stable boards across reloads, language changes and replays.
 function seeded(id, level) {
@@ -132,8 +133,65 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
     const sound = cue => { if (state.effects) audio.play(id,cue); };
     const progress = records.get(id);
     const {level} = progress;
+    const recordKey = 'arcade-wins-v1-' + book.id + '-' + id;
+    const record = load(recordKey,{wins:0,highest:0});
+    const guests = book.gameGuests;
+    const illustrated = state.art && !state.contrast;
+    const gameArt = () => illustrated && illustration(id);
+    const stat=(name,n)=>h('span',{},t(name),h('strong',{},num(n)));
+    const summary=(result={})=>h('div',{class:'game-summary'},
+      result.score!=null ? stat(['امتیاز','Score'],result.score) : stat(['بردها','Wins'],record.wins),
+      result.moves!=null ? stat(['حرکت','Moves'],result.moves) : stat(['بالاترین مرحلهٔ برده','Highest win'],record.highest),
+      record.score!=null && stat(['بهترین','Best'],record.score));
+    const tea=guests?.postcard || 'assets/art/parlor/tea.webp';
+    const postcard=()=>h('div',{class:'keepsake'},
+      h('img',{src:tea,alt:t(['دو گربه کنار یک استکان چای','Two cats beside a glass of tea'])}),
+      guests && h('p',{},t(guests.note)),guests && h('b',{},t(guests.signature)));
+    function openCard(){
+      popup(t(['وقت چای','Tea for two']),postcard(),button(close,dismiss,'primary'));
+    }
+    const deckNames=[['بلبل‌ها','Birds'],['باغ','Garden'],['کنار پنجره','Cats']];
+    function album() {
+      const {title,pages}=guests.album;
+      const picture=h('img');
+      const caption=h('p',{'aria-live':'polite'});
+      const index=pages.map(({src,caption},i)=>button(h('img',{src,alt:''}),()=>turn(i),'album-page',
+        {'aria-label':t(caption)}));
+      function turn(i){
+        const page=pages[i];
+        picture.alt=t(page.alt);
+        picture.src=page.src;
+        caption.textContent=t(page.caption);
+        index.forEach((node,j)=>node.setAttribute('aria-pressed',String(i===j)));
+      }
+      turn(0);
+      popup(t(title),h('div',{class:'keepsake album-art'},picture,caption),
+        h('div',{class:'album-index'},index),button(close,dismiss,'primary'));
+    }
+    const personalize=node=>{
+      if (guests?.cardBack) node.style.setProperty('--custom-back','url("'+guests.cardBack+'")');
+      return node;
+    };
+    function decks() {
+      popup(t(['پشت ورق‌ها','Card backs']),
+        personalize(h('div',{class:'back-samples'},deckNames.map((pair,i)=>button(
+          h('span',{},h('span',{class:'deck-swatch','aria-hidden':'true'}),t(pair)),
+          ()=>{ state.cardBack=i;root.dataset.deck=i;save();dismiss(); },
+          'back-choice',{'data-deck':i,'aria-pressed':String(i===(state.cardBack||0))})))),
+        illustrated && guests && button(h('span',{class:'letter-line'},
+          h('img',{src:tea,alt:''}),t(['یک یادداشت برای شما','A note for you'])),openCard,'letter-button'),
+        illustrated && guests?.album && button(h('span',{class:'letter-line'},
+          h('img',{src:guests.album.pages[0].src,alt:''}),t(guests.album.title)),album,'letter-button album-link'),
+        button(close,dismiss,'primary'));
+    }
     let round = currentRound(progress);
     const root = h('div',{class:'game-area'});
+    root.dataset.deck=state.cardBack||0;
+    if (['solitaire','freecell','spider','pyramid','pairs','hearts','spades','colors'].includes(id)) personalize(root);
+    if (guests?.portraits && (id==='hearts'||id==='spades')) {
+      root.classList.add('family-table');
+      root.style.setProperty('--seat-art','url("'+guests.portraits+'")');
+    }
     const redraw = () => play(game);
     const favoriteButton = button('', () => {
       const stars = new Set(state.stars);
@@ -173,20 +231,41 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
     }
     function levels() {
       popup(t(['انتخاب مرحله','Choose a level']),
-        h('p',{},stage(level)),
+        gameArt(),h('p',{},t(game.title)+' · '+stage(level)),
+        record.wins>0 && summary(),
         h('div',{class:'level-picker'},[1,5,12,25].map(n => button(num(n), () => choose(n)))),
         button(['مرحلهٔ بعد','Next level'], () => choose(level + 1)),
+        ['solitaire','pairs','hearts','spades','colors'].includes(id) && button(['پشت ورق‌ها','Card backs'],decks),
         button(close,dismiss));
     }
     const help = ['راهنما','How to play'];
     const toolbar = h('nav',{class:'game-tools','aria-label': t(['گزینه‌ها','Game options'])},
       button(h('span',{class:'with-icon'},stage(level),glyph('down')),levels,'level'),
-      button(help, () => popup(t(game.title), h('p',{},t(game.help)),
+      button(help, () => popup(t(game.title), gameArt(), h('p',{},t(game.help)),
+        id==='shiraz' && h('details',{class:'score-rules'},
+          h('summary',{},t(['حرکت‌های ویژه','Special matches'])),
+          h('p',{},t(['چهار مهره یک ردیف یا ستون را پاک می‌کند. با پنج مهره همهٔ هم‌رنگ‌ها هم جمع می‌شوند.',
+            'Four clears the whole row or column. Five also collects every piece of that kind.'])),
+          h('p',{},t(['تقاطع دو ردیف، مهره‌های اطراف را هم جمع می‌کند. هر آبشار امتیاز بیشتری دارد. بُر زدن رایگان است.',
+            'Crossing matches collect nearby pieces. Cascades multiply your points. Shuffle anytime for free.']))),
+        id==='solitaire' && (!progress.state || progress.state.s?.hidden) && h('details',{class:'score-rules'},
+          h('summary',{},t(['جابجایی و امتیازها','Moves and scoring'])),
+          h('p',{},t(['ورق یا رشته را بکشید یا با یک ضربه جابه‌جا کنید. فقط شاه را می‌توانید به ستون خالی ببرید.',
+            'Tap or drag a card or a run. Only kings can fill empty columns. Turn the empty deck over to draw again.'])),
+          h('p',{},t(['برای هر ورق در خانه ۱۰، برای هر ورق رو شده و هر ورق بازی‌شده از دسته ۵ امتیاز. برای هر حرکت کمتر از ۱۸۰ در پایان ۲ امتیاز.',
+            'Earn 10 per card in a foundation, 5 per hidden card uncovered and 5 per drawn card played. Finish in fewer than 180 moves for 2 points per move saved.']))),
+        guests && ['hearts','spades','gammon','colors'].includes(id) &&
+          h('p',{class:'guest-info'},t(['هم‌بازی‌های این میز را برنامه هدایت می‌کند.','The game plays the other seats at this table.'])),
         button(h('span',{class:'with-icon'},glyph('sound'), t(['شنیدن انگلیسی','Listen in English'])), () => speak(game.help[1]), 'listen'),
         button(close,dismiss,'primary')),'help'),
       button(glyph('again'),() => choose(level),'restart',{'aria-label':t(['از نو','Restart'])}),favoriteButton);
     frame(game.title,redraw,[toolbar,root],'playing');
     document.body.style.setProperty('--game-paper',endpaper(games.indexOf(game)));
+    const scene=illustrated && tableScene(id,level);
+    if(scene){
+      root.parentElement.classList.add('illustrated-table');
+      root.parentElement.style.setProperty('--folio',scene);
+    }
     if (state.effects) audio.unlock();
     let finished = false, timeout;
     root.addEventListener('click', e => {
@@ -202,6 +281,7 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
     }, true);
     const cleanup = players[id]({
       root,t,num,stage:level,level:round.challenge,adaptive:!round.legacy,
+      record,guests,tea,openCard:illustrated && guests ? openCard : null,decks,
       rng:seeded(id,level),state:progress.state || null,sound,
       assist(kind) {
         if (finished || !root.isConnected) return;
@@ -221,9 +301,16 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
       save(data) {
         if (!finished && root.isConnected) write(id,{level,state:data,adapt:round});
       },
-      win() {
+      win(result={}) {
         if (finished || !root.isConnected) return;
         finished = true;
+        const best=result.score!=null && result.score>(record.score??0);
+        if (!round.replay) {
+          record.wins++;
+          record.highest=Math.max(record.highest,level);
+          if (best) record.score=result.score;
+          store(recordKey,record);
+        }
         sound('win');
         celebrate(root);
         const rect = root.getBoundingClientRect();
@@ -236,12 +323,16 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
           const painting = h('div',{class:'miniature','aria-hidden':'true'});
           const index = (games.indexOf(game)*17 + level - 1) % 120;
           for (const [k,v] of Object.entries(sceneProperties(index,new URL('../assets/art/ketab/',import.meta.url).href))) painting.style.setProperty(k,v);
-          popup(t(['آفرین!', 'Well done!']),
-            state.art && !state.contrast && painting,h('p',{},t(game.title) + ' · ' + stage(level) + ' ✓'),
+          const visit=illustrated && guests && (['pairs','cats'].includes(id) ||
+            (id==='solitaire' && record.wins===1) || (record.wins>0 && record.wins%7===0));
+          popup(t(best&&!round.replay ? ['رکورد تازه!','Personal best!'] : ['آفرین!', 'Well done!']),
+            visit ? postcard() : illustrated && painting,
+            h('p',{},t(game.title) + ' · ' + stage(level) + ' ✓'),
+            !round.replay && summary(result),
             button(['مرحلهٔ بعد','Next level'],redraw,'primary'),
             button(['دوباره بازی کنید','Play again'], () => start(level,replayRound(round))),
             button(['همهٔ بازی‌ها','All games'],home));
-          bloom(painting);
+          if (painting.isConnected) bloom(painting);
           modal.oncancel = () => home();
         },850);
       },

@@ -57,7 +57,8 @@
 }
 .pier-game .pier-button:active:enabled { transform: translateY(2px); }
 .pier-football .pier-scene { cursor: crosshair; touch-action: none; }
-.pier-range { display: grid; grid-template-columns: 3.3em minmax(0, 1fr) 3.3em; }
+.pier-range { display: grid; grid-template-columns: 44px minmax(0, 1fr) 3em 44px; }
+.pier-range .pier-button { padding: 0; min-height: 44px; font-size: 1.25em; }
 .pier-range input { width: 100%; height: 36px; margin: 0; accent-color: #117268; }
 .pier-harbor .pier-stage { width: min(100%, 370px); }
 .pier-sea {
@@ -118,3 +119,51 @@
   .pier-stage { width: min(100%, 277px); }
   .pier-sea { gap: 2px; border-width: 4px; }
 }
+
+.pier-readout {
+  min-height:2.56em; display:flex; gap:8px;
+  align-items:center; justify-content:center;
+}
+.pier-count {
+  flex:none; border-radius:13px; white-space:nowrap;
+  padding:7px 11px; box-shadow:0 2px 0 var(--shade);
+}
+.pier-prompt { min-height:0; }
+.pier-sea .pier-clue.pier-lit { color:#452712; background:#ffcd55; box-shadow:inset 0 0 0 3px #b3651f; }
+.pier-sea .pier-clue:not([data-clear]) { background-image:linear-gradient(#ffffff50,transparent); }
+.pier-sea .pier-water[data-boat] { background:linear-gradient(#fff9df 65%,#c5f6fa 66%,#6ad2e8); }
+.pier-game .pier-main {
+  box-shadow:inset 0 2px 1px #ffffff30,0 3px 0 #0c4346;
+  background-image:linear-gradient(165deg,#ffffff14,transparent 60%,#041c271e);
+}
+.pier-bullseye .pier-stage { position:relative; }
+.pier-game .pier-pad {
+  position:absolute; inset:0; width:100%; height:100%;
+  background:transparent; padding:0; border:0; border-radius:20px; box-shadow:none;
+}
+.pier-game .pier-pad:hover { outline:none; }
+.pier-game .pier-pad:focus-visible { outline:3px solid var(--ink); outline-offset:3px; }
+.pier-game .pier-pad:active:enabled { transform:none; }
+.pier-bullseye .pier-controls { grid-template-columns:minmax(0,1fr) auto; }
+.pier-game .pier-step[aria-pressed=true] { padding-inline-start:1.6em; }
+.pier-game .pier-step[aria-pressed=true]::before { inset-inline-start:.45em; }
+@media (max-height:650px) {
+  .pier-game,.pier-controls { gap:5px; }
+  .pier-controls { margin-top:0; }
+  .pier-game .pier-controls .pier-button { min-height:44px; }
+  .pier-football .pier-stage { width:min(100%,255px); }
+  .pier-harbor .pier-stage { width:min(100%,295px); }
+}
+.pier-bullseye {
+  width:min(100%,540px,max(300px,100dvh - 260px));
+  height:calc(100dvh - var(--play-top,145px) - max(16px,env(safe-area-inset-bottom)));
+  min-height:min(100vw + 100px,390px);
+  grid-template-rows:auto minmax(250px,1fr) auto;
+}
+.pier-bullseye .pier-stage {
+  width:100%; border-radius:20px;
+  background:#132855 center / cover no-repeat;
+  box-shadow:0 0 0 2px #694320,inset 0 0 0 2px #efcf92,0 4px #bc8d50;
+}
+.illuminated .pier-bullseye .pier-stage { background-image:url('../assets/art/parlor/stars.webp'); }
+.pier-bullseye .pier-scene {position:absolute;inset:0;height:100%;aspect-ratio:auto;}

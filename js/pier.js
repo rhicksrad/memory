@@ -1,5 +1,5 @@
 import { h } from './ui.js';
-import { actionClock } from './leisure.js';
+import { actionClock, fitPlayfield, saveOnExit } from './leisure.js';
 
 const range = n => Array.from({ length: n }, (_, i) => i);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -30,9 +30,15 @@ function mount(ctx, id) {
   const progress = h('p', { class: 'pier-count' });
   const stage = h('div', { class: 'pier-stage' });
   const controls = h('div', { class: 'pier-controls' });
-  const shell = h('section', { class: 'pier-game pier-' + id }, message, progress, stage, controls);
+  const readout = h('div', { class: 'pier-readout' }, message, progress);
+  const shell = h('section', { class: 'pier-game pier-' + id }, readout, stage, controls);
   ctx.root.replaceChildren(shell);
   return { message, progress, stage, controls };
+}
+
+function counter(node, caption, value) {
+  node.replaceChildren(h('span', { class: 'sr-only' }, caption + ' '), h('bdi', { dir: 'ltr' }, value));
+  node.title = caption;
 }
 
 function spark(ctx, node, x = .5, y = .5) {
@@ -80,13 +86,18 @@ export function harborClues(s) {
 function sail(index) {
   const color = [coral, '#237377', '#8b4f99', '#de8b28'][index % 4];
   return svg('svg', { viewBox: '0 0 50 50', 'aria-hidden': 'true' },
+    path('M5 44 Q10 42 16 44 T28 44 T44 44 M13 48 Q25 46 36 48', 'none', '#55afbd', 2),
     path('M24 6 V38', 'none', ink, 2.5),
     path('M21 9 L5 31 H21 Z', cream, ink),
     path('M27 5 Q42 16 43 31 H27 Z', color, ink),
+    path('M30 13 Q37 21 37 27', 'none', '#fff8', 2),
     path('M4 35 L46 35 Q42 46 33 46 H17 Q9 46 4 35 Z', '#c26a35', ink),
     path('M11 38 H39', 'none', cream, 2));
 }
 const waves = () => svg('svg', { viewBox: '0 0 50 50', 'aria-hidden': 'true' },
+  circle(32, 11, 2, 'none', '#ffffff99', 1.4),
+  circle(38, 14, 1, '#fff8'),
+  path('M5 24 Q11 19 16 24 T25 24 T34 24 T44 24 M13 33 Q18 28 23 33 T33 33', 'none', '#145b79', 3),
   path('M7 22 Q11 17 16 22 T25 22 T34 22 T43 22 M13 31 Q18 26 23 31 T33 31', 'none', '#e3fff8', 3));
 
 export function harbor(ctx) {
@@ -118,14 +129,20 @@ export function harbor(ctx) {
       : s.fleet.includes(last) ? ['یک قایق پیدا کردید! باز هم بگردید.', 'You found a boat! Keep looking.']
       : current(last) ? ['پیکان را به سمت قایق دنبال کنید.', 'Follow the arrow toward a boat.']
       : ['خانه‌های روشن دیگر خالی‌اند.', 'Pale squares are clear. Try blue water.']);
-    progress.textContent = t(['قایق‌های پیدا شده', 'Boats found']) + ' · ' + num(found) + ' / ' + num(s.fleet.length);
+    counter(progress, t(['قایق‌های پیدا شده', 'Boats found']), num(found) + ' / ' + num(s.fleet.length));
     const number = (count, i, row) => h('span', { class: 'pier-clue', role: 'img', 'data-clear': count === 0,
       'aria-label': t(row ? ['ردیف ', 'Row '] : ['ستون ', 'Column ']) + num(i + 1) + ' · ' + num(count) }, num(count));
-    const cells = [h('span', { 'aria-hidden': 'true' }, sail(1)), cols.map((v, i) => number(v, i, false))];
+    const compass = svg('svg', { viewBox:'0 0 48 48' },
+      circle(24,24,16,cream,ink,2), circle(24,24,13,'none','#dab46f',1),
+      path('M24 3 L28 20 L45 24 L28 28 L24 45 L20 28 L3 24 L20 20 Z',ink),
+      path('M24 3 L29 24 L24 22 L19 24 Z',coral), circle(24,24,3,gold,ink));
+    const across = rows.map((v,i) => number(v,i,true));
+    const down = cols.map((v,i) => number(v,i,false));
+    const cells = [h('span', { 'aria-hidden': 'true' }, compass), down];
     let first = true;
     for (let i = 0; i < n * n; i++) {
       const y = Math.floor(i / n), x = i % n;
-      if (!x) cells.push(number(rows[y], y, true));
+      if (!x) cells.push(across[y]);
       const active = possible(i);
       const searched = s.searched.includes(i);
       const boat = searched && s.fleet.includes(i);
@@ -147,7 +164,27 @@ export function harbor(ctx) {
         'data-cell': i, 'aria-label': coords + '. ' + label, disabled: !active,
         'data-hint': i === hint, 'data-boat': boat, 'data-last': i === last, 'data-current': !!direction,
       });
-      if (active) first = false;
+      if (active) {
+        first = false;
+        const highlight = visible => {
+          for (const clue of [across[y], down[x]]) clue.classList.toggle('pier-lit', visible);
+        };
+        cell.onfocus = () => highlight(true);
+        cell.onblur = () => highlight(false);
+        cell.onpointerenter = event => { if (event.pointerType === 'mouse') highlight(true); };
+        cell.onpointerleave = () => highlight(document.activeElement === cell);
+        cell.onkeydown = event => {
+          const dir = { ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0] }[event.key];
+          if (!dir || event.ctrlKey || event.altKey || event.metaKey) return;
+          event.preventDefault();
+          for (let a=x+dir[0],b=y+dir[1]; a>=0&&a<n&&b>=0&&b<n; a+=dir[0],b+=dir[1]) {
+            if (possible(b*n+a)) {
+              board.querySelector('[data-cell="' + (b*n+a) + '"]').focus();
+              break;
+            }
+          }
+        };
+      }
       cells.push(cell);
     }
     board.replaceChildren(...cells.flat());
@@ -251,15 +288,23 @@ function pitch(s, title) {
     rect(0, 0, 320, 320, '#195349', 18),
     rect(12, 25, 296, 283, '#278361', 6),
     range(4).map(i => rect(13 + i * 74, 27, 36, 279, '#32926c')),
+    range(18).map(i => rect(14, 28 + i * 15, 292, 1, '#ffffff0e')),
+    range(2).map(i => range(14).map(j => rect(i ? 310 : 4, 36 + j * 19, 6, 10, j % 3 ? '#387965' : '#dfa83e', 3))),
     path('M13 165 H307 M206 165 A46 46 0 1 1 114 165 A46 46 0 1 1 206 165 M13 27 H307 V307 H13 Z', 'none', '#c1ebbb', 1.7),
+    path('M14 45 Q30 43 31 28 M289 28 Q291 44 306 45 M14 288 Q29 290 31 306 M289 306 Q291 290 306 288', 'none', '#c1ebbb', 1.8),
+    path('M88 306 V271 H232 V306 M121 306 V288 H199 V306', 'none', '#b4e7b5', 1.8),
+    circle(160,165,4,'#d8ffcb'),
     rect(left, 7, width, 20, '#153a40'),
     path('M' + (left - 21) + ' 28 V72 H' + (right + 21) + ' V28', 'none', '#d4f2ca', 1.7),
     range(7).map(i => rect(left + width * (i + 1) / 8, 8, 1.5, 18, '#7bb8aa')),
-    rect(left, 15, width, 1.3, '#7bb8aa'),
+    [13,20].map(y=>rect(left, y, width, 1.3, '#7bb8aa')),
+    [left, right].map((at,i) => path('M'+(at+(i ? 10 : -10))+' 7 v14 l'+(i ? 12 : -12)+' -7Z',gold,ink,1)),
     path('M' + left + ' 29 V7 H' + right + ' V29', 'none', '#fff6de', 5),
     [left, right].map(at => circle(at, 28, 5, gold, ink, 1.5)),
     s.bumpers.map(({ x, y, r }) => group(circle(x, y + 3, r + 1, '#14463588'), circle(x, y, r, coral, '#70302a', 2),
-      circle(x, y, r - 5, 'none', cream, 2), circle(x, y, 4, '#8a391f'))));
+      circle(x, y, r - 2, 'none', '#a0392d', 2), circle(x, y, r - 5, 'none', cream, 2),
+      circle(x, y, 5, '#8a391f'), circle(x, y-1, 4, '#ea8d53'),
+      circle(x-r*.36, y-r*.42, 2, '#ffdfa1'))));
   return field;
 }
 
@@ -268,7 +313,9 @@ function footballSprite() {
     path('M0 -4 L4 -1 L2 4 H-2 L-4 -1 Z', ink),
     range(5).map(i => svg('path', { d: 'M-3 -9 L0 -6 L3 -9 Z M0 -7 V-3', fill: ink, stroke: ink,
       transform: 'rotate(' + (72 * i) + ')' })));
-  return { pattern, ball: group(circle(0, 2.5, 11, '#12332f66'), pattern) };
+  // The painted edge and its collision radius coincide, even on a graze.
+  const face = svg('g', { transform: 'scale(' + ballRadius / 11.15 + ')' }, pattern);
+  return { pattern, ball: group(circle(0, 2, ballRadius, '#12332f66'), face) };
 }
 
 export function football(ctx) {
@@ -278,7 +325,8 @@ export function football(ctx) {
   const field = pitch(s, t(['زمین فوتبال و دروازهٔ بالا', 'Pitch with the goal at the top']));
   const trace = svg('polyline', { fill: 'none', stroke: '#fff4a4', 'stroke-width': 3.1, 'stroke-linecap': 'round', 'stroke-dasharray': '3 7' });
   const { ball, pattern } = footballSprite();
-  field.append(trace, ball);
+  const contact = circle(0, 0, ballRadius, '#fff5', cream, 2);
+  field.append(trace, contact, ball);
   stage.append(field);
   let path = footballPath(s), running = false, completed = false, previousSegment = 0;
   const persist = () => save(structuredClone(s));
@@ -295,11 +343,16 @@ export function football(ctx) {
   const angle = h('input', { type: 'range', min: -72, max: 72, step: 1, dir: 'ltr',
     'aria-label': t(['زاویه', 'Angle']), onInput: () => aim(Number(angle.value)), onChange: persist });
   const degrees = h('output', { dir: 'ltr' });
-  const adjust = h('label', { class: 'pier-range' }, t(['زاویه', 'Angle']), angle, degrees);
+  // At higher levels a shot can require one exact degree. A thumb drag
+  // along the narrowest phone slider cannot reliably reach every angle.
+  const minus = btn('−', () => nudge(-1), 'pier-minus', { 'aria-label': t(['یک درجه به چپ','One degree left']) });
+  const plus = btn('+', () => nudge(1), 'pier-plus', { 'aria-label': t(['یک درجه به راست','One degree right']) });
+  const adjust = h('div', { class: 'pier-range', dir: 'ltr' }, minus, angle, degrees, plus);
   const penalty = h('div', { class: 'pier-actions' }, shot, help);
   controls.append(adjust, penalty);
   const flight = actionClock((dt) => {
-    s.traveled += dt * (408 - 152 * s.traveled / path.distance);
+    // Integrate the slowing ball over the interval, independent of frame rate.
+    s.traveled += (408 * path.distance / 152 - s.traveled) * -Math.expm1(-152 * dt / path.distance);
     const segment = position();
     if (s.traveled >= path.distance) {
       running = false;
@@ -341,6 +394,11 @@ export function football(ctx) {
     s.missed = s.hint = false;
     draw();
   }
+  function nudge(step) {
+    if (s.traveled != null || completed) return;
+    aim(s.angle + step);
+    persist();
+  }
   function aimAt(event) {
     if (s.traveled != null || completed) return;
     const box = field.getBoundingClientRect();
@@ -349,13 +407,19 @@ export function football(ctx) {
     aim(Math.atan2(x - s.start.x, Math.max(1, s.start.y - y)) / degree);
   }
   field.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || s.traveled != null || completed) return;
     field.setPointerCapture(event.pointerId);
     aimAt(event);
   });
   field.addEventListener('pointermove', event => {
     if (field.hasPointerCapture(event.pointerId)) aimAt(event);
   });
-  field.addEventListener('pointerup', () => { if (!completed && s.traveled == null) persist(); });
+  field.addEventListener('pointerup', event => {
+    if (field.hasPointerCapture(event.pointerId) && !completed && s.traveled == null) {
+      aimAt(event);
+      persist();
+    }
+  });
 
   function kick() {
     if (completed) return;
@@ -379,19 +443,31 @@ export function football(ctx) {
     message.textContent = t(running ? ['توپ در حرکت است…', 'Ball in play…'] : moving ? ['بازی متوقف شده است.', 'Paused. Resume when ready.']
       : s.hint ? ['مسیر تا دروازه آماده است. ضربه بزنید.', 'The path is lined up. Take your kick.']
       : s.missed ? ['زاویه را تغییر دهید یا راهنمایی بگیرید.', 'Try a new angle or use a hint.']
-      : ['توپ را به دروازهٔ بالا برسانید.', 'Aim for the goal at the top.']);
+      : ['با لمس یا کشیدن به سمت دروازه نشانه بگیرید.', 'Tap or drag to aim at the goal.']);
     shot.textContent = t(running ? pauseLabel : moving ? resumeLabel : ['ضربه', 'Kick']);
+    minus.disabled = moving || s.angle <= -72;
+    plus.disabled = moving || s.angle >= 72;
     angle.disabled = help.disabled = moving;
     angle.value = s.angle;
     degrees.value = num(s.angle) + '°';
     path = footballPath(s);
-    const points = [s.start, ...(s.hint ? path.segments : path.segments.slice(0, 1)).map(seg => seg.end)];
+    // A short exit line makes the first bank readable. Hints show the whole shot.
+    const [first, second] = path.segments;
+    const points = [s.start, first.end];
+    place(contact, first.end.x, first.end.y);
+    contact.setAttribute('visibility', moving ? 'hidden' : 'visible');
+    if (s.hint) points.push(...path.segments.slice(1).map(seg => seg.end));
+    else if (second) {
+      const portion = Math.min(1, 58 / second.length);
+      points.push({x:second.x+(second.end.x-second.x)*portion, y:second.y+(second.end.y-second.y)*portion});
+    }
     trace.setAttribute('points', points.map(p => p.x + ',' + p.y).join(' '));
     trace.setAttribute('visibility', moving ? 'hidden' : 'visible');
     previousSegment = position();
   }
   draw();
-  return () => { completed = true; flight.stop(); };
+  const unwatch = saveOnExit(ctx.root, () => { if (running && !completed) persist(); });
+  return () => { unwatch(); completed = true; flight.stop(); };
 }
 
 export function spotRound(level, rng, adaptive = true) {
@@ -419,14 +495,16 @@ export function markSpot(s) {
   return s.score >= s.goal;
 }
 
-function spotScene(t) {
-  const field = scene(t(['حلقه‌های متحرک و نقطهٔ ثابت', 'Moving rings and fixed dot']),
-    rect(0, 0, 320, 320, '#16484f', 20),
-    rect(7, 7, 306, 306, '#25636b', 16),
-    range(9).map(i => path('M9 ' + (33 + i * 31) + ' q19 -9 38 0 t38 0 t38 0 t38 0 t38 0 t38 0 t38 0 t38 0', 'none', '#377780', 2)),
-    range(4).map(i => circle(i % 2 ? 298 : 22, i < 2 ? 22 : 298, 5.3, '#efbb59', '#123f45', 2)),
-    rect(25, 264, 270, 26, '#123e44', 13));
-  return field;
+function spotScene(t, num) {
+  const defs = svg('defs', {});
+  for (const [name, a, b] of [['ivory','#fffbe8','#f3db9b'],['ruby','#f27f4c','#ae3232'],['gold','#ffe996','#ed9a21']]) {
+    defs.append(svg('radialGradient', { id:'pier-'+name, cx:'.34', cy:'.2', r:'.87' },
+      svg('stop', { offset:0, 'stop-color':a }), svg('stop', { offset:1, 'stop-color':b })));
+  }
+  return scene(t(['حلقه‌های متحرک و نقطهٔ ثابت', 'Moving rings and fixed dot']), defs,
+    rect(65, 16, 190, 34, '#08253bee', 17),
+    [cream,coral,gold].map((fill,i) => group(circle(88+61*i,33,10,fill,'#fff9de',1.2),
+      svg('text',{x:104+61*i,y:39,'font-size':18,'font-weight':700,fill:'white',direction:'ltr'},'+'+num(1+2*i)))));
 }
 
 export function bullseye(ctx) {
@@ -435,18 +513,43 @@ export function bullseye(ctx) {
   if (!state) s.manual = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (s.mode === 'moving' && !s.manual) s.mode = 'paused';
   const { stage, message, progress, controls } = mount(ctx, 'bullseye');
-  const field = spotScene(t);
-  const rings = group(circle(1, 5, s.radius + 2, '#10333666'), circle(0, 0, s.radius, cream, '#102f39', 3),
-    circle(0, 0, s.radius * .67, coral, '#873920'), circle(0, 0, s.radius * .34, gold, '#993d1a'),
-    range(8).map(i => circle(Math.cos(i * Math.PI / 4) * s.radius * .83, Math.sin(i * Math.PI / 4) * s.radius * .83, 2, '#cf8051')));
-  const meter = rect(29, 268, 0, gold, 9);
-  field.append(rings, circle(160, 151, 8, ink, '#fff', 3), circle(158, 149, 2, '#fff'), meter);
-  stage.append(field);
+  const field = spotScene(t, num);
+  const rings = group(circle(1, 3, s.radius+2, '#03132999'),
+    circle(0,0,s.radius,'url(#pier-ivory)','#5a2418',2),
+    circle(0,0,s.radius*.94,'none','#b17939',1),
+    circle(0,0,s.radius*.67,'url(#pier-ruby)','#873920'),
+    circle(0,0,s.radius*.55,'none','#ffc184',1),
+    circle(0,0,s.radius*.34,'url(#pier-gold)','#993d1a'),
+    circle(0,0,s.radius*.26,'none','#fff4b7',1),
+    range(16).map(i=>svg('path', { d:'M0 -3 L2 0 L0 3 L-2 0 Z', fill:'#a6552a',
+      transform:'rotate('+i*22.5+') translate(0 '+s.radius*.82+')' })));
+  const meter = rect(29,4,0,gold,9);
+  const gauge = group(rect(25,0,270,26,'#08253bee',13),
+    range(13).map(i=>circle(40+i*20,13,2,'#558e8e')),meter);
+  const cursor = group(circle(160,151,12,'none','#173f43aa',2),circle(160,151,8,ink,'#fff',3),circle(158,149,2,'#fff'));
+  const track = group(path('M160 63 V83 M160 218 V238 M71 151 H92 M228 151 H249','none','#ffdf97',2),
+    rings, cursor);
+  field.append(track, gauge);
+  // The scoring legend belongs to the artwork, not the tap action's name.
+  field.setAttribute('aria-description', t(['امتیاز حلقه‌ها از بیرون به داخل', 'Points from outer ring to center']) +
+    ' ' + [1,3,5].map(num).join(', '));
+  const pad = btn('', toggle, 'pier-pad');
+  stage.append(field, pad);
   let finished = false;
   const primary = btn('', toggle, 'pier-main pier-first');
   const pause = btn('', freeze, 'pier-pause');
   const assist = btn(t(['حرکت گام‌به‌گام', 'Step mode']), manual, 'pier-step');
   controls.append(h('div', { class: 'pier-actions' }, primary, pause), assist);
+  const unfit = fitPlayfield(ctx.root,field,ratio=>{
+    const height = 320 * ratio;
+    field.setAttribute('viewBox','0 0 320 '+height);
+    place(gauge,0,height-42);
+    // In portrait, turn the entire path including the fixed dot. Uniform
+    // scaling preserves ring boundaries, timing and saved scoring geometry.
+    const tall = height > 405;
+    const scale = tall ? Math.min((height-115)/(2*(86+s.radius)),148/(s.lift+s.radius),1.8) : 1;
+    track.setAttribute('transform','translate(160 '+(height/2)+') rotate('+(tall?90:0)+') scale('+scale+') translate(-160 -151)');
+  });
   const clock = actionClock(dt => {
     s.phase = (s.phase + dt * s.pace) % (2 * Math.PI);
     paint();
@@ -460,6 +563,7 @@ export function bullseye(ctx) {
     if (s.mode === 'moving' && primary.dataset.points !== String(points)) {
       primary.textContent = t(['ثبت', 'Mark']) + (points ? ' +' + num(points) : '');
       primary.dataset.points = points;
+      pad.setAttribute('aria-label', primary.textContent);
     }
   }
   function draw() {
@@ -467,18 +571,19 @@ export function bullseye(ctx) {
     const marked = s.mode === 'marked';
     const paused = s.mode === 'paused';
     const last = marked ? num(s.last) + ' · ' : '';
-    progress.textContent = t(['امتیاز', 'Score']) + ' · ' + num(s.score) + ' / ' + num(s.goal);
+    counter(progress, t(['امتیاز', 'Score']), num(s.score) + ' / ' + num(s.goal));
     meter.setAttribute('width', Math.min(262, 262 * s.score / s.goal));
     message.textContent = last + t(finished ? ['به هدف رسیدید!', 'Target reached!']
       : marked && s.last ? ['امتیاز گرفتید. دوباره بازی کنید.', 'Points earned. Go again.']
       : marked ? ['این بار نزدیک‌تر به مرکز امتحان کنید.', 'Try again nearer the center.']
       : paused ? ['بازی متوقف شده است.', 'Paused. Resume when ready.']
-      : s.manual && !moving ? ['شروع کنید و با «یک گام» حلقه‌ها را حرکت دهید.', 'Press Start, then use Step to move the rings.']
-      : s.manual ? ['با «یک گام» حلقه‌ها را نزدیک نقطه ببرید.', 'Use Step to move the rings onto the dot.']
+      : s.manual && !moving ? ['شروع و سپس «یک گام» را بزنید.', 'Press Start, then Step.']
+      : s.manual ? ['با «یک گام» به نقطه نزدیک شوید.', 'Step until the dot is on gold.']
       : ['وقتی نقطه در مرکز است ثبت کنید.', 'Mark when the dot is in the center.']);
-    primary.disabled = pause.disabled = assist.disabled = finished;
+    pad.disabled = primary.disabled = pause.disabled = assist.disabled = finished;
     if (!moving) {
       primary.textContent = t(marked ? ['دوباره', 'Go again'] : paused ? resumeLabel : ['شروع', 'Start']);
+      pad.setAttribute('aria-label', primary.textContent);
       delete primary.dataset.points;
     }
     pause.hidden = !moving;
@@ -491,7 +596,7 @@ export function bullseye(ctx) {
     if (s.mode === 'moving') {
       clock.stop();
       finished = markSpot(s);
-      if (s.last) spark(ctx, field, .5, 151 / 320);
+      if (s.last) spark(ctx, field);
       else ctx.assist?.('miss');
       sound?.(s.last ? 'good' : 'tap');
     } else {
@@ -529,5 +634,6 @@ export function bullseye(ctx) {
     draw();
   }
   draw();
-  return () => { clock.stop(); finished = true; };
+  const unwatch = saveOnExit(ctx.root, () => { if (!s.manual && s.mode === 'moving') persist(); });
+  return () => { unwatch(); unfit(); clock.stop(); finished = true; };
 }

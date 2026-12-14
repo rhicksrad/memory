@@ -72,15 +72,17 @@ function lineGame(level) {
     const i = landing(col);
     if (line(i, player).length) return 10000 + depth;
     board[i] = player;
-    let value = -Infinity;
+    // This move is already on the board. Its value is set by the
+    // opponent's best reply, i.e. our worst remaining continuation.
+    let value = Infinity;
     if (depth === 0) value = potential(player);
     else for (const reply of [3, 2, 4, 1, 5, 0, 6]) {
       if (board[reply]) continue;
-      value = Math.max(value, -forecast(reply, 3 - player, depth - 1, -beta, -Math.max(alpha, value)));
-      if (value >= beta) break;
+      value = Math.min(value, -forecast(reply, 3 - player, depth - 1, -Math.min(beta, value), -alpha));
+      if (value <= alpha) break;
     }
     board[i] = 0;
-    return value === -Infinity ? 0 : value;
+    return value === Infinity ? 0 : value;
   }
   return {
     board, choices,
@@ -115,8 +117,7 @@ function lineGame(level) {
   };
 }
 
-function discGame(level) {
-  const size = level < 4 ? 6 : 8;
+function discGame(level, size = level < 4 ? 6 : 8) {
   const board = empty(size * size);
   const mid = (size * size + size) / 2;
   board[mid - size - 1] = board[mid] = 2;
@@ -234,8 +235,7 @@ function discGame(level) {
   };
 }
 
-function boxGame(level) {
-  const size = level < 2 ? 2 : level < 5 ? 3 : 4;
+function boxGame(level, size = level < 2 ? 2 : level < 5 ? 3 : 4) {
   // Horizontal edges first, then vertical edges, each in reading order.
   const half = size * (size + 1);
   const board = empty(2 * half);
@@ -317,12 +317,23 @@ function compare(cells) {
 }
 
 export function newTable(name, level, moves = []) {
-  const game = { four: lineGame, reversi: discGame, boxes: boxGame }[name](level);
+  const create = { four: lineGame, reversi: discGame, boxes: boxGame }[name];
+  const game = create(level);
   game.turn = 1;
   game.winner = null;
   game.moves = [];
+  game.undoAt = null;
+  // Mirror the sides on a separate board. A suggestion never consumes a
+  // random draw, changes a saved position or resizes a beginner board.
+  game.suggest = () => {
+    if (game.turn !== 1 || game.winner != null) return null;
+    const trial = create(Math.max(14, level), game.size);
+    game.board.forEach((v, i) => { trial.board[i] = v ? 3 - v : 0; });
+    return trial.pick(() => .5);
+  };
   game.play = (move) => {
     if (game.winner !== null || !game.choices(game.turn).includes(move)) return false;
+    if (game.turn === 1) game.undoAt = game.moves.length;
     game.extra = false;
     game.passed = null;
     game.place(move, game.turn);
@@ -365,7 +376,8 @@ function fourBoard(game, { t, num }, control) {
     const entries = [];
     for (let i = col; i < 42; i += 7) {
       const owner = game.board[i];
-      chips.push(h('span', { class: 'table-slot', 'data-win': game.line?.includes(i) }, piece(owner, game.last === i)));
+      chips.push(h('span', { class: 'table-slot', 'data-win': game.line?.includes(i),
+        'data-landing': !owner && (i >= 35 || !!game.board[i + 7]) }, piece(owner, game.last === i)));
       if (owner) entries.unshift(t(players[owner]));
     }
     const title = t(['ستون ', 'Column ']) + num(col + 1);
@@ -400,7 +412,8 @@ function boxesBoard(game, ctx, control) {
       if (!(row % 2) && !(col % 2)) cells.push(h('span', { class: 'table-dot', 'aria-hidden': 'true' }));
       else if (row % 2 && col % 2) {
         const owner = owners[y * size + x];
-        cells.push(h('span', { class: 'table-box', role: 'img', 'aria-label': coords(y, x, ctx) + '. ' + t(players[owner] || ['خالی', 'Empty']) }, piece(owner)));
+        cells.push(h('span', { class: 'table-box', role: 'img', 'data-box': owner,
+          'aria-label': coords(y, x, ctx) + '. ' + t(players[owner] || ['خالی', 'Empty']) }, piece(owner)));
       } else {
         const vertical = !!(row % 2);
         const i = vertical ? size * (size + 1) + y * (size + 1) + x : y * size + x;
@@ -415,32 +428,104 @@ function boxesBoard(game, ctx, control) {
       }
     }
   }
-  return h('div', { class: 'table-boxes', dir: 'ltr', style: '--n:' + (2 * size + 1) }, cells);
+  const grid = h('div', { class: 'table-boxes', dir: 'ltr', style: '--n:' + (2 * size + 1) }, cells);
+  if (game.turn === 1 && game.winner == null) connectDots(grid, size);
+  return grid;
+}
+
+// Drawing from dot to dot uses exactly the same edge control as a tap.
+// Only adjacent endpoints qualify, so a diagonal or canceled drag is safe.
+function connectDots(grid, size) {
+  grid.classList.add('table-draw');
+  const dots = [...grid.querySelectorAll('.table-dot')];
+  const n = size + 1;
+  let start, preview;
+  function edgeAt(e) {
+    const end = document.elementFromPoint(e.clientX, e.clientY)?.closest('.table-dot');
+    const i = dots.indexOf(start.dot), j = dots.indexOf(end);
+    if (j < 0 || Math.abs(i % n - j % n) + Math.abs(Math.floor(i/n) - Math.floor(j/n)) !== 1) return;
+    const k = Math.min(i, j);
+    const index = Math.abs(i-j) === 1 ? k - Math.floor(k/n) : size*n + k;
+    return grid.querySelector('[data-edge="' + index + '"]:enabled');
+  }
+  grid.onpointerdown = e => {
+    const dot = e.target.closest('.table-dot');
+    if (!dot || !e.isPrimary || e.button !== 0) return;
+    dot.setPointerCapture(e.pointerId);
+    dot.classList.add('table-origin');
+    start = { dot, id:e.pointerId };
+  };
+  grid.onpointermove = e => {
+    if (start?.id !== e.pointerId) return;
+    preview?.classList.remove('table-trace');
+    preview = edgeAt(e);
+    preview?.classList.add('table-trace');
+  };
+  grid.onpointerup = grid.onpointercancel = grid.onlostpointercapture = e => {
+    if (start?.id !== e.pointerId) return;
+    const edge = e.type === 'pointerup' && edgeAt(e);
+    start.dot.classList.remove('table-origin');
+    preview?.classList.remove('table-trace');
+    start = preview = null;
+    if (edge && grid.isConnected) edge.click();
+  };
 }
 
 function mount(ctx, name, buildBoard) {
   const { root, t, num, level, rng, state, save, win, sound } = ctx;
   let game = newTable(name, level, state?.moves);
-  let timer, stopped = false, focusIndex = null;
+  let seed = state?.seed ?? Math.floor(rng() * 4294967296);
+  const persist = () => save({ moves: game.moves.slice(), seed });
+  // Give each ply its own tie breaks. Undoing, reopening or switching
+  // languages during a computer turn must not reroll the reply.
+  function reply() {
+    let x = seed ^ Math.imul(game.moves.length, 2654435761);
+    return game.pick(() => ((x = Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296);
+  }
+  let timer, stopped = false, focusIndex = null, tip = null;
   const prompt = h('p', { class: 'table-prompt', role: 'status', 'aria-live': 'polite' });
   const legend = h('div', { class: 'table-legend' });
   const board = h('div', { class: 'table-board' });
+  const undo = h('button', { type: 'button', class: 'table-undo', onClick: () => {
+    if (game.undoAt == null || stopped) return;
+    // Rewind to the last human turn, including any computer combo or pass.
+    clearTimeout(timer);
+    tip = focusIndex = null;
+    game = newTable(name, level, game.moves.slice(0, game.undoAt));
+    ctx.assist?.('undo');
+    sound?.('undo');
+    persist();
+    draw();
+  } }, t(['برگردان', 'Undo']));
+  const hint = h('button', { type: 'button', class: 'table-suggest', onClick: () => {
+    if (tip == null) {
+      tip = game.suggest();
+      if (tip == null) return;
+      ctx.assist?.('hint');
+      sound?.('hint');
+      draw();
+    }
+    board.querySelector('[data-suggested]')?.focus({ preventScroll: true });
+  } }, t(['راهنما', 'Hint']));
   const replay = h('button', { class: 'table-replay', type: 'button', onClick: () => {
     if (ctx.ease?.()) return;
     game = newTable(name, level);
-    save({ moves: [] });
+    seed = Math.floor(rng() * 4294967296);
+    persist();
     focusIndex = 0;
     draw();
   } }, t(['دوباره بازی کنیم', 'Play again']));
-  const wrap = h('div', { class: 'table-game' }, prompt, legend, board, replay);
+  const wrap = h('div', { class: 'table-game', 'data-board': name }, prompt, legend, board,
+    h('div', { class: 'table-actions' }, undo, hint, replay));
   root.replaceChildren(wrap);
 
   function move(i) {
     const player = game.turn;
     const flips = game.flips?.(i,player);
     if (stopped || !game.play(i)) return;
+    tip = null;
     if (game.winner === 2 || game.winner === 0) ctx.assist?.(game.winner === 2 ? 'retry' : 'miss');
-    save({ moves: game.moves.slice() });
+    persist();
     sound?.(game.extra || game.winner === 1 ? 'good' : player === 2 ? 'turn' : 'tap');
     draw();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -469,7 +554,8 @@ function mount(ctx, name, buildBoard) {
     const options = done || game.turn !== 1 ? [] : game.choices(1);
     function control(key, i, label, ...children) {
       return h('button', {
-        type: 'button', ['data-' + key]: i, 'aria-label': label, disabled: !options.includes(i),
+        type: 'button', ['data-' + key]: i, 'data-index': i, 'data-suggested': tip === i,
+        'aria-label': label, disabled: !options.includes(i),
         onClick: (event) => {
           if (game.turn !== 1 || !board.contains(event.currentTarget)) return;
           focusIndex = event.detail === 0 ? i : null;
@@ -478,9 +564,12 @@ function mount(ctx, name, buildBoard) {
       }, ...children);
     }
 
-    prompt.textContent = message(game, name, t);
+    prompt.textContent = tip != null ? t(['حرکت طلایی را امتحان کنید.', 'Try the highlighted move.']) : message(game, name, t);
     wrap.dataset.turn = done ? 'over' : game.turn === 1 ? 'you' : 'computer';
     replay.hidden = !done || game.winner === 1;
+    undo.disabled = game.undoAt == null || game.winner === 1;
+    hint.disabled = !options.length;
+    hint.hidden = done && game.winner !== 1;
     legend.replaceChildren(...[1, 2].map((player) => {
       const score = name === 'four' ? '' : ' ' + num(count(game.owners || game.board, player));
       return h('span', { class: 'table-player', 'data-active': !done && player === game.turn },
@@ -490,7 +579,7 @@ function mount(ctx, name, buildBoard) {
     if (focusIndex !== null && (done || options.length)) {
       const nearest = options.reduce((a, b) => Math.abs(a - focusIndex) < Math.abs(b - focusIndex) ? a : b, options[0]);
       if (done && !replay.hidden) replay.focus();
-      else if (!done) board.querySelectorAll('button')[nearest].focus({ preventScroll: true });
+      else if (!done) board.querySelector('[data-index="' + nearest + '"]').focus({ preventScroll: true });
       focusIndex = null;
     }
     if (game.winner === 1) win();
@@ -498,7 +587,7 @@ function mount(ctx, name, buildBoard) {
       timer = setTimeout(function opponent() {
         if (stopped || !root.isConnected) return;
         if (document.hidden || document.querySelector('dialog[open]')) timer = setTimeout(opponent, 350);
-        else move(game.pick(rng));
+        else move(reply());
       }, 520);
     }
   }

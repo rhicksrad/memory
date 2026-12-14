@@ -78,23 +78,50 @@ const notes={
   row:['این ردیف کامل است.','This row is full.'],
   col:['این ستون کامل است.','This column is full.'],
   repair:['یک گربه جابه‌جا شد تا راه باز شود.','One cat moved aside to make room.'],
+  blocked:['برای یک خانه جایی نمانده است. یک گربه را بردارید یا راهنما را بزنید.','A house has no space left. Remove a cat or tap Hint.'],
 };
-function stamp(house){
+// The house keeps its own coat color when a cat moves or a round resumes.
+function stamp(house,index,home){
   const el=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  el.setAttribute('viewBox','0 0 60 60');
+  el.setAttribute('viewBox','0 0 80 80');
   el.setAttribute('aria-hidden','true');
-  el.innerHTML=house?
-    '<rect x="10" y="22" width="40" height="31" rx="4" fill="#ffebc6" stroke="#703033" stroke-width="3"/><path d="M5 28L30 6L55 28" stroke="#81292d" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="#d65442"/><path d="M22 53V40a8 8 0 1 1 16 0v13" fill="#773d34"/><circle cx="30" cy="21" r="4" fill="#ffe899"/>':
-    '<path d="M8 31L9 6L23 16Q30 14 37 16L51 6L52 31Q55 54 30 54T8 31Z" fill="#ffbd56" stroke="#703523" stroke-width="3" stroke-linejoin="round"/><path stroke="#d47124" stroke-width="3" d="M24 17l1 6m5-7v9m6-8l-1 6"/><path fill="#fff1d2" d="M30 34Q50 34 42 48Q30 56 18 48Q10 34 30 34"/><g fill="#462322"><circle cx="20" cy="31" r="3"/><circle cx="40" cy="31" r="3"/><path d="M26 36h8l-4 5Z"/></g><path stroke="#703523" stroke-width="2" fill="none" d="M23 42q4 5 7-1q3 6 7 1M4 37l10 2M6 46l9-4M56 37l-10 2M54 46l-9-4"/>';
+  const [coat,stripe,roof]=[
+    ['#ffb649','#d06926','#bd4532'],['#d7dee6','#718094','#386c9d'],
+    ['#ffefba','#b67248','#894f9c'],['#dfa383','#8b5041','#257b73'],
+  ][index%4];
+  el.innerHTML=house ? `
+    <ellipse cx="40" cy="68" rx="36" ry="7" fill="#35623255"/>
+    <path d="M51 26V10H62V33" fill="#d9ad7f" stroke="#694034" stroke-width="3"/>
+    <path d="M49 9H64" stroke="#69352c" stroke-width="5" stroke-linecap="round"/>
+    <path d="M12 37 40 13 68 37V68H12Z" fill="#ffebbc" stroke="#69352c" stroke-width="3"/>
+    <path d="M13 49V38L40 14 67 38V49L40 27Z" fill="#cf9064" opacity=".7"/>
+    <path d="M4 37 40 6 76 37 69 45 40 20 11 45Z" fill="${roof}" stroke="#5a332e" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M10 36 40 11 69 36" fill="none" stroke="#ffd68d" stroke-width="2.4"/>
+    <circle cx="40" cy="32" r="5" fill="#ffc149" stroke="#995328" stroke-width="2"/>
+    <path d="M27 68V55A13 13 0 0 1 53 55V68Z" fill="${home?'#ffd579':'#502d32'}" stroke="#733530" stroke-width="3"/>
+    ${home?'<path d="M32 56 38 62 48 50" fill="none" stroke="#116954" stroke-width="5" stroke-linecap="round"/>':''}
+    <g fill="#427535"><path d="M8 69Q1 52 14 63Q11 46 21 52L22 68Z"/><path d="M59 69Q57 45 68 59Q81 52 72 69Z"/></g>
+    <g fill="#fff6bd"><circle cx="10" cy="58" r="3"/><circle cx="65" cy="56" r="3"/></g>` : `
+    <ellipse cx="40" cy="67" rx="30" ry="7" fill="#8d50212c"/>
+    <path d="M11 40 12 9Q13 5 17 8L31 20Q40 17 49 20L63 8Q67 5 68 10L69 40Q74 66 40 68Q6 66 11 40Z" fill="${coat}" stroke="#58312a" stroke-linejoin="round" stroke-width="3.3"/>
+    <path d="M17 32 16 14 28 23ZM63 32 64 14 52 23Z" fill="#ef927a"/>
+    <path d="M33 21 35 30 39 20 42 32 47 21M13 42 21 46 12 47M68 42 59 46 68 47" fill="${stripe}" stroke="${stripe}" stroke-width="2"/>
+    <ellipse cx="40" cy="54" rx="18" ry="11" fill="#fff5dc"/>
+    <g fill="#351f1b"><ellipse cx="27" cy="40" rx="4" ry="5"/><ellipse cx="53" cy="40" rx="4" ry="5"/>
+      <path d="M34 47Q40 45 46 47L40 53Z"/></g>
+    <g fill="#fff"><circle cx="28" cy="38" r="1.5"/><circle cx="54" cy="38" r="1.5"/></g>
+    <path stroke="#613125" stroke-width="2.4" stroke-linecap="round" fill="none"
+      d="M31 54Q35 60 40 53Q45 60 49 54M4 48L21 51M6 59L21 55M76 48L59 51M74 59L59 55"/>`;
   return el;
 }
 
 export function cats(ctx){
   const {root,t,num,level,state,rng,save,sound,burst,win}=ctx;
   const game=catGarden(level,rng,ctx.adaptive), {houses,n,rows,cols}=game,answer=catSolutions(game)[0];
-  const history=state?.history||[];
-  let placed=state?.placed||[],note;
+  const history=[...(state?.history||[])];
+  let placed=state?.placed||[],note,issue;
   function move(i,element,hint=false) {
+    issue=null;
     if(placed.includes(i)){
       history.push(placed);placed=placed.filter(c=>c!==i);
       note=hint?'repair':null;
@@ -102,7 +129,7 @@ export function cats(ctx){
       sound('undo');
     }else{
       note=catProblem(game,placed,i);
-      if(note){if(!hint)ctx.assist?.('miss');return draw();}
+      if(note){issue=i;if(!hint)ctx.assist?.('miss');return draw();}
       history.push(placed);placed=[...placed,i];
       sound('good');
       if(element){
@@ -122,25 +149,41 @@ export function cats(ctx){
     const grid=h('div',{class:'cat-grid',dir:'ltr',style:{'gridTemplateColumns':'26px repeat('+n+', minmax(0,1fr))'}});
     const clue=(v,count)=>h('span',{class:v===count?'met':''},num(v));
     const currentRows=totals(placed,n,false),currentCols=totals(placed,n,true);
-    grid.append(h('span'),...cols.map((v,i)=>clue(v,currentCols[i])));
+    // Spot dead ends from visible constraints, without flagging a plausible
+    // choice just because it differs from the final solution.
+    const blocked=houses.some(i=>!placed.some(j=>adjacent(i,j,n)) &&
+      ![i-n,i+1,i+n,i-1].some(j=>j>=0&&j<n*n&&adjacent(i,j,n)&&!catProblem(game,placed,j)));
+    const message=note||(blocked?'blocked':null);
+    grid.append(h('span',{class:'cat-paw','aria-hidden':true}),...cols.map((v,i)=>clue(v,currentCols[i])));
     for(let i=0;i<n*n;i++){
       const r=row(i,n), c=i%n;
       if(c===0)grid.append(clue(rows[r],currentRows[r]));
       const house=houses.includes(i),cat=placed.includes(i);
       const name=t(house?['خانه','House']:cat?['گربه','Cat']:['چمن','Grass']);
-      const label=name+' · '+t(['ردیف ','Row '])+num(r+1)+t([' ستون ',' column '])+num(c+1);
-      grid.append(h('button',{type:'button',class:house?'hut':cat?'kitten':'grass',
-        'aria-label':label,disabled:house,onClick:e=>move(i,e.currentTarget)},house||cat?stamp(house):null));
+      const home=house&&placed.some(j=>adjacent(i,j,n));
+      const index=houses.findIndex(j=>house?j===i:adjacent(i,j,n));
+      const label=name+' · '+t(['ردیف ','Row '])+num(r+1)+t([' ستون ',' column '])+num(c+1)
+        +' · '+num(currentRows[r])+' / '+num(rows[r])+' · '+num(currentCols[c])+' / '+num(cols[c]);
+      const full=!cat&&!house&&(currentRows[r]===rows[r]||currentCols[c]===cols[c]);
+      const tile=h('button',{type:'button',class:house?'hut':cat?'kitten':'grass',
+        'aria-label':label,disabled:house,onClick:e=>move(i,e.currentTarget)},house||cat?stamp(house,index,home):null);
+      if(full)tile.classList.add('cat-full');
+      if(i===issue)tile.classList.add('cat-issue');
+      grid.append(tile);
     }
+    const old=root.querySelector('.cat-garden');
+    const focus=old?[...old.querySelectorAll('button')].indexOf(document.activeElement):-1;
     root.replaceChildren(h('div',{class:'cat-garden'},
-      h('p',{role:'status'},note?t(notes[note]):t(['کنار هر خانه یک گربه بگذارید.','Put a cat beside each house.'])+' '+num(placed.length)+' / '+num(houses.length)),
+      h('p',{role:'status'},h('span',{},message?t(notes[message]):t(['کنار هر خانه یک گربه بگذارید.','Put a cat beside each house.'])),
+        h('bdi',{dir:'ltr'},num(placed.length)+' / '+num(houses.length))),
       grid,h('div',{class:'cat-controls'},
-        h('button',{type:'button',disabled:!history.length,onClick:()=>{ctx.assist?.('undo');placed=history.pop();note=null;sound('undo');store();}},t(['برگردان','Undo'])),
+        h('button',{type:'button',disabled:!history.length,onClick:()=>{ctx.assist?.('undo');placed=history.pop();note=null;issue=null;sound('undo');store();}},t(['برگردان','Undo'])),
         h('button',{type:'button',class:'primary cats-first',onClick:()=>{
           ctx.assist?.('hint');
           const wrong=placed.find(c=>!answer.includes(c));
           move(wrong??answer.find(c=>!placed.includes(c)),null,true);
         }},t(['راهنما','Hint'])))));
+    if(focus>=0)root.querySelectorAll('.cat-garden button')[focus]?.focus({preventScroll:true});
   }
   draw();
 }

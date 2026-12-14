@@ -1,12 +1,12 @@
 # Keep in Mind
 
-A phone-friendly collection of 80 original games, a searchable English and Farsi picture dictionary and a family album. English is the initial language. The app remembers the language, contrast, theme, text size, sound settings, favorite games and in-progress boards on this device.
+A phone-friendly collection of 81 original games, a searchable English and Farsi picture dictionary and a family album. English is the initial language. The app remembers the language, contrast, theme, text size, sound settings, favorite games and in-progress boards on this device.
 
 ## Play
 
 Choose any illustrated tile. A star inside the game pins it to the top of Home. The play triangle on a tile marks a saved board. Tap the level to start at a different difficulty, the curved arrow to restart, or **How to play** to read the rules or hear George explain them. Each game saves separately. Select **Resume** to reopen the last unfinished board. The **In progress** category lists all your saved games, most recent first. Finishing a level opens replay and next-level choices.
 
-Open **All games** for six categories and a Favorites shelf once a game is starred. The [game guide](docs/game-guide.md) has the full list and rules. All 80 game covers are original, AI-generated illustrations in the style of contemporary Persian miniatures. The Persian backgrounds use the illustrated Farsi books’ birds-and-flowers endpaper, geometric tiles and 120 miniatures. The artwork is included for offline use. Turn it off in Settings or choose high contrast to use plain backgrounds.
+Open **All games** for six categories and a Favorites shelf once a game is starred. The [game guide](docs/game-guide.md) has the full list and rules. All 81 game covers are original, AI-generated illustrations in the style of contemporary Persian miniatures. The Persian backgrounds use the illustrated Farsi books’ birds-and-flowers endpaper, geometric tiles and 120 miniatures. The artwork is included for offline use. Turn it off in Settings or choose high contrast to use plain backgrounds.
 
 See the [reference inventory](docs/offline-games-inventory.md) for the research behind the selection. The rules, layouts, illustrations, sound effects and levels here were developed for this project. Scores and levels are for enjoyment only. They do not assess health or memory.
 
@@ -36,7 +36,7 @@ The English reader uses local Kokoro George recordings. Run Voice Studio on this
 
 ## Develop and publish
 
-Use Node 22. Install dependencies with `npm ci` and browser binaries with `npx playwright install chromium webkit`. Run `npm start` to serve the checkout, `npm test` for unit tests and `WEBKIT=1 npm run test:e2e` for the [browser tours](docs/playthrough.md).
+Use Node 22. Install dependencies with `npm ci` and browser binaries with `npx playwright install chromium webkit`. Run `npm start` to serve the checkout, `npm test` for unit tests, `WEBKIT=1 npm run test:rounds` for gameplay checks and `WEBKIT=1 npm run test:e2e` for the [browser tours](docs/playthrough.md).
 
 Run `node tools/site.mjs` to produce a new, empty-destination public release at `_site`. The Pages workflow uses this same builder. The release file list in `js/site-files.js` is shared with the offline installer. The builder groups recordings into content-addressed packs without re-encoding the clips. Both builders derive the offline release version from file contents. Routine updates wait for open games to close. The private installer verifies each file and reuses unchanged recordings, artwork and the encrypted book from the previous cache.
 

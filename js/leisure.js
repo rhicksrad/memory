@@ -68,6 +68,61 @@ export function actionClock(advance) {
   return { start, stop };
 }
 
+// A frame-by-frame game also needs a checkpoint before the shell rebuilds
+// it in another language or the player leaves. No writes on ordinary frames.
+export function saveOnExit(root, checkpoint) {
+  const header = root.closest('#app.playing')?.querySelector('header');
+  function save(event) {
+    if (!root.isConnected) return;
+    if (event.type === 'click' && !event.target.closest('.home,.language')) return;
+    if (event.type === 'visibilitychange' && !document.hidden) return;
+    checkpoint();
+  }
+  header?.addEventListener('click', save, true);
+  document.addEventListener('visibilitychange', save);
+  window.addEventListener('pagehide', save);
+  return () => {
+    header?.removeEventListener('click', save, true);
+    document.removeEventListener('visibilitychange', save);
+    window.removeEventListener('pagehide', save);
+  };
+}
+
+// Read the actual space below the game toolbar, including a wrapped title.
+// The playing surface chooses its own proportions. Only positions change,
+// so a circle stays round and input uses the same geometry as rendering.
+export function fitPlayfield(root, field, layout) {
+  const app = root.closest('#app.playing');
+  function measure() {
+    if (!field.isConnected) return;
+    if (app) {
+      const top = Math.ceil(root.getBoundingClientRect().top + window.scrollY);
+      root.style.setProperty('--play-top', top + 'px');
+    }
+    const box = field.getBoundingClientRect();
+    if (box.width && box.height) layout(box.height / box.width);
+  }
+  // Updating --play-top can itself change the observed field when a
+  // toolbar wraps. Wait until after observer delivery to resize it.
+  let pending;
+  const resize = new ResizeObserver(() => {
+    if (pending == null) pending = requestAnimationFrame(() => {
+      pending = null;
+      measure();
+    });
+  });
+  resize.observe(field);
+  for (const element of app?.querySelectorAll('.bar,.game-tools') || []) resize.observe(element);
+  window.addEventListener('resize', measure);
+  measure();
+  return () => {
+    resize.disconnect();
+    if (pending != null) cancelAnimationFrame(pending);
+    window.removeEventListener('resize', measure);
+    root.style.removeProperty('--play-top');
+  };
+}
+
 // Painted enamel in the four corners leaves the numeral completely clear.
 function inlay() {
   return svg('svg', { viewBox: '0 0 100 100', 'aria-hidden': true, class: 'leisure-inlay' },
@@ -87,20 +142,41 @@ function transfer(root, from, to, amount, colour, burst) {
   const a = source.getBoundingClientRect(), b = target.getBoundingClientRect();
   const x = b.x - bounds.x + b.width / 2, y = b.y - bounds.y;
   const side = x < bounds.width / 2 ? -1 : 1;
-  const shift = 26 * side;
-  const travel = 'translate(' + (b.x - a.x - shift) + 'px,' + (b.y - a.y - 26) + 'px) rotate(' + side * 56 + 'deg)';
+  // Keep a tall glass inside the board. Aim the lower rim at the stream
+  // even on a short phone, where the tube's proportions change.
+  const room = b.top - root.querySelector('.leisure-status').getBoundingClientRect().bottom;
+  const scale = Math.min(.95, (Math.max(x, bounds.width - x) - 35) / a.height, Math.max(.58, (room - 12) / a.width));
+  const angle = 70 * Math.PI / 180;
+  const radius = a.width / 2 * scale;
+  const rise = Math.max(11, Math.min(26, room - scale * a.width - 3));
+  const shift = side * Math.min(22, rise);
+  const dx = b.x - a.x - shift - side * Math.cos(angle) * radius;
+  const dy = b.y - a.y - rise - Math.sin(angle) * radius;
+  const at = (x, y, angle) => 'translate(' + x + 'px,' + y + 'px) rotate(' + side * angle + 'deg) scale(' + scale + ')';
+  const lift = at(.75 * dx, .6 * dy, 12);
+  const travel = at(dx, dy, 70);
+  const layers = [...target.children].slice(-amount);
+  // The move was saved before rendering. Keep its water visible in the
+  // lifted glass until the jet starts flowing, draining from the top down.
+  layers.forEach((layer, i) => {
+    const drop = layer.cloneNode(true);
+    source.append(drop);
+    drop.animate([{ transform: 'none' }, { transform: 'scaleY(0)' }],
+      { delay: 180 + (amount - 1 - i) * 45, duration: 60, fill: 'forwards' }).onfinish = () => drop.remove();
+  });
   source.parentElement.style.zIndex = '4';
   source.animate([
-    { transform: 'translateY(-7px)' }, { transform: travel, offset: .32 },
-    { transform: travel, offset: .65 }, { transform: 'none' },
+    { transform: 'translateY(-10px)' }, { transform: lift, offset: .17 }, { transform: travel, offset: .32 },
+    { transform: travel, offset: .65 }, { transform: lift, offset: .8 }, { transform: 'none' },
   ], { duration: 560, easing: 'ease-in-out' }).onfinish = () => { source.parentElement.style.zIndex = ''; };
   const jet = svg('svg', { class: 'leisure-jet', 'aria-hidden': true, viewBox: '0 0 ' + bounds.width + ' ' + bounds.height },
-    svg('path', { d: 'M' + (x - shift) + ' ' + (y - 26) + 'q' + shift + ' 0 ' + shift + ' 32',
-      stroke: colour, 'stroke-width': 7, 'stroke-linecap': 'round', fill: 'none' }));
+    ...[colour, '#ffffff90'].map((stroke,i) => svg('path', {
+      d: 'M' + (x - shift) + ' ' + (y - rise) + 'q' + shift + ' 0 ' + shift + ' ' + (rise + 6),
+      stroke, 'stroke-width': i ? 2 : 8, 'stroke-linecap': 'round', fill: 'none' })));
   tray.append(jet);
   jet.animate([{ opacity: 0 }, { opacity: 1, offset: .18 }, { opacity: 1, offset: .78 }, { opacity: 0 }],
     { delay: 185, duration: 210, fill: 'both' }).onfinish = () => jet.remove();
-  [...target.children].slice(-amount).forEach((layer, i) => {
+  layers.forEach((layer, i) => {
     const filling = layer.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
       { delay: 185 + i * 50, duration: 130, fill: 'backwards' });
     if (!i) filling.onfinish = () => {
@@ -325,6 +401,12 @@ function tabletop(ctx, kind) {
       const pair = state.plan?.[0];
       if (!pair) {
         selected = null;
+        // Undo history is bounded. A long detour can leave even its oldest
+        // layout stuck. Don't point the player at a disabled Undo button.
+        if (!state.history.length) {
+          tip = null;
+          return render(t(['راهنمایی دیگری نیست. با دکمهٔ بالا از نو شروع کنید.', 'No hint available. Try Restart above.']));
+        }
         tip = 'undo';
       } else if (selected === pair[0]) tip = pair[1];
       else { selected = null; tip = pair[0]; }
@@ -337,35 +419,75 @@ function tabletop(ctx, kind) {
       { disabled: !state.history.length });
     const help = control(t(tip == null ? ['راهنما', 'Hint'] : ['نشانم بده', 'Show me']), hint, 'leisure-hint');
     const buttons = h('div', { class: 'leisure-actions' }, undoButton, help);
-    let prompt, board;
+    let prompt, board, total, completed;
+    const badge = h('strong', { class: 'leisure-count', dir: 'ltr' });
     if (sorting) {
+      completed = state.tubes.filter(full).length;
+      total = state.tubes.reduce((sum,tube) => sum + tube.length, 0) / capacity;
+      const eligible = state.tubes.map((_,i) => selected != null && !!pourInto(state.tubes, selected, i));
       prompt = tip === 'undo' ? ['یک مرحله برگردید', 'Undo a pour to make room']
-        : selected != null ? ['ظرف مقصد را انتخاب کنید', 'Tap a second tube to pour']
+        : tip != null && selected == null ? ['از ظرف ' + num(tip+1) + ' بریزید', 'Pour from tube ' + num(tip+1)]
+        : tip != null ? ['در ظرف ' + num(tip+1) + ' بریزید', 'Pour into tube ' + num(tip+1)]
+        : selected != null && !eligible.some(Boolean) ? ['این ظرف جا ندارد. برای لغو دوباره بزنید', 'No room. Tap the same tube to cancel']
+        : selected != null ? ['یک ظرف با پیکان را بزنید', 'Tap a tube with an arrow']
           : ['ابتدا یک ظرف را انتخاب کنید', 'Choose a tube to pour from'];
-      board = h('div', { class: 'leisure-tubes', dir: 'ltr', style: {
-        gridTemplateColumns: 'repeat(' + (state.tubes.length <= 6 ? (state.tubes.length === 4 ? 4 : 3) : 4) + ', 1fr)',
-      } }, state.tubes.map((tube, i) => {
+      // Half-width tracks center a short last row without changing tap order.
+      const count = state.tubes.length;
+      const columns = count === 4 || count > 6 ? 4 : 3;
+      board = h('div', { class: 'leisure-tubes', dir: 'ltr', 'data-single': count === 4,
+        style: { gridTemplateColumns: 'repeat(' + columns * 2 + ', minmax(0, 1fr))' },
+      }, state.tubes.map((tube, i) => {
         const contents = tube.slice().reverse().map(c => t(inks[c].slice(1, 3))).join(', ');
-        const name = t(['ظرف ', 'Tube ']) + num(i + 1) + ' · ' + (contents || t(['خالی', 'Empty']));
+        const name = t(['ظرف ', 'Tube ']) + num(i + 1) + ' · ' + (contents || t(['خالی', 'Empty'])) +
+          (eligible[i] ? t(['، مقصد', ', pour here']) : full(tube) ? t(['، کامل', ', complete']) : '');
         const layers = tube.map(c => h('span', { class: 'leisure-water', style: { backgroundColor: inks[c][0] } },
           svg('svg', { viewBox: '0 0 100 100', 'aria-hidden': true }, svg('path', { fill: 'white', d: inks[c][3] }))));
         const glass = h('span', { class: 'leisure-glass' }, layers);
         return control(glass, () => move(i), 'leisure-tube', tip === i, {
           'aria-label': name, 'aria-pressed': String(selected === i), 'data-tube': i,
+          'data-tip-number': tip === i ? num(i+1) : null,
+          style: { gridColumn: i === columns && count % 2 ? '2 / span 2' : 'span 2' },
+          'data-receive': eligible[i], 'data-complete': full(tube),
           disabled: selected == null && !tube.length,
         });
       }));
     } else {
+      total = 8;
+      completed = state.cells.filter((v,i) => v === i+1).length;
       prompt = tip != null ? ['خانهٔ مشخص‌شده را بزنید', 'Tap the outlined tile']
-        : ['عدد کنار جای خالی را بزنید', 'Tap a number beside the empty space'];
+        : ['عددها را به ترتیب بچینید', 'Slide the numbers into order'];
       const gap = state.cells.indexOf(0);
+      const arrows = { '-1':'←', '1':'→', '-3':'↑', '3':'↓' };
       board = h('div', { class: 'leisure-slider', dir: 'ltr' }, state.cells.map((value, i) => value
         ? control([inlay(), num(value)], () => move(i), 'leisure-tile', i === tip, {
-            'data-tile': value, disabled: !neighbours[gap].includes(i),
+            'data-tile': value, disabled: !neighbours[gap].includes(i), 'data-correct': value === i+1,
+            'aria-label': num(value) + (value === i+1 ? t(['، جای درست', ', in place']) : ''),
           })
-        : h('span', { class: 'leisure-space', role: 'img', 'aria-label': t(['جای خالی', 'Empty space']) })));
+        : h('span', { class: 'leisure-space', role: 'img', 'aria-label': t(['جای خالی', 'Empty space']) },
+          neighbours[gap].map(j => h('span', { 'data-side':j-gap, 'aria-hidden':'true' }, arrows[gap-j])))));
+      let start, swiped;
+      board.addEventListener('click', event => {
+        if (swiped && event.detail) event.stopPropagation();
+      }, true);
+      board.onpointerdown = event => {
+        swiped = false;
+        if (event.isPrimary && event.button === 0) start = event;
+      };
+      board.onpointercancel = () => { start = null; };
+      board.onpointerup = event => {
+        if (event.pointerId !== start?.pointerId) return;
+        const x = event.clientX - start.clientX, y = event.clientY - start.clientY;
+        start = null;
+        if (Math.max(Math.abs(x), Math.abs(y)) < 24) return;
+        // A completed swipe should never double as a click on the tile.
+        swiped = true;
+        move(gap - (Math.abs(x) > Math.abs(y) ? Math.sign(x) : 3*Math.sign(y)));
+      };
     }
-    shell(root, kind, status(message || t(prompt)), board, buttons);
+    badge.textContent = num(completed) + ' / ' + num(total);
+    const description = t(sorting ? ['ظرف‌های کامل','Completed tubes'] : ['عددهای در جای درست','Tiles in place']);
+    const readout = status([h('span', {}, message || t(prompt)), h('span', { class:'sr-only' }, description), badge]);
+    shell(root, kind, readout, board, buttons);
     if (focus) {
       const { tile, tube } = focus.dataset;
       const selector = tile ? '[data-tile="' + tile + '"]' : tube ? '[data-tube="' + tube + '"]'
@@ -374,14 +496,27 @@ function tabletop(ctx, kind) {
     }
   }
   render();
+  if (!sorting) {
+    const keys = e => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented ||
+          !root.isConnected || document.querySelector('dialog[open]')) return;
+      const delta = { ArrowLeft:-1, ArrowRight:1, ArrowUp:-3, ArrowDown:3 }[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      if (!e.repeat) move(state.cells.indexOf(0)-delta);
+    };
+    document.addEventListener('keydown', keys);
+    return () => document.removeEventListener('keydown', keys);
+  }
 }
 
 export const pour = ctx => tabletop(ctx, 'pour');
 export const slide = ctx => tabletop(ctx, 'slide');
 
-// A round of Bounce is played in fixed logical coordinates, regardless of
-// device scale or orientation. Only the unfinished targets and aim are saved.
-const width = 360, height = 320, radius = 8, speed = 255, startY = height - 26;
+// Keep brick geometry and speed in fixed units. Taller courts move the
+// launch point down and extend the rails while preserving every angle.
+const width = 360, height = 320, radius = 8, speed = 255;
+const launchY = courtHeight => courtHeight - 26;
 const degrees = 180 / Math.PI;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export function bounceLevel(level, rng) {
@@ -399,12 +534,12 @@ export function bounceLevel(level, rng) {
     };
   });
 }
-export function launchBall(angle) {
-  return { x: width / 2, y: startY, vx: speed * Math.sin(angle / degrees), vy: -speed * Math.cos(angle / degrees) };
+export function launchBall(angle, courtHeight = height) {
+  return { x: width / 2, y: launchY(courtHeight), courtHeight, vx: speed * Math.sin(angle / degrees), vy: -speed * Math.cos(angle / degrees) };
 }
-export function bounceHint(bricks) {
+export function bounceHint(bricks, courtHeight = height) {
   const last = bricks.at(-1);
-  return degrees * Math.atan2(last.x + last.w / 2 - width / 2, startY - last.y - last.h / 2);
+  return degrees * Math.atan2(last.x + last.w / 2 - width / 2, launchY(courtHeight) - last.y - last.h / 2);
 }
 
 // Preview and live shots use the same fixed steps, even at different frame
@@ -412,6 +547,7 @@ export function bounceHint(bricks) {
 const physicsHz = 240;
 export function bounceStep(ball, bricks, seconds, impact) {
   const hits = [];
+  const floor = (ball.courtHeight ?? height) + radius;
   const ticks = (ball.fraction || 0) + physicsHz * seconds;
   const steps = Math.floor(ticks + 1e-9);
   ball.fraction = Math.max(0, ticks - steps);
@@ -428,7 +564,7 @@ export function bounceStep(ball, bricks, seconds, impact) {
       ball.y = radius;
       ball.vy = Math.abs(ball.vy);
     }
-    if (ball.y > height + radius) break;
+    if (ball.y > floor) break;
     for (const [j, brick] of bricks.entries()) {
       const x = ball.x - clamp(ball.x, brick.x, brick.x + brick.w);
       const y = ball.y - clamp(ball.y, brick.y, brick.y + brick.h);
@@ -449,60 +585,69 @@ export function bounceStep(ball, bricks, seconds, impact) {
       break;
     }
   }
-  return { hits, returned: ball.y > height + radius };
+  return { hits, returned: ball.y > floor };
 }
 
-function guidePath(angle, bricks) {
-  const ghost = launchBall(angle), tiles = bricks.slice();
+export function bouncePreview(angle, bricks, courtHeight = height) {
+  const ghost = launchBall(angle, courtHeight), tiles = bricks.slice();
   let d = 'M' + ghost.x + ' ' + ghost.y;
-  for (let i = 0; i < 250; i++) {
+  // A narrow shot can slip between bricks, rebound off the ceiling, and
+  // hit the back of a brick. Stop only once the return path is clear.
+  const clear = Math.max(...bricks.map(b => b.y + b.h)) + radius;
+  const frames = Math.ceil(2 * courtHeight * 55 / -ghost.vy) + 2;
+  for (let i = 0; i < frames; i++) {
     const { hits, returned } = bounceStep(ghost, tiles, 1 / 55);
     d += 'L' + ghost.x.toFixed(1) + ' ' + ghost.y.toFixed(1);
-    if (hits.length || returned || ghost.vy > 0) break;
+    if (hits.length || returned || (ghost.vy > 0 && ghost.y > clear)) return { d, hit:hits[0] };
   }
-  return d;
+  return { d };
 }
 
-// A small painted valley. Everything is static except the player's own shot.
-function valley() {
-  const art = svg('g', {});
-  art.innerHTML = `
-    <g transform="translate(285 183)">
-      <circle r="53" fill="#fff8c6" opacity=".48"/>
-      <circle r="36" fill="#ffcf79"/><circle r="31" fill="#ffe59c"/>
-      ${range(20).map(i => '<path d="M0 -39V-48" stroke="#eda54e" stroke-width="2" transform="rotate(' + i * 18 + ')"/>').join('')}
-    </g>
-    <path fill="#fffdfa" opacity=".8" d="M-10 92Q0 75 24 78C31 58 69 59 73 81Q103 75 115 92Z
-      M227 112Q233 99 252 101Q268 76 295 99Q316 99 321 112Z"/>
-    <path d="M122 128q9 -6 16 4q7 -12 17 -9M99 147q6 -4 10 2q5 -8 11 -6M132 158q6 -3 10 2q4 -9 11 -7"
-      fill="none" stroke="#356462" stroke-width="2.5" stroke-linecap="round"/>
-    <path d="M0 209 80 144 158 214 207 176 287 232 360 188V320H0Z" fill="#83b6bc"/>
-    <path d="M47 171 80 144 113 174 92 166 83 175 69 164Z M184 194 207 176 238 198 211 191 202 197Z" fill="#f8f7df"/>
-    <path d="M0 202Q90 183 189 239 281 194 360 218V320H0Z" fill="#4c9698"/>
-    <path d="M0 237Q107 213 201 256Q276 276 360 226V320H0Z" fill="#37827a"/>
-    <path d="M0 279Q88 263 181 266 274 234 360 257V320H0Z" fill="#9bbd71"/>
-    <path d="M213 253Q159 268 202 270T263 282Q217 291 204 320H96Q126 287 227 282Q240 279 182 276T213 253"
-      fill="#b7edeb"/>
-    <g stroke="#fff3c1" stroke-linecap="round"><path d="M199 273h22m-38 21h25m-58 11h38m25 -19h12"/></g>
-    <g transform="translate(72 207)">
-      <path d="M0 41V15H55V41Z" fill="#ffe0a3"/><path d="M-4 16 26 -1 60 16Z" fill="#ae4c35"/>
-      <path d="M11 40V25H23V40M32 24H43V32H32Z" fill="#3e6058"/>
-    </g>
-    <path d="M0 276Q110 287 175 320H0M360 262Q315 272 238 320H360" fill="#28665c"/>
-    <path d="M152 320A28 28 0 0 1 208 320" fill="#194c47" stroke="#ffe0a3" stroke-width="3"/>`;
-  for (const [x, y, s] of [[23, 277, 1], [50, 266, .75], [139, 252, .49], [311, 263, .67], [340, 263, .98]]) {
-    art.append(svg('g', { transform: 'translate(' + x + ' ' + y + ') scale(' + s + ')' },
-      svg('path', { d: 'M0 0V-41', stroke: '#624931', 'stroke-width': 5 }),
-      svg('path', { d: 'M0 -90C-8 -71 -31 -14 0 -12C32 -14 10 -74 0 -90Z', fill: '#19574f' }),
-      svg('path', { d: 'M0 -80Q-21 -29 0 -18V-35L-6 -44L0 -41Z', fill: '#498761' })));
+// The launch dial sits at the actual pivot of the preview and the ball.
+function dial() {
+  const ring = svg('g', { class:'leisure-dial' },
+    svg('circle', { r:43, fill:'#081f32bd', stroke:'#ebc582', 'stroke-width':1.2 }),
+    svg('circle', { r:29, fill:'#0c4755', stroke:'#eaca84', 'stroke-width':1 }),
+    svg('circle', { r:22, fill:'#072836', stroke:'#b38a50', 'stroke-width':1 }));
+  for (let a = -65; a <= 65; a += 5) {
+    ring.append(svg('path', { d: a%15 ? 'M0 -39v3' : 'M0 -40v8', stroke:'#ffe6af',
+      'stroke-width':a%15 ? 1 : 1.8, transform:'rotate(' + a + ')' }));
   }
-  for (const i of range(18)) {
-    const x = i < 9 ? i * 13 : 360 - (i - 9) * 13;
-    const y = 288 + i * 17 % 24;
-    art.append(svg('path', { d: 'M' + x + ' ' + y + 'q-8 3 -7 9q5 1 7 -9q6 2 5 8q-3 0 -5 -8',
-      fill: '#91c88b' }), svg('circle', { cx: x, cy: y, r: 3, fill: i % 2 ? '#ffc964' : '#ff9779' }));
+  return ring;
+}
+
+function enamel() {
+  const defs = svg('defs', {});
+  const colours = [
+    ['#75ded2','#16777d','#033d51'], ['#ffae78','#cb513e','#671d2a'],
+    ['#b4a4f7','#6c5cb5','#332058'], ['#82c7eb','#2c6eae','#0d325a'],
+    ['#fc9ab5','#ad396b','#591934'], ['#bfde79','#648a3a','#334517'],
+  ];
+  for (const [index, stops] of colours.entries()) {
+    defs.append(svg('linearGradient', { id:'bounce-glaze-'+index, x2:0, y2:1 },
+      ...stops.map((colour,i) => svg('stop', { offset:i/2, 'stop-color':colour }))));
   }
-  return art;
+  defs.append(svg('radialGradient', { id:'bounce-pearl', cx:'.32', cy:'.26', r:'.76' },
+    ...['#fffadd','#ffbc58','#da4e28','#951f26'].map((colour,i)=>
+      svg('stop', { offset:i/3, 'stop-color':colour }))));
+  return defs;
+}
+
+function jewel({x,y,w,h,colour}) {
+  const centre = 'translate(' + w/2 + ' ' + h/2 + ')';
+  return svg('g', { class:'leisure-brick', transform:'translate(' + x + ' ' + y + ')' },
+    svg('rect', { y:3, width:w, height:h, rx:8, fill:'#072035b8' }),
+    svg('rect', { width:w, height:h, rx:8, fill:'url(#bounce-glaze-' + colour + ')', stroke:'#472516', 'stroke-width':1.2 }),
+    svg('rect', { x:1.5, y:1.5, width:w-3, height:h-3, rx:7, fill:'none', stroke:'#ffdfa1', 'stroke-width':1.4 }),
+    svg('rect', { x:5, y:4, width:w-10, height:4, rx:2, fill:'#fff5' }),
+    svg('g', { transform:centre },
+      ...[-1,1].map(side=>svg('path', { d:'M12 0H'+(w/2-6)+'l-4 -3v6l4 -3', fill:'#fff2ba', stroke:'#f9e2a0',
+        transform:'scale('+ side +' 1)' })),
+      ...range(8).map(i=>svg('path', { d:'M0 -11 Q5 -7 0 -2 Q-5 -7 0 -11', fill:i%2?'#ffce70':'#fff1c7',
+        transform:'rotate('+45*i+')' })),
+      svg('circle', { r:3.4, fill:'#ffe679', stroke:'#73351c' })),
+    svg('rect', { class:'leisure-hit', x:-2, y:-2, width:w+4, height:h+4, rx:10, fill:'none',
+      stroke:'#fff0a9', 'stroke-width':3 }));
 }
 
 export function bounce(ctx) {
@@ -510,57 +655,106 @@ export function bounce(ctx) {
   const old = restored(ctx, 'bounce') && ctx.state;
   const bricks = old ? old.bricks.slice() : bounceLevel(level, rng);
   let angle = old ? old.angle : 0;
-  let flight, moving = false, active = true;
-  const remember = () => save({ kind: 'bounce', level, angle, bricks: bricks.slice() });
-  const guide = svg('path', { class: 'leisure-guide', fill: 'none', stroke: '#164744', 'stroke-linecap': 'round',
-    'stroke-width': 5, 'stroke-dasharray': '1 13' });
-  const ball = svg('g', {},
-    svg('circle', { r: radius + 1, fill: '#be4723', stroke: '#fff7d1', 'stroke-width': 2 }),
-    svg('circle', { cx: -2, cy: -3, r: 3, fill: '#ffbd82' }));
-  const pieces = new Map();
-  for (const { id, x, y, w, h, colour } of bricks) {
-    pieces.set(id, svg('g', { class: 'leisure-brick', transform: 'translate(' + x + ' ' + y + ')' },
-      svg('rect', { y: 3, width: w, height: h, rx: 9, fill: '#173b3944' }),
-      svg('rect', { width: w, height: h, rx: 9, fill: inks[colour][0] }),
-      svg('rect', { x: 3, y: 3, width: w - 6, height: h - 6, rx: 7, fill: 'none', stroke: '#fff8' }),
-      svg('rect', { x: 5, y: 5, width: w - 10, height: 8, rx: 5, fill: '#ffffff32' }),
-      svg('circle', { cx: 10, cy: h / 2, r: 2.5, fill: '#ffe6a9' }),
-      svg('circle', { cx: w - 10, cy: h / 2, r: 2.5, fill: '#ffe6a9' }),
-      svg('path', { d: inks[4][3], fill: '#fff3dc', transform: 'translate(' + (w / 2 - 10) + ' 5) scale(.2)' })));
-  }
+  let courtHeight = height, nextHeight = height;
+  let flight, moving = false, paused = false, active = true, target;
+  let shot = old?.shot ? structuredClone(old.shot) : null;
+  const remember = () => save({
+    kind:'bounce', level, angle, bricks:bricks.slice(),
+    ...(shot ? { shot:structuredClone(shot) } : launch.classList.contains('leisure-tip') ? { hint:true } : {}),
+  });
+  const guide = svg('path', { class:'leisure-guide', fill:'none', stroke:'#ffecb2', 'stroke-linecap':'round',
+    'stroke-width':4.4, 'stroke-dasharray':'.1 13' });
+  const base = dial();
+  const needle = svg('path', { d:'M-6 -14 L0 -31 L6 -14 L0 -17 Z', fill:'#ffe287', stroke:'#945516', 'stroke-width':1 });
+  const ball = svg('g', { class:'leisure-ball' },
+    svg('circle', { r:radius+2, fill:'#402017', stroke:'#ffffff', 'stroke-width':1.6 }),
+    svg('circle', { r:radius+1, fill:'url(#bounce-pearl)' }),
+    svg('circle', { cx:-2.7, cy:-3.5, r:2.2, fill:'#fff' }));
+  const pieces = new Map(bricks.map(brick=>[brick.id, jewel(brick)]));
   const trail = range(8).map(i => svg('circle', {
     r: 6 - i * .6, fill: i < 3 ? '#ffac56' : '#fff3bd', opacity: 0,
   }));
   const scene = svg('svg', { viewBox: '0 0 ' + width + ' ' + height, 'aria-hidden': true },
-    valley(), guide, ...pieces.values(), ...trail, ball);
-  const message = status('');
+    enamel(), base, guide, needle, ...pieces.values(), ...trail, ball);
+  const degreesBadge = h('strong', { class:'leisure-count', dir:'ltr' });
+  const caption = h('span');
+  const message = status([caption,degreesBadge]);
   function position(x, y) { ball.setAttribute('transform', 'translate(' + x + ' ' + y + ')'); }
   function report() {
-    message.textContent = t(['برای نشانه‌گیری صفحه را بزنید', 'Tap the board to aim']) +
-      ' · ' + num(bricks.length) + t([' آجر مانده', ' left']);
+    const label = moving ? paused ? ['مکث','Paused'] : ['توپ در حرکت است','Ball in play']
+      : ['برای نشانه‌گیری بکشید','Drag to aim'];
+    const remaining = num(bricks.length) + t([' آجر مانده',' left']);
+    const angleText = num(Math.round(angle)) + '°';
+    const text = t(label)+' · '+remaining;
+    const action = t(moving ? paused ? ['ادامه','Resume'] : ['مکث','Pause'] : ['پرتاب','Launch']);
+    if (degreesBadge.textContent !== angleText) degreesBadge.textContent = angleText;
+    if (caption.textContent !== text) caption.textContent = text;
+    if (launch.textContent !== action) launch.textContent = action;
+  }
+  function setCourt(size) {
+    courtHeight = size;
+    scene.setAttribute('viewBox','0 0 ' + width + ' ' + courtHeight);
+    const origin = 'translate(' + width/2 + ' ' + launchY(courtHeight) + ')';
+    base.setAttribute('transform',origin);
+    needle.setAttribute('transform',origin + ' rotate(' + angle + ')');
   }
   function aim(value, hint = false) {
     if (moving || !active || !bricks.length) return;
     angle = clamp(value, -68, 68);
     launch.classList.toggle('leisure-tip', hint);
-    guide.setAttribute('d', guidePath(angle, bricks));
+    setCourt(nextHeight);
+    needle.setAttribute('visibility','visible');
+    const { d, hit } = bouncePreview(angle, bricks, courtHeight);
+    target?.classList.remove('leisure-target');
+    target = pieces.get(hit);
+    target?.classList.add('leisure-target');
+    guide.setAttribute('d', d);
     scene.setAttribute('data-angle', angle.toFixed(1));
-    position(width / 2, startY);
+    position(width / 2, launchY(courtHeight));
     report();
   }
   function shoot() {
-    if (moving || !active || !bricks.length) return;
-    moving = true;
+    if (!active || !bricks.length) return;
+    if (moving) {
+      paused = !paused;
+      if (paused) flight.stop();
+      else flight.start();
+      remember();
+      report();
+      return;
+    }
+    shot = { body:launchBall(angle,courtHeight), before:bricks.length };
     remember();
     sound?.('launch');
-    const before = bricks.length;
-    const body = launchBall(angle);
+    startFlight(false);
+  }
+  function returnBall() {
+    flight?.stop();
+    shot = null;
+    moving = paused = false;
+    trail.forEach(dot => dot.setAttribute('opacity', 0));
+    left.disabled = right.disabled = false;
+    help.textContent = t(['راهنما', 'Hint']);
+    aim(angle);
+    remember();
+  }
+  function startFlight(restoring) {
+    moving = true;
+    paused = restoring;
+    const { before, body } = shot;
+    if (restoring) {
+      setCourt(body.courtHeight);
+      position(body.x,body.y);
+    }
+    target?.classList.remove('leisure-target');
+    needle.setAttribute('visibility','hidden');
     const points = [];
     const effects = motion();
     launch.classList.remove('leisure-tip');
     guide.setAttribute('d', '');
-    buttons.forEach(b => { b.disabled = true; });
-    message.textContent = t(['توپ در حرکت است', 'Ball in play']);
+    left.disabled = right.disabled = true;
+    help.textContent = t(['بازگشت','Recall']);
+    report();
     flight = actionClock(elapsed => {
       if (!active || !root.contains(scene)) return false;
       const { hits, returned } = bounceStep(body, bricks, elapsed, sound);
@@ -583,28 +777,46 @@ export function bounce(ctx) {
           }
           piece.remove();
         });
+        report();
+        if (!bricks.length) {
+          trail.forEach(dot => dot.setAttribute('opacity', 0));
+          win();
+          return false;
+        }
         remember();
       }
-      if (returned || !bricks.length) trail.forEach(dot => dot.setAttribute('opacity', 0));
-      if (!bricks.length) { win(); return false; }
       if (returned) {
-        if (before===bricks.length) ctx.assist?.('miss');
-        moving = false;
-        buttons.forEach(b => { b.disabled = false; });
-        aim(angle);
+        if (before === bricks.length) ctx.assist?.('miss');
+        returnBall();
         return false;
       }
     });
-    flight.start();
+    if (!restoring) flight.start();
   }
   const field = control(scene, event => {
-    if (moving) return;
+    if (!event.detail) shoot();
+  }, 'leisure-aim', false, { 'aria-label': t(['نشانه‌گیری با کشیدن، پرتاب یا مکث با کلید ورود', 'Drag to aim, Enter to launch or pause']) });
+  function aimAt(event) {
     const rect = scene.getBoundingClientRect();
     const dx = (event.clientX - rect.left) * width / rect.width - width / 2;
-    const dy = startY - (event.clientY - rect.top) * height / rect.height;
-    aim(degrees * Math.atan2(dx, Math.max(12, dy)));
-    remember();
-  }, 'leisure-aim', false, { 'aria-label': t(['نشانه‌گیری با لمس صفحه', 'Tap the board to aim']) });
+    const dy = launchY(courtHeight) - (event.clientY - rect.top) * courtHeight / rect.height;
+    const value = clamp(degrees * Math.atan2(dx, Math.max(12, dy)), -68, 68);
+    if (Math.abs(value-angle) >= .05) aim(value);
+  }
+  field.onpointerdown = event => {
+    if (moving || !event.isPrimary || event.button !== 0) return;
+    field.setPointerCapture(event.pointerId);
+    aimAt(event);
+  };
+  field.onpointermove = event => {
+    if (!moving && field.hasPointerCapture(event.pointerId)) aimAt(event);
+  };
+  field.onpointerup = event => {
+    if (!moving && field.hasPointerCapture(event.pointerId)) {
+      aimAt(event);
+      remember();
+    }
+  };
   const turn = step => {
     if (moving) return;
     aim(angle + step);
@@ -614,25 +826,44 @@ export function bounce(ctx) {
   const right = control('→', () => turn(5), 'leisure-right', false, { 'aria-label': t(['به راست', 'Aim right']) });
   const launch = control(t(['پرتاب', 'Launch']), shoot, 'leisure-launch');
   const help = control(t(['راهنما', 'Hint']), () => {
+    if (!active || !bricks.length) return;
+    if (moving) return returnBall();
+    if (launch.classList.contains('leisure-tip')) return;
     ctx.assist?.('hint');
     sound?.('hint');
-    aim(bounceHint(bricks), true);
+    aim(bounceHint(bricks, courtHeight), true);
     remember();
   }, 'leisure-hint');
   const buttons = [left, right, launch, help];
   const keys = event => {
-    if (!active || !root.contains(scene) || moving || document.querySelector('dialog[open]')) return;
+    if (!active || !root.contains(scene) || event.altKey || event.metaKey || event.ctrlKey ||
+        event.defaultPrevented || document.querySelector('dialog[open]')) return;
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') turn(event.key === 'ArrowLeft' ? -5 : 5);
     else if ((event.key === ' ' || event.key === 'Enter') &&
-      (event.target === field || event.target === document.body)) shoot();
+      (event.target === field || event.target === document.body)) { if (!event.repeat) shoot(); }
     else return;
     event.preventDefault();
   };
   window.addEventListener('keydown', keys);
   shell(root, 'bounce', message, field, h('div', { class: 'leisure-actions', dir: 'ltr' }, buttons));
-  aim(angle);
+  // While a shot is airborne the current geometry is locked. A rotation
+  // takes effect at the next launch instead of changing a shot in flight.
+  if (old?.hint) launch.classList.add('leisure-tip');
+  const unfit = fitPlayfield(root, scene, ratio => {
+    nextHeight = width * ratio;
+    if (!moving) {
+      const hint = launch.classList.contains('leisure-tip');
+      aim(hint ? bounceHint(bricks, nextHeight) : angle, hint);
+    }
+  });
+  if (shot) startFlight(true);
+  const unwatch = saveOnExit(root, () => {
+    if (moving && !paused && bricks.length) remember();
+  });
   return () => {
     active = false;
+    unwatch();
+    unfit();
     flight?.stop();
     window.removeEventListener('keydown', keys);
   };

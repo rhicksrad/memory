@@ -32,7 +32,7 @@ const firstMoves = {
   ...Object.fromEntries(fairGames.map(([id])=>[id,'.fair-first'])),
   ...Object.fromEntries(clubGames.map(([id])=>[id,'.club-first'])),
   ...Object.fromEntries(studyGames.map(([id])=>[id,'.study-hint'])),
-  bounce:'.leisure-left', pour:'.leisure-hint', slide:'.leisure-hint', nonogram:'.logic-cell',
+  bounce:'.leisure-left', shiraz:'.shz-hint', pour:'.leisure-hint', slide:'.leisure-hint', nonogram:'.logic-cell',
   lanterns:'.logic-cell', sudoku:'.logic-hint', four:'[data-col]', reversi:'[data-cell]',
   boxes:'[data-edge]', streams:'.garden-hint', maze:'.garden-hint', flood:'.garden-hint',
 };
@@ -73,10 +73,15 @@ async function check(engine, server) {
     });
     await page.goto(base + '#/session');
     await $('.hero').waitFor();
-    assert.equal(await $('.tile').count(), 80);
+    assert.equal(games.length, 81);
+    const all = games.map(game=>game.id).sort();
+    assert.equal(new Set(all).size, games.length);
+    assert.deepEqual(Object.keys(firstMoves).sort(), all, 'every game needs a smoke check');
+    assert.deepEqual(shelves.flatMap(s=>s.items).sort(), all, 'each game has exactly one shelf');
+    assert.equal(await $('.tile').count(), games.length);
     assert.equal(await $('.game-return').count(), 0);
     const covers = $('.tile .picture');
-    assert.equal(await covers.count(), 80);
+    assert.equal(await covers.count(), games.length);
     await page.waitForFunction(()=>document.querySelectorAll('.tile .picture')[9].style.backgroundImage);
     assert.equal(await covers.last().evaluate(el=>getComputedStyle(el).backgroundImage),'none',
       'do not fetch every cover before scrolling');
@@ -137,8 +142,8 @@ async function check(engine, server) {
     await $('.hero').waitFor();
     // Only the first rows have been painted. Visit every row with the
     // origin closed and check that the entire library still renders.
-    for (let i=0;i<80;i+=9) {
-      const index=Math.min(i+8,79);
+    for (let i=0;i<games.length;i+=9) {
+      const index=Math.min(i+8,games.length-1);
       await covers.nth(index).scrollIntoViewIfNeeded();
       await page.waitForFunction(n=>document.querySelectorAll('.tile .picture')[n].style.backgroundImage,index);
     }
@@ -150,7 +155,9 @@ async function check(engine, server) {
         if(!path||cover.offsetWidth+4<cover.closest('button').offsetWidth)throw Error('Missing or narrow painting');
         sources.add(path);
       }
-      if(sources.size!==8)throw Error('Expected all eight sheets offline');
+      const extraCovers = ['/guests-green.webp','/shiraz-garden.webp'];
+      if(sources.size!==8+extraCovers.length||extraCovers.some(name=>![...sources].some(src=>src.endsWith(name))))
+        throw Error('Missing offline cover sheets, guest portraits or Shiraz Garden');
       for(const src of sources){
         const image = new Image();
         image.src=src;
@@ -203,6 +210,11 @@ async function check(engine, server) {
       if (['streams','flood','maze'].includes(id)) await $('.garden-tip').first().click();
       if (id === 'slide' || id === 'pour') await $('.leisure-tip').first().click();
       if (id === 'pour') await $('.leisure-tip').first().click();
+      if (id === 'shiraz') {
+        assert.equal(await $('.shiraz .shz-piece').count(),81);
+        await $('.shz-hint').click();
+        await $('.shz-undo:enabled').waitFor();
+      }
       const progress = () => page.evaluate(id=>JSON.parse(localStorage.getItem('arcade-v1-garden-'+id)),id);
       const first = await progress();
       assert.ok(first?.state || first?.level>1,id+' should save after a move');
@@ -309,7 +321,7 @@ async function check(engine, server) {
     await enter('nonogram');
     await inspect('large game');
     assert.deepEqual(errors, []);
-    console.log(engine.name(),'80 games, offline music and saves, language, help, favorite, level, replay and navigation passed');
+    console.log(engine.name(),games.length,'games, offline music and saves, language, help, favorite, level, replay and navigation passed');
   } catch (err) {
     console.error(engine.name(),await $('h1').first().textContent({timeout:250}).catch(()=>''),errors.slice(0,5));
     throw err;

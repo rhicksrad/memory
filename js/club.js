@@ -144,11 +144,29 @@ function roll(s) {
 
 // With one unscored row, preserve the dice which can still build that hand.
 // Holding every duplicate can otherwise force a zero with rolls to spare.
-function lastHand(s, row) {
+function lastHand(s, row, need) {
   const values = [...new Set(s.board)].sort((a, b) =>
     cellsOf(s.board, b).length - cellsOf(s.board, a).length || b - a);
   const keep = new Set();
-  if (row === 3) {
+  // A low total, pair or triple can already score points while guaranteeing
+  // a loss. Keep only dice that still leave enough room to hit the target.
+  if (row === 0 || (row === 2 && need <= 30 && cellsOf(s.board, values[0]).length >= 3)) {
+    if (row === 2) {
+      const face = values.find(v => 3 * v + 12 >= need);
+      if (face) cellsOf(s.board, face).slice(0, 3).forEach(i => keep.add(i));
+    }
+    if (row === 0 || keep.size === 3) {
+      let maximum = 30 - sum([...keep].map(i => 6 - s.board[i]));
+      for (const i of range(5).sort((a, b) => s.board[b] - s.board[a])) {
+        if (keep.has(i) || s.board[i] < 4 || maximum - (6 - s.board[i]) < need) continue;
+        maximum -= 6 - s.board[i];
+        keep.add(i);
+      }
+    }
+  } else if (row === 1 && need <= 12) {
+    const face = Math.max(...s.board);
+    if (face * 2 >= need) keep.add(s.board.indexOf(face));
+  } else if (row === 3) {
     const runs = [1, 2, 3].map(start => values.filter(v => v >= start && v < start + 4));
     const longest = runs.sort((a, b) => b.length - a.length)[0];
     longest.forEach(v => keep.add(s.board.indexOf(v)));
@@ -677,16 +695,19 @@ export function clubAdvice(s, computer = false) {
     const values = diceValues(s.board);
     const ranked = moves.filter(i => typeof i === 'number').sort((a, b) => values[b] - values[a] || b - a);
     if (ranked.length === 1 && s.rolls < 3) {
-      const row = ranked[0];
-      if (sum(s.card) + values[row] >= s.target) return row;
-      if (!values[row]) return lastHand(s, row);
+      const row = ranked[0], need = s.target - sum(s.card);
+      if (values[row] >= need) return row;
+      if (!values[row] || need <= [30, 12, 30][row]) return lastHand(s, row, need);
     }
     if (!moves.includes('roll') || values[ranked[0]] >= 20) return ranked[0];
     const repeated = s.board.findIndex((v, i) => !s.held[i] && cellsOf(s.board, v).length > 1);
     return repeated < 0 ? 'roll' : 'hold' + repeated;
   }
   if (moves.length === 1) return moves[0];
-  const stream = computer ? s : { ...s };
+  const stream = computer && s.id !== 'race' ? s : { ...s };
+  // A forced runner move and a choice between two runners must leave the
+  // same die on the next turn. Keep AI tie breaks off the die's stream.
+  if (s.id === 'race') stream.seed ^= Math.imul(s.ply + 1, 2654435761);
   // Perfect play can force endless draws on a small grid. Keep an occasional
   // opening there while gradually retiring random moves in the larger games.
   const floor = s.id === 'noughts' || s.id === 'mill' ? .07 : 0;
@@ -716,6 +737,28 @@ const act = (label, click, cls = '', attrs = {}) =>
 function counter(side, value = '') {
   return h('span', { class: 'club-counter', 'data-side': side, 'aria-hidden': 'true' }, value);
 }
+// Hand-drawn marks remain sharp even on the small, late-game boards.
+function artwork(name, body, box = '0 0 72 72') {
+  const art = svg('svg', { class: 'club-' + name, viewBox: box, 'aria-hidden': 'true', focusable: 'false' });
+  art.innerHTML = body;
+  return art;
+}
+const crown = () => artwork('crown', '<title>♛</title><g stroke="#522b27" stroke-linejoin="round" stroke-width="3">'+
+  '<path fill="#f4ab3c" d="M12 21L25 32 36 12 47 32 60 21 53 51H19Z"/>'+
+  '<path fill="#ffdb78" d="M18 49H54L58 59H14Z"/><path fill="#0c6967" d="M36 27L42 35 36 43 30 35Z"/>'+
+  '<g fill="#fff0b5"><circle cx="11" cy="19" r="5"/><circle cx="36" cy="11" r="5"/><circle cx="61" cy="19" r="5"/></g></g>');
+const horse = () => artwork('horse','<g stroke="#1c3039" stroke-linejoin="round" stroke-width="3">'+
+  '<path fill="#0d635e" d="M18 54Q38 41 30 32L18 42 8 35 14 22 24 16 26 7 35 13 43 8 43 17Q62 25 55 54Z"/>'+
+  '<path fill="#473025" d="M35 16Q60 18 61 44L55 39 53 48Q54 23 35 16"/>'+
+  '<path fill="#eeb35a" d="M16 53H57L61 62H11Z"/><path fill="none" stroke="#f6d78c" d="M20 20L26 36M32 29Q43 26 45 21"/>'+
+  '<circle fill="#fff6d8" cx="30" cy="22" r="3"/></g>');
+function markPiece(side) {
+  const path = side === 1 ? 'M17 17L55 55M17 55L55 17' : 'M36 12A24 24 0 1 1 35.99 12';
+  return artwork('mark','<title>'+(side === 1 ? '×' : '○')+'</title><g fill="none" stroke-linecap="round"><path d="'+path+'" stroke="'+
+    (side === 1 ? '#073d43' : '#963610')+'" stroke-width="14"/><path transform="translate(0,-1)" d="'+path+
+    '" stroke="'+(side === 1 ? '#1b9389' : '#e6753a')+'" stroke-width="9"/><path transform="translate(-1,-3)" d="'+path+
+    '" stroke="#fff0bb" stroke-opacity=".7" stroke-width="2"/></g>');
+}
 function scores(ctx, pair) {
   return el('scores', playerNames.map((name, i) => pill(counter(i + 1), ctx.t(name), ctx.num(pair[i]))));
 }
@@ -724,6 +767,54 @@ function pips(value) {
   const indices = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]][value];
   return h('span', { class: 'club-pips', 'aria-hidden': 'true' }, indices.map(i =>
     h('i', { style: { gridArea: (1 + Math.floor(i / 3)) + ' / ' + (1 + i % 3) } })));
+}
+
+// Dragging a checker, peg or mill counter is one move, just like tapping
+// its two squares. An abandoned drag never selects the starting square.
+function dragCounters(grid, cells, { moves, apply }) {
+  let drag, suppress = false;
+  for (const [from] of moves) cells[from].classList.add('club-grab');
+  grid.addEventListener('click', event => {
+    if (suppress && event.detail) event.stopPropagation();
+  }, true);
+  grid.onpointerdown = e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    suppress = false;
+    const cell = e.target.closest('.club-grab');
+    if (!cell) return;
+    const options = moves.filter(([from]) => cells[from] === cell);
+    cell.setPointerCapture(e.pointerId);
+    drag = { cell, options, id: e.pointerId, x: e.clientX, y: e.clientY };
+  };
+  function destination(e) {
+    const at = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-cell]');
+    return drag.options.find(([, to]) => cells[to] === at);
+  }
+  grid.onpointermove = e => {
+    if (drag?.id !== e.pointerId) return;
+    const { cell, options, x, y } = drag;
+    const dx = e.clientX - x, dy = e.clientY - y;
+    if (!suppress && Math.hypot(dx, dy) < 8) return;
+    suppress = true;
+    cell.classList.add('club-lift');
+    cell.firstElementChild.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    const target = destination(e);
+    for (const [, to] of options) {
+      cells[to].classList.add('club-reach');
+      cells[to].classList.toggle('club-over', to === target?.[1]);
+    }
+  };
+  grid.onpointerup = grid.onpointercancel = grid.onlostpointercapture = e => {
+    if (drag?.id !== e.pointerId) return;
+    const move = suppress && e.type === 'pointerup' && destination(e);
+    const { cell, options } = drag;
+    drag = null;
+    if (!suppress) return;
+    cell.firstElementChild.style.transform = '';
+    cell.classList.remove('club-lift');
+    for (const [, to] of options) cells[to].classList.remove('club-reach','club-over');
+    if (move && grid.isConnected) apply(move, cells[move[1]]);
+  };
 }
 
 function grid(s, ctx, view) {
@@ -744,20 +835,20 @@ function grid(s, ctx, view) {
     const attrs = { 'data-cell': i, 'data-side': side, 'data-dark': (row + col) % 2 === 1, 'data-last': i === last,
       'data-chosen': i === selected, 'data-win': s.line?.includes(i), 'data-hole': value === -1 };
     if (id === 'noughts') {
-      mark = ['', '×', '○'][value];
-      label = value ? name + ' ' + mark : name;
+      mark = value ? markPiece(value) : null;
+      label = value ? name + ' ' + (value === 1 ? '×' : '○') : name;
     } else if (id === 'queens') {
-      mark = value ? '♛' : allowed ? '·' : '';
+      mark = value ? crown() : allowed ? h('span',{class:'club-jewel'}) : null;
       label = value ? t(['برداشتن وزیر', 'Remove queen']) : t(['خالی', 'Empty']);
     } else if (id === 'knights') {
-      mark = value > 0 ? (i === last ? '♞' : num(value)) : '';
+      mark = value > 0 ? (i === last ? horse() : h('span',{class:'club-visited'},num(value))) : '';
       label = value === -1 ? t(['بیرون', 'Off the path']) : value > 0
         ? (i === last ? t(['اسب', 'Knight']) : num(value)) : t(['خالی', 'Empty']);
     } else if (id === 'pegs') {
       mark = value ? counter(1) : h('span', { class: 'club-hole' });
       label = t(value ? ['مهره', 'Peg'] : ['حفره', 'Hole']);
     } else if (value) {
-      mark = counter(side, value > 3 ? '♛' : '');
+      mark = counter(side, value > 3 ? crown() : '');
       if (value > 3) label = name + ' ' + t(['شاه', 'King']);
     }
     if (pair || (id === 'knights' && allowed)) {
@@ -767,7 +858,15 @@ function grid(s, ctx, view) {
     attrs['aria-label'] = pos + '. ' + label;
     return control(i, mark, allowed, 'club-cell', attrs, pair || i, !!from);
   });
-  return h('div', { class: 'club-grid', style: '--cols:' + n, dir: 'ltr' }, cells);
+  const grid = h('div', { class: 'club-grid', style: '--cols:' + n, dir: 'ltr' }, cells);
+  if (two && moves.length) dragCounters(grid, cells, view);
+  if (s.line) {
+    const [start,,end] = s.line;
+    grid.append(svg('svg',{class:'club-win-line',viewBox:'0 0 300 300','aria-hidden':'true'},
+      svg('line',{x1:50+start%3*100,y1:50+Math.floor(start/3)*100,x2:50+end%3*100,
+        y2:50+Math.floor(end/3)*100,stroke:'#fff7ce','stroke-width':7,'stroke-linecap':'round'})));
+  }
+  return grid;
 }
 
 function seedBoard(s, ctx, view) {
@@ -776,7 +875,8 @@ function seedBoard(s, ctx, view) {
   function pit(i, store, side) {
     const title = t(playerNames[side - 1]) + ' · ' + t(store ? ['انبار', 'Store'] : ['گودال', 'Pit']) + ' ' + num(i + 1) + ' · ' + num(board[i]);
     return view.control(i, [
-      h('span', { class: 'club-seeds', 'aria-hidden': 'true' }, range(Math.min(8, board[i])).map(() => h('i'))), num(board[i]),
+      h('span', { class: 'club-seeds', 'aria-hidden': 'true' }, range(Math.min(store?14:8, board[i])).map(() => h('i'))),
+      h('strong',{},num(board[i])),
     ], view.moves.includes(i), 'club-pit', { 'aria-label': title, 'data-store': store, 'data-player': side, 'data-last': s.last === i });
   }
   return h('div', { class: 'club-seed-board', style: '--cols:' + n, dir: 'ltr' },
@@ -797,7 +897,7 @@ function diceBoard(s, ctx, view) {
     view.control('roll', t(['پرتاب دوباره', 'Roll again']) + ' · ' + num(3 - s.rolls), view.moves.includes('roll'), 'club-primary'),
     el('scorecard', s.card.map((value, i) => view.control(i,
       [t(scoreLabel[i]), h('strong', {}, value == null ? '+' + num(values[i]) : '✓ ' + num(value))],
-      value == null, 'club-category'))),
+      value == null, 'club-category', { 'data-scoring': value == null && values[i] > 0 }))),
   ];
 }
 
@@ -808,15 +908,21 @@ function raceBoard(s, ctx, view) {
     ...range(n), ...range(n - 1).map(i => (i + 2) * n - 1),
     ...range(n - 1).map(i => n * n - 2 - i), ...range(n - 2).map(i => (n - 2 - i) * n),
   ];
+  const targets = s.die && s.turn === 1 ? view.moves.map(move => Math.min(goal,board[move]+s.die)) : [];
   const race = h('div', { class: 'club-raceway', dir: 'ltr', style: '--cols:' + n },
     track.map((at, i) => {
       const here = cellsOf(board, i);
       return h('div', { class: 'club-step', style: { gridArea: (1 + Math.floor(at / n)) + ' / ' + (at % n + 1) },
-        'data-full': here.length > 1, 'data-last': here.includes(s.last) },
+        'data-full': here.length > 1, 'data-last': here.includes(s.last), 'data-goal': targets.includes(i) },
         here.length ? here.map(player => counter(player < 2 ? 1 : 2, num(player % 2 + 1))) : (i ? num(i) : '⚑'));
     }),
     h('div', { class: 'club-center', style: { gridArea: '2 / 2 / ' + n + ' / ' + n } },
-      pips(s.die || s.rolled || 0), small(t(['پایان ', 'Finish ']) + num(goal))));
+      s.die || s.rolled ? pips(s.die || s.rolled) : artwork('flag',
+        '<circle cx="36" cy="36" r="32" fill="#fff0c7" stroke="#eab459" stroke-width="3"/>'+
+        '<path d="M24 16V56M16 56H34" fill="none" stroke="#393634" stroke-width="5" stroke-linecap="round"/>'+
+        '<path d="M26 17Q31 12 40 18T56 18V40Q46 46 40 40T26 39Z" fill="#c1552a"/>'+
+        '<path d="M27 27Q31 22 40 28T55 28" stroke="#fff8e1" fill="none" stroke-width="4"/>'),
+      small(t(['پایان ', 'Finish ']) + num(goal))));
   const buttons = s.die ? [2 * s.turn - 2, 2 * s.turn - 1].map(i => view.control(i, [counter(s.turn, num(i % 2 + 1)),
     board[i] === goal ? '✓' : num(board[i]) + ' → ' + num(Math.min(goal, board[i] + s.die))],
     view.moves.includes(i), 'club-runner', { dir: 'ltr' }))
@@ -824,34 +930,76 @@ function raceBoard(s, ctx, view) {
   return [race, el('actions', buttons)];
 }
 
-function frogBoard(s, ctx, view) {
-  const { t, num } = ctx;
-  return h('div', { class: 'club-pond', dir: 'ltr' }, s.board.map((value, i) => {
-    const direction = value === 1 ? '→' : '←';
-    const label = t(['برگ ', 'Pad ']) + num(i + 1) + ' · ' + t(value ? value === 1 ? ['قورباغه به راست', 'Frog facing right'] :
-      ['قورباغه به چپ', 'Frog facing left'] : ['خالی', 'Empty']);
-    return view.control(i, [value ? h('span', { class: 'club-frog' }, h('i'), h('i')) : null, value ? direction : '·'],
-      view.moves.includes(i), 'club-pad', { 'data-side': value, 'aria-label': label });
-  }));
+// The rules still operate on one ordered row. Bend that row between the
+// banks so the large touch targets and their jump paths fit a narrow phone.
+const pondRoutes = {
+  5:  [[24,82],[74,72],[50,51],[25,31],[73,19]],
+  7:  [[23,88],[68,82],[79,61],[50,51],[21,41],[32,20],[77,14]],
+  9:  [[18,87],[50,85],[81,79],[75,59],[50,51],[24,43],[19,23],[51,17],[82,15]],
+  11: [[23,91],[66,89],[79,71],[35,69],[17,49],[50,51],[83,53],[65,33],[21,31],[34,13],[77,11]],
+};
+
+function frogBoard(s, { t, num }, view) {
+  const pads = pondRoutes[s.board.length];
+  const blank = s.board.indexOf(0);
+  const [tx,ty] = pads[blank];
+  // Keep the trail under the artwork and out of the movement observer.
+  const trail = svg('svg',{class:'club-trail-water',viewBox:'0 0 100 100',preserveAspectRatio:'none','aria-hidden':'true'});
+  for (let i=1;i<pads.length;i++) {
+    const [x,y]=pads[i-1], [x2,y2]=pads[i];
+    const bend = i%2 ? .11 : -.11;
+    const cx = (x+x2)/2 + (y2-y)*bend, cy = (y+y2)/2 - (x2-x)*bend;
+    trail.append(svg('path',{d:'M'+x+' '+y+' Q'+cx+' '+cy+' '+x2+' '+y2,
+      'vector-effect':'non-scaling-stroke'}));
+  }
+  const buttons = s.board.map((side,i) => {
+    const [x,y]=pads[i], movable=view.moves.includes(i);
+    const aim = movable ? pads[blank] : pads[i+(side===1?1:-1)];
+    const mirror = aim && (side===1 ? aim[0]<x : aim[0]>x);
+    const label = t(['برگ ', 'Pad ']) + num(i+1) + ' · ' +
+      t(side ? side===1 ? ['قورباغهٔ سبز','Green frog'] : ['قورباغهٔ طلایی','Golden frog'] : ['خالی','Empty']);
+    const move = Math.abs(i-blank)===2 ? ['پرش به برگ ', 'Jump to pad '] : ['رفتن به برگ ', 'Step to pad '];
+    return view.control(i, [
+      h('span',{class:'club-lily','aria-hidden':'true'}),
+      side ? h('span',{class:'club-frog','aria-hidden':'true'},
+        h('span',{class:'club-frog-face','data-mirror':!!mirror})) :
+        h('span',{class:'club-vacant','aria-hidden':'true'}),
+      movable && h('span',{class:'club-hop','aria-hidden':'true',
+        style:'--aim:'+Math.atan2((ty-y)*1.45,tx-x)+'rad'},
+        svg('svg',{viewBox:'0 0 36 32'},svg('path',{d:'M3 12H20L14 6L19 1L34 16L19 31L14 26L20 20H3Z'}))),
+    ],movable,'club-pad',{
+      'data-side':side,
+      'aria-label':label+(movable?' · '+t(move)+num(blank+1):''),
+      style:'left:'+x+'%;top:'+y+'%',
+    });
+  });
+  return h('div',{class:'club-pond',dir:'ltr','data-count':pads.length},trail,buttons);
 }
 
 function summary(s, { t, num }) {
   const { board, id } = s;
   const count = (a, b) => num(a) + ' / ' + num(b);
+  const track = (label,text,progress) => {
+    const item = pill(t(label), text);
+    item.classList.add('club-progress');
+    item.style.setProperty('--progress', Math.min(100,100*progress)+'%');
+    return item;
+  };
   switch (id) {
     case 'dice':
-      return el('scores', pill(t(['امتیاز', 'Score']), num(sum(s.card))), pill(t(['هدف', 'Target']), num(s.target)));
+      return el('scores', track(['امتیاز', 'Score'], num(sum(s.card)),sum(s.card)/s.target), pill(t(['هدف', 'Target']), num(s.target)));
     case 'sow': return scores({ t, num }, [board[s.n], board.at(-1)]);
     case 'draughts': return scores({ t, num }, [1, 2].map(p => board.filter(v => owner(v) === p).length));
     case 'race': return scores({ t, num }, [0, 2].map(i => board.slice(i, i + 2).filter(v => v === s.goal).length));
-    case 'capture': return scores({ t, num }, s.score);
-    case 'pegs': return pill(t(['مهره‌های باقی‌مانده', 'Pegs left']), num(sum(board)));
-    case 'knights': return pill(t(['خانه‌های طی‌شده', 'Visited']), count(s.ply + 1, s.route.length));
-    case 'queens': return pill(t(['وزیرها', 'Queens']), count(sum(board), s.n));
-    case 'bones': return pill(t(['باقی‌مانده', 'Tiles left']), num(board.length));
+    case 'capture': return el('scores', playerNames.map((name,i)=>pill(counter(i+1),t(name),count(s.score[i],s.target))));
+    case 'pegs': return track(['مهره‌های باقی‌مانده', 'Pegs left'],num(sum(board)),s.ply/s.route.length);
+    case 'knights': return track(['خانه‌های طی‌شده', 'Visited'],count(s.ply+1,s.route.length),(s.ply+1)/s.route.length);
+    case 'queens': return track(['وزیرها', 'Queens'],count(sum(board),s.n),sum(board)/s.n);
+    case 'bones': return track(['باقی‌مانده', 'Tiles left'],num(board.length),s.ply/(s.ply+board.length));
     case 'frogs': return pill(t(['حرکت‌ها', 'Moves']), num(s.ply));
     case 'noughts':
-      return el('scores', pill('×', t(playerNames[0])), pill('○', t(playerNames[1])));
+      return el('scores', pill(markPiece(1), t(playerNames[0])), pill(markPiece(2), t(playerNames[1])));
+    case 'mill': return el('scores',playerNames.map((name,i)=>pill(counter(i+1),t(name),count(cellsOf(board,i+1).length,3))));
     default: return el('scores', playerNames.map((name, i) => pill(counter(i + 1), t(name))));
   }
 }
@@ -859,10 +1007,12 @@ function summary(s, { t, num }) {
 function prompt(s, { t, num }, selected, noMove, hint) {
   if (s.result != null) return t(s.result === 1 ? ['شما بردید!', 'You won!'] : s.result === 0 ? drawLabel :
     s.id === 'dice' ? ['این بار به هدف نرسیدید.', 'Just short of the target.'] : lostLabel);
-  if (s.turn === 2) return t(['نوبت رایانه است…', 'Computer’s turn…']);
+  if (s.turn === 2) return s.taken ? t(['تعداد گرفته‌شدهٔ شما ', 'You captured ']) + num(s.taken)
+    : t(['نوبت رایانه است…', 'Computer’s turn…']);
   if (noMove || hint === 'undo') return t(['یک حرکت برگردید و راه دیگری را امتحان کنید.', 'Undo a move to try another path.']);
   if (selected != null) return t(['حالا جای علامت‌دار را انتخاب کنید.', 'Now choose a marked destination.']);
   if (hint != null) return t(['پیشنهاد ما با ستاره مشخص شده است.', 'The star shows a suggested move.']);
+  if (s.taken) return t(['رایانه گرفت ', 'Computer captured ']) + num(s.taken) + t(['. نوبت شماست.', '. Your turn.']);
   switch (s.id) {
     case 'noughts': return t(['نوبت شماست. ضربدر بگذارید.', 'Your turn. Place a cross.']);
     case 'mill': return t(s.ply < 6 ? ['مهره‌ای روی نقطهٔ خالی بگذارید.', 'Place a counter on an empty dot.'] :
@@ -874,14 +1024,14 @@ function prompt(s, { t, num }, selected, noMove, hint) {
         : ['مهره‌ای برای حرکت انتخاب کنید.', 'Choose a piece to move.']);
     case 'sow': return t(s.extra ? ['دوباره بازی کنید. یکی از گودال‌های پایین را بزنید.', 'Go again. Choose a bottom pit.'] :
       ['یکی از گودال‌های پایین را بزنید.', 'Choose a bottom pit. Your store is on the right.']);
-    case 'capture': return t(['با محاصره این تعداد مهره بگیرید', 'Surround stones to capture']) + ' · ' + num(s.target);
+    case 'capture': return t(['با بستن راه‌های مهره‌های حریف، آن‌ها را بگیرید.', 'Surround the golden stones.']);
     case 'race': return t(s.die ? ['یک مهره برای حرکت انتخاب کنید.', 'Choose a runner to move.'] :
       s.sent ? ['به آغاز برگشتید. تاس بیندازید.', 'Sent back to start. Roll again.'] :
         ['هر دو مهره را به پایان برسانید.', 'Bring both runners home.']);
     case 'dice': return t(s.rolls === 3 || s.held.every(Boolean) ? ['یک ردیف امتیاز را انتخاب کنید.', 'Choose a scoring row.'] :
       ['تاس‌ها را نگه دارید یا امتیاز بگیرید.', 'Tap dice to hold them, or pick a score.']);
     case 'bones': return t(['مهرهٔ بعدی باید این عدد را داشته باشد', 'Match the open end']) + ' · ' + num(s.trail.at(-1)[1]);
-    case 'frogs': return t(['قورباغه‌ای را به برگ خالی ببرید.', 'Move a frog to the empty pad.']);
+    case 'frogs': return t(['قورباغه‌ای را که فلش دارد بزنید.', 'Tap a frog with an arrow.']);
     case 'knights': return t(['یک خانهٔ علامت‌دار را برای اسب انتخاب کنید.', 'Choose a marked square for the knight.']);
     case 'queens': return t(['وزیر را روی نقطه بگذارید یا برای برداشتن لمس کنید.', 'Place a queen on a dot. Tap a queen to remove it.']);
     case 'pegs': return t(['یک مهره برای پرش انتخاب کنید.', 'Choose a peg to jump.']);
@@ -906,7 +1056,7 @@ function boardGame(id, ctx) {
   }
   function apply(move, button) {
     if (stopped || s.result != null) return;
-    if (solo.includes(id)) {
+    if (s.turn === 1 && !(id === 'dice' && String(move).startsWith('hold'))) {
       history.push(copy(s));
       if (history.length > 48) history.shift();
     }
@@ -950,7 +1100,7 @@ function boardGame(id, ctx) {
       if (enabled) first = false;
       return button;
     }
-    const view = { moves, selected, control };
+    const view = { moves, selected, control, apply };
     let board;
     switch (id) {
       case 'dice': board = diceBoard(s, ctx, view); break;
@@ -960,7 +1110,7 @@ function boardGame(id, ctx) {
       case 'bones':
         board = [
           h('div', { class: 'club-trail', dir: 'ltr' }, s.trail.map(tile => domino(tile, num))),
-          h('div', { class: 'club-hand', dir: 'ltr' }, s.board.map((tile, i) =>
+          h('div', { class: 'club-hand', dir: 'ltr', 'aria-label': t(['مهره‌های شما','Your tiles']), role:'group' }, s.board.map((tile, i) =>
             control(i, domino(tile, num), moves.includes(i), 'club-tile', { 'aria-label': tile.map(num).join(' · ') }))),
         ];
         break;
@@ -969,7 +1119,9 @@ function boardGame(id, ctx) {
     status.textContent = prompt(s, ctx, selected, !moves.length, hint);
     const actions = [];
     if (!done) {
-      if (solo.includes(id)) actions.push(act(t(undo), () => {
+      actions.push(act(t(undo), () => {
+        clearTimeout(timer);
+        keyboard = null;
         if (selected != null) selected = null;
         else {
           ctx.assist?.('undo');
@@ -1008,7 +1160,7 @@ function boardGame(id, ctx) {
     if (s.result === 1) win();
     else if (!done && s.turn === 2) {
       timer = setTimeout(function opponent() {
-        if (stopped) return;
+        if (stopped || !root.isConnected) return;
         if (document.hidden || document.querySelector('dialog[open]')) timer = setTimeout(opponent, 350);
         else apply(clubAdvice(s, true));
       }, 500);
@@ -1243,23 +1395,95 @@ function svg(tag, attrs, ...children) {
 const circle = (cx, cy, r, fill, attrs = {}) => svg('circle', { cx, cy, r, fill, ...attrs });
 const rect = (x, y, width, height, rx, fill) => svg('rect', { x, y, width, height, rx, fill });
 
+// The same viewBox drives the artwork, aiming guide and physical table.
 function playfield(id, title) {
   const pool = id === 'pockets', rally = id === 'rally';
-  const field = svg('svg', { viewBox: '0 0 300 320', role: 'img', 'aria-label': title, class: 'club-field' },
-    rect(0, 0, W, H, 20, pool ? '#835033' : '#153e48'),
-    rect(9, 9, W - 18, H - 18, 11, pool ? '#286b57' : rally ? '#205774' : '#d9f2f2'));
+  const key = 'club-' + id + '-';
+  const fade = (name, colors, radial = false) => svg(radial ? 'radialGradient' : 'linearGradient',
+    radial ? {id:key+name, cx:'.38',cy:'.25',r:'.8'} : {id:key+name,x1:0,y1:0,x2:1,y2:1},
+    ...colors.map((color,i) => svg('stop',{offset:i/(colors.length-1),'stop-color':color})));
+  const ink = name => 'url(#' + key + name + ')';
+  const field = svg('svg', {viewBox:'0 0 300 320',role:'img','aria-label':title,class:'club-field'},
+    svg('defs',{},
+      fade('rail',pool?['#59311b','#b97941','#653019','#ab6335','#411c17']:['#1e626b','#113750','#31586a','#0e3349']),
+      fade('surface',pool?['#319a77','#17715a','#0b4843']:rally?['#337bb4','#1a5b80','#123457']:['#fff','#dcf4f8','#aed6e1'],true),
+      fade('ticket',['#ffedab','#b87c28','#feeabc','#bd791e']),
+      svg('pattern',{id:key+'grain',width:8,height:8,patternUnits:'userSpaceOnUse'},
+        svg('path',{d:'M0 8L8 0M-4 4L4 -4M4 12L12 4',stroke:pool?'#f6ffd1':'#6fa3ba','stroke-opacity':'.1','stroke-width':'.6'}))),
+    rect(0,0,W,H,20,ink('rail')),rect(5,5,W-10,H-10,15,ink('ticket')),
+    rect(7,7,W-14,H-14,14,pool?'#0b392c':'#174150'),
+    rect(11,11,W-22,H-22,12,ink('surface')),rect(11,11,W-22,H-22,12,ink('grain')));
   if (pool) {
-    for (const hole of holes) field.append(circle(hole.x, hole.y, 10.5, '#081d21', { stroke: '#e2ba67', 'stroke-width': 2 }));
+    for (const x of [11,289]) {
+      for (const y of [45,82,119,201,238,275]) {
+        field.append(svg('path',{d:'M'+x+' '+y+'l3 4-3 4-3-4Z',fill:'#ffe8aa'}));
+      }
+    }
+    field.append(svg('path',{d:'M13 248H287M110 248a40 40 0 0 0 80 0',fill:'none',stroke:'#fff6c0','stroke-opacity':'.33'}));
+    for (const {x,y} of holes) {
+      field.append(circle(x,y,12.3,ink('ticket')),circle(x,y,10.5,'#07181c'),
+        svg('path',{d:'M'+(x-7)+' '+(y+4)+'q7 8 14 0',fill:'none',stroke:'#354949','stroke-width':2}));
+    }
   } else if (rally) {
-    field.append(svg('path', { d: 'M11 160 H289', stroke: '#d9e9db', 'stroke-width': 2, 'stroke-dasharray': '7,7' }),
-      circle(150, 160, 37, 'none', { stroke: '#b1d9d0' }));
+    field.append(
+      svg('path',{d:'M16 81H284M16 239H284M150 40V280',stroke:'#85cfe9','stroke-opacity':'.36',fill:'none'}),
+      circle(150,160,46,'#0e3b6466',{stroke:'#9acfd7','stroke-width':2}),
+      circle(150,160,39,'none',{stroke:'#9acfd766'}),
+      svg('path',{d:'M12 160H288',stroke:'#f7f4ce','stroke-width':2,'stroke-dasharray':'6 6'}));
+    for (const x of [18,282]) {
+      field.append(rect(x-3,149,6,22,3,ink('ticket')));
+      for (const y of [45,245]) field.append(rect(x-1.5,y,3,30,1.5,'#8fcee3'));
+    }
+    for (const y of [75,232]) {
+      field.append(svg('path',{d:'M126 '+y+'l12 -7 12 7 12 -7 12 7',fill:'none',stroke:'#9dddf8','stroke-opacity':'.4','stroke-width':3}));
+    }
   } else {
-    field.append(rect(149, 12, 2, 296, 0, '#94bdbe'), rect(12, 81, 276, 2, 0, '#94bdbe'));
-    for (const [radius, color] of [[66, '#2980ad'], [49, '#fffdf7'], [32, '#d96743'], [13, '#fffdf7']]) {
-      field.append(circle(home.x, home.y, radius, color));
+    for (const [radius,color] of [[67,'#204d78'],[64,'#3185b0'],[49,'#fffcf1'],[32,'#d95937'],[13,'#fffdf7']])
+      field.append(circle(home.x,home.y,radius,color));
+    field.append(rect(149,12,2,296,0,'#49728366'),rect(12,81,276,2,0,'#49728366'),
+      rect(12,173,276,4,0,'#dd7659'),rect(13,295,274,2,1,'#76adbf'),
+      rect(121,292,22,8,3,'#527286'),rect(157,292,22,8,3,'#527286'));
+    for (const x of [52,248]) {
+      const strokes = range(6).map(i=>svg('path',{d:'M0 0V-24M-6-18L0-12 6-18M-4-10L0-6 4-10',
+        transform:'rotate('+i*60+')',stroke:'#79afc3','stroke-width':2,fill:'none'}));
+      field.append(svg('g',{transform:'translate('+x+' 226)',opacity:'.5'},...strokes));
     }
   }
   return field;
+}
+
+// Show where the cue will first make contact, including the expected
+// outgoing line on the object ball. Cushions and spin are not predicted.
+function cueGuide(s, cue, dx, dy) {
+  const edge=12+s.radius;
+  const wall=(at,dir,span)=>dir===0?Infinity:((dir>0?span-edge:edge)-at)/dir;
+  let travel=Math.min(wall(cue.x,dx,W),wall(cue.y,dy,H)), hit=null;
+  for (const b of s.balls.slice(1)) {
+    const x=b.x-cue.x, y=b.y-cue.y, along=x*dx+y*dy;
+    const chord=(2*s.radius)**2-(x*dy-y*dx)**2;
+    if (along<=0||chord<0) continue;
+    const start=Math.max(0,along-Math.sqrt(chord));
+    if (start<travel) { travel=start; hit=b; }
+  }
+  const x=cue.x+travel*dx, y=cue.y+travel*dy;
+  const guide=svg('g',{},
+    svg('line',{x1:cue.x,y1:cue.y,x2:x,y2:y,stroke:'#fff7c6','stroke-width':2,'stroke-dasharray':'5 4'}),
+    circle(x,y,s.radius,'#ffffff14',{stroke:'#fff7c6','stroke-width':1.3}),
+    svg('g',{transform:'translate('+cue.x+' '+cue.y+')rotate('+s.angle+')'},
+      svg('path',{d:'M-1.8 16H1.8L4 124H-4Z',fill:'#f3cf89',stroke:'#5c381c','stroke-width':1}),
+      rect(-2,14,4,5,1,'#72cbd5'),rect(-2.6,45,5.2,8,0,'#844025')));
+  if (hit) {
+    guide.append(svg('line',{x1:hit.x,y1:hit.y,x2:hit.x+(hit.x-x)*1.9,y2:hit.y+(hit.y-y)*1.9,
+      stroke:'#ffdc7c','stroke-width':2.5,'stroke-linecap':'round'}));
+  }
+  return guide;
+}
+
+function paddleArt(center,y,width,color) {
+  return svg('g',{transform:'translate('+(center-width/2)+' '+y+')'},
+    rect(0,2,width,11,5,'#0d223e99'),rect(0,0,width,10,5,color),
+    rect(4,1,width-8,2,1,'#fff3d4ab'),rect(width/2-12,4,24,4,2,'#6c312553'),
+    ...[8,width-11].map(x=>rect(x,1,3,8,1.5,'#fff4e6bb')));
 }
 
 function sports(id, ctx) {
@@ -1305,7 +1529,7 @@ function sports(id, ctx) {
   function paint() {
     const nodes = [];
     if (rallyMode) {
-      nodes.push(rect(s.bottom - 42, H - 24, 84, 10, 5, '#fee2a0'), rect(s.top - 34, 14, 68, 10, 5, '#f89377'));
+      nodes.push(paddleArt(s.bottom,H-24,84,'#ffcf66'),paddleArt(s.top,14,68,'#fc835f'));
     }
     const aiming = !rallyMode && !s.active && s.turn === 1 && s.result == null;
     const balls = s.balls.slice();
@@ -1313,10 +1537,14 @@ function sports(id, ctx) {
       const cue = pool ? balls[0] : spawn(s);
       if (!pool) balls.push(cue);
       const [x, y] = radial(s.angle);
-      const length = pool ? 380 : 3 * s.power;
-      nodes.push(svg('line', { x1: cue.x, y1: cue.y, x2: cue.x + length * x, y2: cue.y + length * y,
-        stroke: pool ? '#fcf6be' : '#18506b', 'stroke-width': 2.2, 'stroke-dasharray': '5 6' }));
-      if (!pool) nodes.push(circle(cue.x + length * x, cue.y + length * y, s.radius, 'none', { stroke: '#18506b', 'stroke-width': 2 }));
+      if (pool) nodes.push(cueGuide(s,cue,x,y));
+      else {
+        const length = 3*s.power, tx=cue.x+length*x, ty=cue.y+length*y;
+        nodes.push(svg('line',{x1:cue.x,y1:cue.y,x2:tx,y2:ty,
+          stroke:'#18506b','stroke-width':2.2,'stroke-dasharray':'5 6'}),
+          circle(tx,ty,s.radius,'#2c988735',{stroke:'#18506b','stroke-width':2}),
+          circle(tx,ty,2.5,'#18506b'));
+      }
       paintKnobs();
     }
     for (const ball of balls) {
@@ -1329,21 +1557,29 @@ function sports(id, ctx) {
       if (!pool && !rallyMode) {
         nodes.push(circle(x, y, radius * .63, 'none', { stroke: '#fffdf1', 'stroke-width': 1.5 }),
           rect(x - 5, y - 2.5, 10, 5, 2.5, side === 1 ? '#e8fff9' : '#743f1c'));
-      } else nodes.push(circle(x - radius * .34, y - radius * .4, radius * .3, '#ffffffbd'));
+      } else {
+        nodes.push(svg('path',{d:'M'+(x-radius*.8)+' '+(y+2)+'q'+(radius*.75)+' '+(radius*1.15)+' '+(radius*1.55)+' 0',
+          stroke:'#031b3e35','stroke-width':2.4,fill:'none'}));
+        if (pool&&side) nodes.push(circle(x,y,5.3,'#fffde1'),
+          svg('text',{x,y:y+3,'text-anchor':'middle',fill:'#1b3034','font-size':9,'font-weight':800},num(side)));
+        nodes.push(circle(x-radius*.39,y-radius*.45,radius*.23,'#ffffffc2'));
+      }
     }
     sprites.replaceChildren(...nodes);
   }
 
-  function paddle(x) {
+  function paddle(x, commit = true) {
+    if (paused || closed) return;
     s.bottom = clamp(x, 43, W - 43);
     if (!s.active) s.balls[0].x = s.bottom;
     paint();
+    if (commit && !s.active) persist();
   }
   function aim(event) {
     if (s.result != null || paused || s.turn !== 1 || (s.active && !rallyMode)) return;
     const rect = field.getBoundingClientRect();
     const point = { x: W * (event.clientX - rect.left) / rect.width, y: H * (event.clientY - rect.top) / rect.height };
-    if (rallyMode) paddle(point.x);
+    if (rallyMode) paddle(point.x, false);
     else {
       const cue = pool ? s.balls[0] : spawn(s);
       s.angle = clamp(pool ? bearing(cue, point) : Math.round(bearing(cue, point)), pool ? -180 : -40, pool ? 180 : 40);
@@ -1447,6 +1683,7 @@ function sports(id, ctx) {
       if (rallyMode) {
         buttons.push(act('←', () => paddle(s.bottom - 32), 'club-left', { 'aria-label': t(['چپ', 'Left']) }),
           action, act('→', () => paddle(s.bottom + 32), 'club-right', { 'aria-label': t(['راست', 'Right']) }));
+        buttons[0].disabled = buttons[2].disabled = paused;
       } else {
         buttons.push(action);
         if (!s.active) {

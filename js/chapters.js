@@ -84,10 +84,16 @@ export function validate(b) {
   const pair = (x) => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'string';
   const image = (x) =>
     typeof x === 'string' && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/]+=*$/.test(x);
+  const guestBook = g => list(g.seats,3) && g.seats.every(pair) && pair(g.note) && pair(g.signature) &&
+    [g.portraits,g.cardBack,g.postcard].every(src=>src==null||image(src)) &&
+    (g.album==null || (pair(g.album.title) && Array.isArray(g.album.pages) &&
+      g.album.pages.length>0 && g.album.pages.length<=6 &&
+      g.album.pages.every(page=>image(page?.src) && pair(page.caption) && pair(page.alt))));
   if (
     !b ||
     !/^book-[a-z0-9-]{1,48}$/.test(b.id) ||
     ![b.title, b.greeting, b.closing, b.artists].every(pair) ||
+    (b.gameGuests != null && !guestBook(b.gameGuests)) ||
     !list(b.titles, 6) ||
     !b.titles.every(pair) ||
     (b.greetings != null && (!list(b.greetings, 6) || !b.greetings.every(pair))) ||

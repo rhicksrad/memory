@@ -3,6 +3,13 @@ import {songs} from './songs.js';
 import {sample} from './chapters.js';
 
 export const sharedFiles = [
+  'js/shiraz.js','js/shiraz-engine.js','css/shiraz.css',
+  'assets/art/parlor/shiraz.webp','assets/art/parlor/shiraz-reveal.webp','assets/art/parlor/shiraz-garden.webp',
+  ...[1,2,3,4,5,6,7,8,9,10,11,12,13,15,16,17,18,20,21,22].map(i=>'assets/art/folio/'+i+'.webp'),
+  ...['pond','frogs','bounce','valley','dusk','shore','stars'].map(name=>'assets/art/parlor/'+name+'.webp'),
+  'js/klondike.js','js/card-room.js','assets/art/parlor/nightingales.webp','assets/art/parlor/court.webp',
+  'assets/art/parlor/guests-green.webp','assets/art/parlor/guests-purple.webp','assets/art/parlor/wardrobe.webp',
+  'assets/art/parlor/window.webp','assets/art/parlor/tea.webp',
   'js/game-difficulty.js','js/bloom.js','css/bloom.css','js/movement.js','css/movement.css',
   'js/game-audio.js','js/music.js','js/flipbook.js','css/flipbook.css',
   'js/songs.js','js/travels.js', ...songs.map(([,file]) => 'assets/music/' + file + '.mp3'),

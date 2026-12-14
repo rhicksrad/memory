@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cardDeal, pyramidDeal, pyramidHint, grades, wordDeal, chessDeal, chessMoves, checkmate,
+import { patienceHint, transferCards, trickHint, cardDeal, pyramidDeal, pyramidHint, grades, wordDeal, chessDeal, chessMoves, checkmate,
   legalTrick, trickWinner, trickDeal, heartsPossible, colorMatch, raceMoves, raceStep } from '../js/parlor.js';
 import { games, shelves } from '../js/game-list.js';
 import { sceneProperties, endpaper } from '../js/illumination.js';
@@ -109,4 +109,60 @@ test('Oversize rolls bear off only the backmost racing piece',()=>{
   assert.deepEqual(p,[0,2,0,0,0,0]);
   raceStep(p,1,6);raceStep(p,1,2);
   assert(!p.some(Boolean));
+});
+
+test('Spider and FreeCell hints still join the right runs after a reload',()=>{
+  for(const kind of ['spider','freecell'])for(let seed=1;seed<=104;seed++){
+    let s=cardDeal(kind,1+(seed-1)%26,random(seed*999));
+    const complete=()=>kind==='spider'?s.cleared===3:s.home.every(v=>v===s.n);
+    const seen=new Set();
+    for(let i=0;i<90&&!complete();i++){
+      const token=JSON.stringify([s.stacks,s.free,s.home]);
+      assert.ok(!seen.has(token),kind+' loop at seed '+seed);
+      seen.add(token);
+      const before=JSON.stringify(s),step=patienceHint(s);
+      assert.equal(JSON.stringify(s),before);
+      assert.ok(Array.isArray(step),kind+' stuck at '+seed);
+      if(i%5===1)s=JSON.parse(before);
+      assert.ok(transferCards(s,step));
+      assert.ok(s.free.every(p=>p.length<=1));
+      const stored=s.home.reduce((a,b)=>a+b,0)+s.cleared*s.n;
+      assert.equal(stored+s.stacks.flat().length+s.free.flat().length,s.n*(kind==='spider'?3:4));
+    }
+    assert.ok(complete());
+  }
+});
+
+test('FreeCell supermoves require real storage for every temporary card',()=>{
+  const state={stacks:[[5,17,3],[19],[22],[25],[28],[40]],home:[0,0,0,0],free:[[],[12]],pack:[]};
+  const before=structuredClone(state);
+  assert.equal(transferCards(state,[0,0,1]),false);
+  assert.equal(transferCards(state,[0,0,6]),false);
+  assert.deepEqual(state,before);
+  state.free[1]=[];
+  assert.ok(transferCards(state,[0,0,1]));
+  assert.deepEqual(state.stacks[1],[19,5,17,3]);
+  assert.equal(state.moves,1);
+});
+
+test('Spider also clears a complete run uncovered underneath a moved card',()=>{
+  const state={stacks:[[3,2,1,0,2],[3]],home:[],free:[],pack:[],n:4,cleared:0};
+  assert.ok(transferCards(state,[0,4,1]));
+  assert.equal(state.cleared,1);
+  assert.deepEqual(state.stacks,[[],[3,2]]);
+});
+
+test('Spades offers only bids attainable against the actual three opponents',()=>{
+  let limited=0;
+  for(let seed=1;seed<=50;seed++){
+    const deal=trickDeal(4+seed%4,true,random(seed*3425),1+seed%3);
+    assert.ok(deal.maxBid>=deal.minBid);
+    assert.ok(deal.maxBid<=Math.min(deal.n,deal.minBid+3));
+    assert.notEqual(trickHint(deal,true,deal.maxBid),null);
+    if(deal.maxBid<Math.min(deal.n,deal.minBid+3)){
+      limited++;
+      assert.equal(trickHint(deal,true,deal.maxBid+1),null);
+    }
+  }
+  assert.ok(limited>0);
 });

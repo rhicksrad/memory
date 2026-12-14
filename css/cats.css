@@ -1,22 +1,62 @@
-.cat-garden { display:grid; gap:12px; text-align:center; }
-.cat-garden p { display:grid; align-items:center; min-height:2.75em; text-wrap:balance; }
+.cat-garden {
+  display: grid; gap: 13px; justify-items: center; text-align: center;
+  width: min(100%,430px); margin: auto;
+  font-size: clamp(.85rem,4.85vw,1.05rem); font-weight: 700;
+}
+.cat-garden p {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 2.6em; line-height: 1.24; text-wrap: balance;
+}
+.cat-garden bdi {
+  padding: 5px 10px; border-radius: 20px; white-space: nowrap;
+  background: var(--card); border: 1px solid var(--line);
+}
 .cat-grid {
-  display:grid; gap:3px; background:#155046; padding:6px 7px 8px 2px;
-  border-radius:16px; box-shadow:0 3px 0 #0a3531;
+  width: min(100% - 6px,375px,55dvh);
+  display: grid; grid-template-rows: 26px; gap: 3px; padding: 3px 7px 8px 2px;
+  background: linear-gradient(130deg,#165c4e,#143c37);
+  border-radius: 17px; box-shadow: 0 0 0 2px #e5bb75,0 0 0 3px #6b4c23,0 5px #684126,0 9px 16px #42251c34;
 }
-.cat-grid span { display:grid; place-items:center; font-weight:700; color:#fffdeb; }
-.cat-grid .met { color:#ffe18d; text-decoration:underline double; text-underline-offset:2px; }
+.cat-grid > span { display: grid; place-items: center; color: #fffdeb; }
+.cat-grid .met {
+  align-self: center; justify-self: center;
+  color: #16352e; background: #ffe3a1; border-radius: 50%; line-height: 1;
+  width: 24px; height: 24px; font-size: .94em;
+}
+.cat-paw {
+  background:
+    radial-gradient(ellipse 31% 24% at 50% 69%,#ffeece 92%,transparent 100%),
+    radial-gradient(circle at 21% 40%,#ffeece 10%,transparent 12%),
+    radial-gradient(circle at 50% 24%,#ffeece 10%,transparent 12%),
+    radial-gradient(circle at 79% 40%,#ffeece 10%,transparent 12%);
+  transform: rotate(-18deg);
+}
 .cat-grid button {
-  display:grid; place-items:center; aspect-ratio:1; min-width:0; min-height:0;
-  padding:0; border:0; border-radius:15%; background:#c8e9bd; opacity:1;
+  display: grid; place-items: center; aspect-ratio: 1; min-width: 0; min-height: 0;
+  padding: 0; border: 0; border-radius: 14%; opacity: 1;
+  background: linear-gradient(160deg,#e8f6b3,#9cca78);
+  box-shadow: inset 0 2px #fff7,inset 0 -3px #36611e35;
 }
-.cat-grid .grass { background:radial-gradient(circle,#80b98c 7%,#c8e9bd 8%); }
-.cat-grid .kitten { background:#fff7d7; }
-.cat-grid svg { width:97%; height:97%; }
-.cat-controls { display:flex; gap:8px; }
-.cat-controls button { flex:1; min-height:48px; padding:5px; }
+.cat-grid .grass::before {
+  content: ''; display: block; width: 38%; aspect-ratio: 1;
+  background:
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='%234b8f49' d='M20 33Q3 32 4 14Q16 11 20 33M22 33Q18 17 33 7Q40 23 22 33'/%3E%3Cpath stroke='%23d7f49f' stroke-width='2' fill='none' d='M10 19L19 31M30 15L22 32'/%3E%3C/svg%3E") center/cover;
+}
+.cat-grid .grass:nth-child(3n)::before { transform: rotate(-16deg) scale(.78); }
+.cat-grid .grass:nth-child(4n)::before { transform: rotate(15deg) scaleX(-1); }
+.cat-grid .grass.cat-full {
+  background: repeating-linear-gradient(-45deg,#85b17e 0 3px,#91bc83 3px 8px);
+  box-shadow: inset 0 2px 5px #28552044;
+}
+.cat-grid .cat-full::before { width: 12%; border-radius: 50%; background: #56855b; }
+.cat-grid .kitten { background: radial-gradient(circle,#fffbe7,#ffe5a5 80%); }
+.cat-grid .cat-issue { outline: 4px solid #a83115; outline-offset: -4px; }
+.cat-grid button:focus-visible { outline-offset: -4px; }
+.cat-grid svg { width: 97%; height: 97%; }
+.cat-controls { width: min(100%,365px); display: flex; gap: 8px; }
+.cat-controls button { flex: 1; min-height: 47px; padding: 5px; box-shadow: inset 0 -3px #3c2a161a,0 2px var(--shade); }
+.cat-controls button:disabled { opacity: .52; }
 @media (max-height:640px) {
-  .cat-garden { gap:8px; }
-  .cat-garden p { font-weight:700; font-size:.88rem; line-height:1.2; min-height:2.4em; }
-  .cat-grid { width:min(100%,max(278px,48dvh)); margin:auto; }
+  .cat-garden { gap: 9px; }
+  .cat-grid { width: min(100% - 6px,47dvh); }
 }

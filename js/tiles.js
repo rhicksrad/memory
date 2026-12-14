@@ -51,6 +51,8 @@ const paintings = [
 // The cover layout is independent of shelf order, language and favorites.
 const positions = new Map(paintings.flatMap((group,i) => group.split(' ').map((name,slot) => [name,[i,slot]])));
 export function cover(id){
+  if(id==='shiraz')return {backgroundImage:'url("'+new URL('../assets/art/parlor/shiraz-garden.webp',import.meta.url).href+'")',backgroundSize:'cover',backgroundPosition:'center top'};
+  if(id==='portraits')return {backgroundImage:'url("'+new URL('../assets/art/parlor/guests-green.webp',import.meta.url).href+'")',backgroundSize:'150% 200%',backgroundPosition:'left top'};
   const [sheet,slot]=positions.get(id);
   const image=new URL('../assets/art/covers/'+(sheet+1)+'.webp',import.meta.url).href;
   const [x,y,right,bottom]=bounds(sheet,slot);
@@ -66,16 +68,31 @@ function bounds(sheet,slot){
     sheet===5?[0,306,612,907,1228,1536]:[0,307,614,921,1228,1536];
   return [x*.5+.019, (rows[y]+9)/1536,(x+1)*.5-.019,(rows[y+1]-9)/1536];
 }
-// The full library spans eight large sprite sheets. Keep the fixed picture
-// boxes, but only request art in or just below the viewport. The offline
-// installer still saves all eight independently of the current shelf.
+// Keep the fixed picture boxes but only request art near the viewport.
+// Shiraz uses the actual garden and three matching pieces from the board.
+function paintCover(el,id) {
+  Object.assign(el.style,cover(id));
+  if (id !== 'shiraz') return;
+  const sheet = new URL('../assets/art/parlor/shiraz.webp',import.meta.url).href;
+  el.style.position='relative';
+  for (const left of [14,39,64]) {
+    const fruit = document.createElement('span');
+    Object.assign(fruit.style,{
+      position:'absolute', width:'22%', aspectRatio:'1', left:left+'%', bottom:'4%',
+      background:'url("'+sheet+'") left top / 300% 200% no-repeat',
+      filter:'drop-shadow(0 1px 2px #201220dd)',
+    });
+    el.append(fruit);
+  }
+}
+
 export function coverObserver() {
   if (!globalThis.IntersectionObserver) return;
   return new IntersectionObserver((entries, observer) => {
     for (const {target,isIntersecting} of entries) {
       if (!isIntersecting || !target.isConnected) continue;
       observer.unobserve(target);
-      Object.assign(target.style, cover(target.dataset.painting));
+      paintCover(target,target.dataset.painting);
     }
   }, {rootMargin:'320px 0px'});
 }
@@ -87,6 +104,6 @@ export function illustration(id, observer) {
   if (observer) {
     el.dataset.painting=id;
     observer.observe(el);
-  } else Object.assign(el.style,cover(id));
+  } else paintCover(el,id);
   return el;
 }

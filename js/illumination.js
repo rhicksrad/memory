@@ -94,3 +94,27 @@ function bounds(x, y) {
     (y + 1) / 5 - 0.012,
   ];
 }
+
+// Choose from related book illustrations without consuming a game’s random seed.
+// Portrait action scenes have their own full-height painted playing fields.
+const tables = [
+  ['royal chess knights queens', [5,16]],
+  ['mill pegs draughts capture noughts four reversi', [4,12,1,11,10]],
+  ['freecell spider hearts spades colors gammon pyramid pairs dice bones race sow', [12,1,10,15,4,11]],
+  ['portraits cats lanterns', [20,8]],
+  ['paint shapes orchard streams maze flood pour', [4,11,2,12,20,10,1]],
+  ['letters guess finder jumble', [15,21,6,22]],
+  ['sudoku nonogram matchnum cages sums binary towers', [15,21,9,6,11]],
+  ['harbor locks pointers escape slide safe regions wires bridges loops stars', [4,8,3,7,11,6]],
+  ['rally curls pockets roll', [4,11,12,10]],
+  ['football', [17]],
+  ['fruit doubles balance chain spools boxes', [18,13,2,10,15,1]],
+];
+const byTable = new Map(tables.flatMap(([titles,folio])=>titles.split(' ').map((id,k)=>[id,{k,folio}])));
+export function tableScene(id,level) {
+  const entry=byTable.get(id);
+  if(!entry)return null;
+  const {k,folio}=entry;
+  const number=folio[(k+Math.floor((level-1)/3))%folio.length];
+  return 'url("'+new URL('../assets/art/folio/'+number+'.webp',import.meta.url).href+'")';
+}

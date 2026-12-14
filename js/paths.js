@@ -106,8 +106,14 @@ function exitGame(level, rng) {
   const { at } = pick(openings.filter(item => item.distance === distance), rng) || openings.at(-1);
   function move(s, a) {
     if (typeof a === 'number') return blocks[a] ? { ...s, selected: a } : null;
-    if (!moves(s.at).some(m => m.i === a.i && m.by === a.by)) return null;
-    return { at: shifted(s.at, a), selected: a.i };
+    let at = s.at;
+    // A longer drag may slide through several open squares, never a blocker.
+    for (let step = 0; step < Math.min(a.distance || 1, n); step++) {
+      if (!moves(at).some(m => m.i === a.i && m.by === a.by)) break;
+      at = shifted(at, a);
+      if (solved(at)) break;
+    }
+    return at === s.at ? null : { at, selected: a.i };
   }
   return { n, blocks, lane, moves, start: { at, selected: guidance.get(at.join('')).i }, move,
     solved: s => solved(s.at), hint: s => guidance.get(s.at.join('')) };
@@ -265,7 +271,12 @@ function exitBoard(game, s, ui) {
       t(b.vertical ? ['قطعهٔ عمودی ', 'Vertical block '] : ['قطعهٔ افقی ', 'Horizontal block ']) + num(i);
     const first = blocksAt(b, s.at[i], n)[0];
     const where = t(['، ردیف ', ', row ']) + num(row(first, n) + 1) + t(['، ستون ', ', column ']) + num(first % n + 1);
-    const el = button('block', piece('grip', i === 0 ? '➜' : ''), () => act(i), {
+    let dragged = false;
+    const el = button('block', piece('grip', i === 0 ? '➜' : ''), e => {
+      // A blocked drag still emits a click. Keep its explanation and avoid
+      // silently changing the selection or adding an undo step.
+      if (!dragged || !e.detail) act(i);
+    }, {
       'data-block': i, 'data-axis': b.vertical ? 'y' : 'x', 'aria-label': label + where,
     });
     el.style.gridColumn = first % n + 1 + ' / span ' + (b.vertical ? 1 : b.size);
@@ -274,10 +285,29 @@ function exitBoard(game, s, ui) {
     select(el, s.selected === i);
     const axis = b.vertical ? 'clientY' : 'clientX';
     let start;
-    el.addEventListener('pointerdown', e => { start = e[axis]; el.setPointerCapture(e.pointerId); });
-    el.addEventListener('pointerup', e => {
+    el.addEventListener('pointerdown', e => {
+      if (!e.isPrimary || e.button) return;
+      dragged = false;
+      start = e[axis];
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointermove', e => {
+      if (start == null || !e.isPrimary) return;
       const delta = e[axis] - start;
-      if (Math.abs(delta) > 18) act({ i, by: Math.sign(delta) });
+      const far = game.move(s, { i, by: Math.sign(delta), distance: n });
+      if (!far) return el.style.removeProperty('translate');
+      const limit = Math.abs(far.at[i] - s.at[i]) * board.clientWidth / n;
+      const offset = Math.sign(delta) * Math.min(limit, Math.abs(delta));
+      el.style.translate = b.vertical ? '0 ' + offset + 'px' : offset + 'px 0';
+    });
+    el.addEventListener('pointercancel', () => { start = null; el.style.removeProperty('translate'); });
+    el.addEventListener('pointerup', e => {
+      if (start == null || !e.isPrimary) return;
+      const delta = e[axis] - start;
+      start = null;
+      el.style.removeProperty('translate');
+      dragged = Math.abs(delta) > 18;
+      if (dragged) act({ i, by: Math.sign(delta), distance: Math.max(1, Math.round(Math.abs(delta) * n / board.clientWidth)) });
     });
     board.append(el);
   });
@@ -331,7 +361,20 @@ function arrowBoard(game, s, ui, leaving) {
       head.style.setProperty('--dy', dy * end + 'px');
       head.classList.add('paths-flying');
     }
-    svg.append(stem, head);
+    const glint = stem.cloneNode();
+    glint.setAttribute('stroke', '#ffffff6b');
+    glint.setAttribute('stroke-width', 5);
+    glint.setAttribute('transform', 'translate(-2 -3)');
+    head.append(vector('path', {
+      transform: 'translate(' + x + ' ' + y + ') rotate(' + dir * 90 + ')',
+      d: 'M0 -30L-20 0 0 -7Z', fill: '#fff6',
+    }));
+    svg.append(stem, glint, head);
+    if (k !== leaving && path.length > 1) {
+      const [cx, cy] = points[0];
+      svg.append(vector('circle', { cx, cy, r: 14, fill: color }),
+        vector('circle', { cx, cy, r: 6, fill: '#ffe7ad' }));
+    }
     if (k === leaving) return;
     path.forEach((i, j) => {
       const el = button('arrow', '', () => act(k), {
@@ -364,11 +407,17 @@ function spoolBoard(game, s, ui) {
     });
     select(buttonEl, i === s.selected);
     buttonEl.classList.toggle('paths-sorted', stack.length === capacity && same(stack));
+    const selected = s.stacks[s.selected];
+    if (selected && i !== s.selected && stack.length < capacity && (!stack.length || stack.at(-1) === selected.at(-1)))
+      buttonEl.classList.add('paths-fit');
+    if (!selected && !stack.length) buttonEl.disabled = true;
     board.append(buttonEl);
   });
+  const complete = s.stacks.filter(stack => stack.length === capacity && same(stack)).length;
   tell(s.previous ? ['با راهنما یا برگردان یک گام به عقب بروید.', 'Try Undo or Hint to go back a step.']
-    : s.selected === -1 ? ['یک قرقرهٔ بالایی را انتخاب کنید.', 'Choose a top spool.']
-    : ['میلهٔ خالی یا همرنگ را بزنید.', 'Choose an empty spindle or a matching top.']);
+    : s.selected === -1 ? ['قرقرهٔ بالایی را بزنید یا بکشید.', 'Tap or drag a top spool.']
+    : ['میلهٔ خالی یا همرنگ را بزنید.', 'Choose an empty spindle or a matching top.'],
+    num(complete) + ' / ' + num(game.colors));
 }
 
 function play(ctx, id) {
@@ -389,7 +438,7 @@ function play(ctx, id) {
   const board = h('div', { class: 'paths-board', dir: 'ltr' });
   const tray = h('div', { class: 'paths-tray', dir: 'ltr' });
   if (game.n) board.style.setProperty('--paths-n', game.n);
-  const tell = (pair, extra = '') => status.replaceChildren(t(pair), extra && h('bdi', { dir: 'ltr' }, extra));
+  const tell = (pair, extra = '') => status.replaceChildren(h('span', {}, t(pair)), extra && h('bdi', { dir: 'ltr' }, extra));
   const hint = button('hint paths-first', t(['راهنما', 'Hint']), () => act(game.hint(current()), true));
   const undo = button('undo', t(['برگردان', 'Undo']), () => {
     if (!steps.length) return;
@@ -432,7 +481,15 @@ function play(ctx, id) {
   function act(a, helped = false) {
     if (game.solved(current())) return;
     if (helped) ctx.assist?.('hint');
-    if (a === 'undo') return reverse();
+    if (a === 'undo') {
+      // Hint should undo a stranded transfer, even if the player has since
+      // selected several spindles. Skip those taps without extra sounds.
+      while (history.length > 1 && current().stacks === history.at(-2).stacks) {
+        history.pop();
+        steps.pop();
+      }
+      return reverse();
+    }
     const before = current();
     if (!add(a)) {
       if (!helped) ctx.assist?.('miss');
@@ -454,6 +511,37 @@ function play(ctx, id) {
         ctx.burst?.(rect.x + rect.width / 2, rect.y + rect.height / 2, 'spark');
       }
     }
+  }
+  if (id === 'spools') {
+    let drag;
+    board.addEventListener('pointerdown', e => {
+      const spindle = e.target.closest('[data-spindle]');
+      if (!e.isPrimary || e.button || !spindle) return;
+      const from = Number(spindle.dataset.spindle);
+      if (current().stacks[from].length) drag = { id: e.pointerId, from, x: e.clientX, y: e.clientY };
+    });
+    board.addEventListener('pointermove', e => {
+      if (drag?.id !== e.pointerId || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 10) return;
+      board.setPointerCapture(e.pointerId);
+      const spindle = board.children[drag.from];
+      const reel = spindle.querySelector('.paths-reel:last-child');
+      spindle.classList.add('paths-lift');
+      reel.style.translate = (e.clientX - drag.x) + 'px ' + (e.clientY - drag.y) + 'px';
+    });
+    const release = e => {
+      if (drag?.id !== e.pointerId) return;
+      const { from } = drag;
+      drag = null;
+      const spindle = board.children[from];
+      if (!spindle.classList.contains('paths-lift')) return;
+      spindle.classList.remove('paths-lift');
+      spindle.querySelector('.paths-reel:last-child').style.removeProperty('translate');
+      const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-spindle]');
+      if (e.type === 'pointerup' && target && target !== spindle && board.contains(target))
+        act({ from, to: Number(target.dataset.spindle) });
+    };
+    board.addEventListener('pointerup', release);
+    board.addEventListener('pointercancel', release);
   }
   if (id === 'escape') panel.addEventListener('keydown', e => {
     const i = current().selected;

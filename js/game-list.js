@@ -12,6 +12,8 @@ export const games = [
     ['نقطه‌ای را برای نشانه‌گیری لمس کنید و توپ را پرتاب کنید. با کمک دیوارها همهٔ آجرها را بزنید.', 'Tap to aim, then launch the ball. Bounce it off the walls to clear every brick.']],
   ['nonogram', ['تصویر پنهان', 'Nonograms'],
     ['عددها طول دسته‌های رنگی را نشان می‌دهند. بین دو دسته یک خانه یا بیشتر خالی بگذارید. از ردیف‌های کامل شروع کنید.', 'Paint the squares to reveal a picture. Each number tells you how many squares to paint together. Leave a gap between groups. Start with a full row.']],
+  ['shiraz', ['باغ شیراز', 'Shiraz Garden'],
+    ['دو مهرهٔ کنار هم را لمس کنید یا یکی را روی دیگری بکشید تا جایشان عوض شود. سه مهرهٔ یکسان یا بیشتر را در یک ردیف یا ستون کنار هم بچینید تا جمع شوند. هر چند حرکت که بخواهید فرصت دارید.', 'Tap two neighboring pieces or drag one onto the other to swap them. Line up three or more alike in a row or column to collect them. Take as many moves as you like.']],
   ['pour', ['مرتب کردن', 'Water Sort'],
     ['یک لوله و سپس لوله‌ای خالی یا همرنگ را لمس کنید. هر رنگ را در لولهٔ جداگانه جمع کنید.', 'Tap a tube, then an empty tube or one with the same color on top. Put each color in its own tube.']],
   ['four', ['چهار در خط', 'Four in a Row'],
@@ -36,11 +38,11 @@ export const games = [
   ...pathsGames, ...pierGames, ...royalGames, ...catsGames,
 ].map(([id, title, help]) => ({id, title, help}));
 
-// One shelf per game. "All games" keeps the familiar first row in place.
+// Each game belongs to one shelf. The full library follows the order above.
 export const shelves = [
   ['cards',['ورق','Cards'],'solitaire freecell spider pyramid pairs hearts spades colors'],
   ['arcade',['سرگرمی','Arcade'],'bounce orchard flutter stack roll clouds fruit sand catch chimes echo balloons sails orbit rally pockets curls football bullseye'],
-  ['puzzles',['معما','Puzzles'],'nonogram pour streams maze slide flood lanterns paint shapes safe regions bridges wires loops stars locks frogs pegs escape pointers spools harbor cats'],
+  ['puzzles',['معما','Puzzles'],'nonogram shiraz pour streams maze slide flood lanterns paint shapes safe regions bridges wires loops stars locks frogs pegs escape pointers spools harbor cats'],
   ['numbers',['عددها','Numbers'],'sudoku doubles chain cages sums matchnum towers binary balance'],
   ['board',['رومیزی','Board games'],'four reversi boxes royal chess gammon noughts draughts sow dice bones race capture knights queens mill'],
   ['words',['واژه‌ها','Words'],'letters guess finder jumble portraits'],

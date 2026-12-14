@@ -160,11 +160,13 @@ export function royalResult(p,earlier=[],moves=royalMoves(p)) {
 const worth = {P:100,N:320,B:330,R:500,Q:900,K:0,'.':0};
 const value = piece => worth[piece.toUpperCase()];
 function evaluation(p) {
-  let balance=0;
+  let balance=0, men=0, major=0;
   for (let i=0;i<64;i++) {
     const piece=p.board[i];
     if (piece==='.') continue;
     const team=side(piece), kind=piece.toUpperCase();
+    if (kind!=='K') men++;
+    if (kind==='Q'||kind==='R') major=team;
     const centre=7-Math.abs(file(i)-3.5)-Math.abs(row(i)-3.5);
     const step=team===white?6-row(i):row(i)-1;
     let bonus=centre;
@@ -172,6 +174,18 @@ function evaluation(p) {
     if (kind==='N'||kind==='B') bonus=centre*6;
     if (kind==='K') bonus=-centre*4+([2,6].includes(file(i))?20:0);
     balance+=team*(worth[kind]+bonus);
+  }
+  // In a bare king ending, castling safety has stopped mattering. Restrict
+  // the lone king to the edge and bring our king up to support the mate.
+  if (men===1 && major) {
+    const ownKing=p.board.indexOf(own('K',major)), foe=p.board.indexOf(own('K',-major));
+    const dx=Math.abs(file(ownKing)-file(foe)), dy=Math.abs(row(ownKing)-row(foe));
+    const edge=Math.min(file(foe),7-file(foe),row(foe),7-row(foe));
+    const replies=royalMoves({...p,turn:-major});
+    if (!replies.length && p.turn===-major && !royalCheck(p)) return 0;
+    if (p.turn===-major && replies.some(m=>p.board[m.to]!=='.')) return 0;
+    const material=p.board.includes(own('Q',major))?worth.Q:worth.R;
+    return major*p.turn*(material+150-40*edge-22*replies.length-10*(dx+dy)-15*Math.max(dx,dy));
   }
   return balance*p.turn;
 }
@@ -265,7 +279,7 @@ function figure(piece) {
   el.setAttribute('aria-hidden','true');
   el.setAttribute('class',side(piece)===white?'royal-white':'royal-black');
   el.innerHTML=woodcuts[piece.toUpperCase()]+'<path d="M16 49H48L53 55V59H11V55Z"/>'+
-    '<path class="royal-line" d="M19 54H45"/>';
+    '<path class="royal-gold" d="M16 54H48M23 46H41"/>';
   return el;
 }
 
@@ -275,6 +289,73 @@ function notation(p,move,num) {
     return move.to>move.from?'O-O':'O-O-O';
   const mark=p.board[move.to]!=='.' || move.to===p.ep && p.board[move.from].toUpperCase()==='P'?' × ':' → ';
   return coordinate(move.from,num)+mark+coordinate(move.to,num)+(move.promote?' = '+move.promote:'');
+}
+
+// Rebuild the score sheet from saved turns so undo and old games agree.
+function journal(positions,t,num) {
+  if (positions.length<2) return null;
+  const sheet = h('details',{class:'royal-history'},
+    h('summary',{},t(['حرکت‌ها','Move history'])+' · '+num(positions.length-1)));
+  // Keep long games cheap to redraw while the sheet is folded away.
+  sheet.addEventListener('toggle',()=>{
+    if (sheet.open && !sheet.querySelector('ol')) sheet.append(historyRows(positions,t,num));
+  });
+  return sheet;
+}
+function historyRows(positions,t,num) {
+  const turns=[];
+  for (let i=1;i<positions.length;i+=2) {
+    const turn=h('li',{},h('span',{},num((i+1)/2)));
+    for (const j of [i,i+1]) {
+      const before=positions[j-1], move=positions[j]?.last;
+      if (!move) continue;
+      const piece=before.board[move.from];
+      turn.append(h('span',{},figure(piece),
+        h('span',{class:'sr-only'},t(names[piece.toUpperCase()])),notation(before,move,num)));
+    }
+    turns.push(turn);
+  }
+  return h('ol',{dir:'ltr'},turns.reverse());
+}
+
+// A short press still activates the native button. Only start moving after
+// crossing a small threshold, and never commit an illegal or cancelled drop.
+function dragPieces(stage,p,moves,select,redraw) {
+  let drag=null;
+  stage.onpointerdown=e=>{
+    const cell=e.target.closest('[data-square]');
+    if (!cell||!e.isPrimary||e.button!==0) return;
+    const from=Number(cell.dataset.square), options=moves.filter(m=>m.from===from);
+    if (!options.length) return;
+    cell.setPointerCapture(e.pointerId);
+    drag={cell,from,options,id:e.pointerId,x:e.clientX,y:e.clientY,box:stage.getBoundingClientRect()};
+  };
+  stage.onpointermove=e=>{
+    if (drag?.id!==e.pointerId) return;
+    const {box,cell,x,y,options}=drag;
+    const dx=e.clientX-x, dy=e.clientY-y;
+    if (!drag.active) {
+      if (Math.hypot(dx,dy)<8) return;
+      drag.active=true;
+      stage.querySelectorAll('.royal-dot,.royal-capture').forEach(node=>node.classList.remove('royal-dot','royal-capture'));
+      cell.classList.add('royal-lift');
+      for (const {to} of options) stage.children[to].classList.add(p.board[to]==='.'?'royal-dot':'royal-capture');
+    }
+    cell.firstChild.style.transform='translate('+dx+'px,'+dy+'px) scale(1.08)';
+    stage.querySelector('.royal-over')?.classList.remove('royal-over');
+    drag.to=square(Math.floor((e.clientX-box.left)*8/box.width),Math.floor((e.clientY-box.top)*8/box.height));
+    if (options.some(m=>m.to===drag.to)) stage.children[drag.to].classList.add('royal-over');
+  };
+  stage.onpointerup=stage.onpointercancel=e=>{
+    if (drag?.id!==e.pointerId) return;
+    const drop=drag;
+    drag=null;
+    if (!drop.active||!stage.isConnected) return;
+    const {box}=drop;
+    const to=square(Math.floor((e.clientX-box.left)*8/box.width),Math.floor((e.clientY-box.top)*8/box.height));
+    if (e.type==='pointerup'&&drop.options.some(m=>m.to===to)) select(to,drop.from);
+    else redraw();
+  };
 }
 
 export function royal(ctx) {
@@ -293,7 +374,7 @@ export function royal(ctx) {
     s.hint=null;
   };
 
-  function play(move) {
+  function play(move,dragged=false) {
     if (finished) return;
     const p=here();
     const capture=p.board[move.to]!=='.' || (move.to===p.ep && p.board[move.from].toUpperCase()==='P');
@@ -301,7 +382,7 @@ export function royal(ctx) {
     pick(null);
     ctx.sound?.(capture?'good':p.turn===white?'tap':'turn');
     save();
-    draw(true);
+    draw(true,dragged);
     if (capture && !short() && !finished) {
       const rect=root.querySelector('[data-square="'+move.to+'"]').getBoundingClientRect();
       ctx.burst?.(rect.x+rect.width/2,rect.y+rect.height/2,'spark');
@@ -318,7 +399,7 @@ export function royal(ctx) {
     save();draw();
   }
 
-  function draw(animate=false) {
+  function draw(animate=false,dragged=false) {
     clearTimeout(timer);
     const keyboard=root.contains(document.activeElement) && document.activeElement.matches(':focus-visible');
     const p=here(), moves=royalMoves(p), earlier=s.positions.slice(0,-1).map(pos=>royalKey(pos));
@@ -334,7 +415,7 @@ export function royal(ctx) {
       waiting?t(['نوبت سیاه است…','Black is thinking…']):
       s.promotion?t(['مهرهٔ جدید را انتخاب کنید.','Promote your pawn.']):
       s.hint?t(['حرکت پیشنهادی','Try this move']):
-      s.selected!=null?t(['یک خانهٔ مشخص را بزنید.','Tap a marked square.']):
+      s.selected!=null?t(names[p.board[s.selected].toUpperCase()])+' · '+t(['مقصدها','Destinations'])+' '+num(new Set(selected.map(m=>m.to)).size):
       checked?t(['کیش هستید. شاه را نجات دهید.','In check. Protect your king.']):
       computerMove?t(['حرکت سیاه','Black played']):
       t(['سفید بازی می‌کنید. مهره‌ای را بزنید.','You play White. Pick a piece.']);
@@ -343,14 +424,15 @@ export function royal(ctx) {
     const status=h('p',{class:'royal-status',role:'status'},message,
       notationText&&h('b',{dir:'ltr'},notationText));
     const stage=h('div',{class:'royal-board',dir:'ltr'});
-    function select(i) {
+    function select(i,from=null) {
       if (finished||waiting||result) return;
       if (side(p.board[i])===white) {
         pick(s.selected===i?null:i);
       } else {
-        const options=selected.filter(m=>m.to===i);
+        const options=from==null?selected.filter(m=>m.to===i):moves.filter(m=>m.from===from&&m.to===i);
         if (!options.length) return;
-        if (options.length===1) return play(options[0]);
+        if (options.length===1) return play(options[0],from!=null);
+        if (from!=null) pick(from);
         s.promotion=options;
       }
       ctx.sound?.('tap');save();draw();
@@ -367,17 +449,20 @@ export function royal(ctx) {
       if (danger) classes.push('royal-check');
       if (target) classes.push(empty?'royal-dot':'royal-capture');
       if (s.hint?.to===i) classes.push('royal-tip');
-      if (animate && p.last?.to===i) classes.push('royal-land');
+      const landing=animate&&!dragged&&p.last?.to===i;
+      if (landing) classes.push('royal-land');
       const color=side(piece)===white?['سفید','White']:['سیاه','Black'];
       const type=names[piece.toUpperCase()];
       const name=empty?t(['خانه','Square']):t([type[0]+' '+color[0],color[1]+' '+type[1]]);
       stage.append(h('button',{
         type:'button',class:classes.join(' '),'data-square':i,'data-coord':coordinate(i,String),
+        style:landing?'--dx:'+(file(p.last.from)-file(i))*110+'%;--dy:'+(row(p.last.from)-row(i))*110+'%':null,
         'aria-label':name+' '+position+(target?t(['، مقصد',', destination']):''),
         'aria-pressed':String(s.selected===i),disabled:!!result||waiting||!!s.promotion||(!target&&!legal),
         onClick:()=>select(i),
       },!empty&&figure(piece)));
     }
+    if (!waiting&&!result&&!s.promotion) dragPieces(stage,p,moves,select,draw);
     const actions=h('div',{class:'royal-actions'});
     if (s.promotion) {
       for (const move of s.promotion) {
@@ -401,13 +486,13 @@ export function royal(ctx) {
         if (ctx.ease?.()) return;
         s=fresh(s.strength);save();draw();
       },'again');
-      actions.append(result?again:hint,button(t(['برگردان','Undo']),undo,'undo',s.positions.length<2),difficulty);
+      if (!victory) actions.append(result?again:hint,button(t(['برگردان','Undo']),undo,'undo',s.positions.length<2),difficulty);
     }
     const axis=(name,labels)=>h('div',{class:'royal-'+name,'aria-hidden':'true'},
       labels.map(text=>h('span',{},text)));
     const frame=h('div',{class:'royal-frame',dir:'ltr'},
       axis('ranks',[8,7,6,5,4,3,2,1].map(n=>num(n))),stage,axis('files',[...'ABCDEFGH']));
-    root.replaceChildren(h('div',{class:'royal-game'},status,frame,actions));
+    root.replaceChildren(h('div',{class:'royal-game'},status,frame,actions,journal(s.positions,t,num)));
     const first=root.querySelector('[data-coord="E2"]:enabled') || root.querySelector('button:enabled');
     first?.classList.add('royal-first');
     if (keyboard && !victory) {

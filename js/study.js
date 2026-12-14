@@ -209,12 +209,43 @@ function rectangles(level, rng, adaptive) {
     if (found.length !== 1 || groups[id].length !== area.length || area.some(j => s.tiles[j])) return null;
     return { tiles: s.tiles.map((v, j) => area.includes(j) ? id + 1 : v), from: -1 };
   }
+  // The clues can admit more than one partition. Keep a player's rectangles
+  // if the other clues still fit, even when the seed used a different tiling.
+  const corners = (area, i) => {
+    const a = area[0], b = area.at(-1);
+    return [a, b, a - a % n + b % n, b - b % n + a % n].includes(i);
+  };
+  let options;
+  function complete(s) {
+    options ??= groups.map((g, j) => {
+      const result = [g];
+      for (const a of seq(n * n)) for (let width = 1; width <= n - a % n; width++) {
+        const height = g.length / width;
+        if (!Number.isInteger(height) || row(a, n) + height > n) continue;
+        const area = rectangle(a, a + width - 1 + (height - 1) * n, n);
+        if (area.includes(tags[j]) && tags.filter(k => area.includes(k)).length === 1 &&
+            (area[0] !== g[0] || area.at(-1) !== g.at(-1))) result.push(area);
+      }
+      return result;
+    });
+    const open = options.filter((_, j) => !s.tiles[tags[j]]);
+    function fit(rest) {
+      if (!rest.length) return [];
+      const [choices, ...others] = rest.sort((a, b) => a.length - b.length);
+      for (const area of choices) {
+        const tail = fit(others.map(list => list.filter(other => !other.some(i => area.includes(i)))));
+        if (tail) return [area, ...tail];
+      }
+    }
+    return fit(open.map(list => list.filter(area => area.every(i => !s.tiles[i]))));
+  }
   function hint(s) {
     const wrong = s.tiles.findIndex((v, i) => v && !groups[v - 1].includes(i));
-    if (wrong !== -1) return wrong;
-    const group = groups.find(g => !s.tiles[g[0]]);
-    if (s.from === -1) return group[0];
-    return s.from === group[0] ? group.at(-1) : s.from;
+    const remaining = wrong < 0 ? groups.filter(g => !s.tiles[g[0]]) : complete(s);
+    if (!remaining) return wrong;
+    if (s.from < 0) return remaining[0][0];
+    const group = remaining.find(g => corners(g, s.from));
+    return group ? group[0] + group.at(-1) - s.from : s.from;
   }
   return { n, groups, tags, start, hint, move, solved: s => s.tiles.every(Boolean),
     invalid: ['فقط یک عدد و به همان تعداد خانه لازم است.', 'Include one number and that many empty squares.'],
@@ -395,10 +426,41 @@ function bridgeBoard(level, rng, adaptive) {
     }
     return { from: -1, links: changed(s.links, a.edge, a.value) };
   }
+  // A different network may satisfy every clue. Search only when the
+  // existing links disagree with the generated solution. Fill one island
+  // at a time, pruning blocked crossings and unreachable degrees.
+  const ends = edges.map(edge => edge.map(i => islands.indexOf(i)));
+  const crossing = edges.map((_, i) => seq(edges.length).filter(j => crosses(i, j)));
+  const incident = islands.map((_, j) => seq(edges.length).filter(i => ends[i].includes(j)));
+  function completion(start) {
+    const tried = new Set();
+    function extend(links) {
+      const key = links.join('');
+      if (tried.has(key)) return;
+      tried.add(key);
+      const left = goals.map((v, j) => v - sum(incident[j].map(i => links[i])));
+      let choices;
+      for (const j of seq(islands.length)) {
+        if (!left[j]) continue;
+        const free = incident[j].filter(i => links[i] < 2 && ends[i].every(k => left[k]) &&
+          !crossing[i].some(k => links[k]));
+        if (sum(free.map(i => Math.min(2 - links[i], ...ends[i].map(k => left[k])))) < left[j]) return;
+        if (!choices || free.length < choices.length) choices = free;
+      }
+      if (!choices) return solved({ links }) ? links : null;
+      for (const i of choices) {
+        const result = extend(changed(links, i, links[i] + 1));
+        if (result) return result;
+      }
+    }
+    return extend(start);
+  }
   function hint(s) {
-    let i = answer.findIndex((v, j) => v < s.links[j]);
-    if (i < 0) i = answer.findIndex((v, j) => v > s.links[j]);
-    return { edge: i, value: answer[i] };
+    const wrong = answer.findIndex((v, j) => v < s.links[j]);
+    const solution = wrong < 0 ? answer : completion(s.links);
+    if (!solution) return { edge: wrong, value: answer[wrong] };
+    const edge = solution.findIndex((v, j) => v > s.links[j]);
+    return { edge, value: solution[edge] };
   }
   return { n, islands, edges, goals, answer, full, degree, start: { from: -1, links: zeros(edges.length) },
     solved, move, hint, invalid: ['پل‌ها نباید از هم بگذرند یا از عدد جزیره بیشتر شوند.', 'Choose a clear straight path with room at both ends.'],
@@ -430,10 +492,13 @@ function wireBoard(level, rng, adaptive) {
   }
   function hint(s) {
     const oriented = paths.map((p, k) => s.lines[k][0] === p.at(-1) ? [...p].reverse() : p);
-    const wrong = s.lines.findIndex((p, k) => !p.every((v, i) => oriented[k][i] === v));
-    if (wrong !== -1) return s.lines[wrong][0];
+    for (const [k, line] of s.lines.entries()) {
+      const wrong = line.findIndex((v, i) => oriented[k][i] !== v);
+      if (wrong > 0) return line[wrong - 1];
+    }
     const j = s.active !== -1 ? s.active : s.lines.findIndex(p => !closed(p));
-    return oriented[j][s.active === j ? s.lines[j].length : 0];
+    // Resume a paused wire at its loose end instead of redrawing it.
+    return s.active === j ? oriented[j][s.lines[j].length] : s.lines[j].at(-1) ?? oriented[j][0];
   }
   return { n, paths, endpoints, owner, closed, start, move, hint,
     solved: s => s.lines.every(closed) && s.lines.flat().length === n * n,
@@ -551,8 +616,12 @@ function starBoard(level, rng) {
     return blocked(s, i) ? null : [...s, i];
   }
   function hint(s) {
-    const solution = solutions.find(candidate => s.every(i => candidate.includes(i)));
-    return solution ? solution.find(i => !s.includes(i)) : s.at(-1);
+    let best, kept = -1;
+    for (const candidate of solutions) {
+      const count = s.filter(i => candidate.includes(i)).length;
+      if (count > kept) { best = candidate; kept = count; }
+    }
+    return s.findLast(i => !best.includes(i)) ?? best.find(i => !s.includes(i));
   }
   return { n, areas, answer, solutions, blocked, start: [], move, hint, solved: s => s.length === n,
     invalid: ['ستاره‌ها باید ردیف، ستون و بخش جدا داشته باشند و به هم نرسند.', 'Leave space between stars and use each row, column and region once.'],
@@ -637,6 +706,26 @@ function routes(board, n, paths) {
   board.append(svg);
 }
 
+// Draw a facade with one window row per floor. The number remains a real
+// text node above it for large type, contrast and screen-reader labels.
+function tower(value, n) {
+  const face = text('', 'facade');
+  face.setAttribute('aria-hidden', 'true');
+  const floor = 42 / n, top = 58 - value * floor;
+  const windows = seq(value).map(i => {
+    const y = top + i * floor + 2;
+    return '<path d="M15 ' + y + 'h6m5 0h6m5 0h5" stroke-width="' + floor * .47 + '" stroke="#fff5ba"/>';
+  });
+  face.innerHTML = `<svg viewBox="0 0 64 64">
+    <path d="M17 ${top}v-6h11v-6h5v6h7v6" fill="#215069"/>
+    <path d="M10 ${top}H45V59H10Z" fill="#366d86"/>
+    <path d="M45 ${top}l10 4V59H45Z" fill="#193f59"/>
+    ${windows.join('')}
+    <path d="M8 ${top}H46l10 4M5 59H59" fill="none" stroke="#24516a" stroke-width="3" stroke-linejoin="round"/>
+  </svg>`;
+  return face;
+}
+
 function numberGrid(game, s, ui) {
   const { id, n, clues, given, groups, targets, digits } = game;
   const { t, num, board, cell, key, tray, tell } = ui;
@@ -645,6 +734,8 @@ function numberGrid(game, s, ui) {
   const width = n + edge + Number(towers);
   board.style.setProperty('--study-n', width);
   const regions = given.map((_, i) => groups.findIndex(g => g.includes(i)));
+  const values = rowsAndColumns(s.tiles, n);
+  const selected = k => s.active >= 0 && (k === row(s.active, n) || k === n + s.active % n);
   for (const slot of seq(width * width)) {
     const x = slot % width - edge, y = row(slot, width) - edge;
     if (x < 0 || y < 0 || x === n || y === n) {
@@ -653,7 +744,15 @@ function numberGrid(game, s, ui) {
       else {
         const clue = clues[col ? x + n : y], side = Number(x === n || y === n);
         const arrow = col ? side ? '↑' : '↓' : side ? '←' : '→';
-        board.append(text([num(towers ? clue[side] : clue), text(arrow, 'arrow')], 'clue'));
+        const k = col ? x + n : y;
+        const goal = towers ? clue[side] : clue;
+        const tag = text([num(goal), text(arrow, 'arrow')], 'clue');
+        if (selected(k)) tag.classList.add('study-axis');
+        if (!values[k].includes(0)) {
+          const actual = towers ? pairView(values[k])[side] : sum(values[k]);
+          tag.classList.add(actual === goal && distinct(values[k]) ? 'study-met' : 'study-crossed');
+        }
+        board.append(tag);
       }
       continue;
     }
@@ -673,18 +772,22 @@ function numberGrid(game, s, ui) {
     });
     tile.dataset.value = label ? String(value) : '';
     if (g >= 0) boundary(tile, i, regions, n);
-    if (towers && value) tile.style.setProperty('--study-height', (value / n) * 80 + '%');
+    if (selected(y) || selected(n + x)) tile.classList.add('study-peer');
+    if (!binary && value && !given[i] && [y, n + x].some(k => values[k].filter(v => v === value).length > 1))
+      tile.classList.add('study-conflict');
+    if (towers && value) tile.prepend(tower(value, n));
   }
   if (id === 'cages') board.append(text('', 'boxes'));
   if (!binary) {
     for (const v of [...digits, 0]) tray.append(key(v ? num(v) : '⌫', { value: v }, 'digit', v ? null : t(['پاک کردن', 'Erase'])));
   }
   const warning = !game.legal(s) || !s.tiles.includes(0);
+  const count = num(s.tiles.filter(Boolean).length) + ' / ' + num(n * n);
   tell(warning ? ['یک خانه را عوض کنید یا راهنما را بزنید.', 'Check your entries or tap Hint.']
     : binary ? ['با لمس خانه، صفر و یک را عوض کنید.', 'Tap a square to cycle through 0, 1 and blank.']
     : sums ? ['جمع هر خط باید برابر عدد کنار پیکان باشد.', 'Make each line add up to its arrow clue.']
     : towers ? ['از هر طرف چند برج دیده می‌شود؟', 'How many towers can you see from each side?']
-    : ['به جمع هر رنگ و کادرهای دو در دو دقت کنید.', 'Match each color’s sum. Check the 2 × 2 boxes.']);
+    : ['به جمع هر رنگ و کادرهای دو در دو دقت کنید.', 'Match each color’s sum. Check the 2 × 2 boxes.'], count);
 }
 
 function drawLoop(game, s, ui) {
@@ -725,12 +828,22 @@ function drawLock(game, s, ui) {
   const { t, num, board, cell, key, tray, tell } = ui;
   const entry = h('div', { class: 'study-code' }, seq(n).map(i => text(s.entry[i] ? num(s.entry[i]) : '·', 'slot')));
   const keypad = h('div', { class: 'study-keypad' });
-  keypad.style.gridTemplateColumns = 'repeat(' + Math.ceil(digits.length / 2) + ', 1fr)';
-  for (const v of digits) keypad.append(cell(v, num(v), { disabled: s.entry.includes(v) || s.entry.length === n, label: num(v), noPosition: true }));
+  const columns = Math.ceil(digits.length / 2);
+  keypad.style.gridTemplateColumns = 'repeat(' + 2 * columns + ', 1fr)';
+  for (const v of digits) {
+    const digit = cell(v, num(v), { disabled: s.entry.includes(v) || s.entry.length === n, label: num(v), noPosition: true });
+    digit.style.gridColumn = v === columns + 1 && digits.length % 2 ? '2 / span 2' : 'span 2';
+    keypad.append(digit);
+  }
   const guesses = h('div', { class: 'study-attempts' },
     h('div', { class: 'study-guess' }, t(['حدس', 'Guess']), text(t(['درست', 'Exact']), 'exact'), text(t(['جای دیگر', 'Elsewhere']), 'elsewhere')),
     [...s.guesses].reverse().map(g => h('div', { class: 'study-guess' },
       text(g.code.map(v => num(v)).join(' '), 'entry'), text(num(g.exact), 'exact'), text(num(g.misplaced), 'elsewhere'))));
+  if (!s.guesses.length) {
+    const note = text(t(['جای درست یا جای دیگر؟ پس از حدس، نتیجه اینجا می‌آید.', 'Check your first guess to see which digits fit.']), 'empty-log');
+    note.dir = 'auto';
+    guesses.append(note);
+  }
   board.append(entry, keypad, guesses);
   const undo = key(t(['پاک کردن', 'Erase']), 0, 'erase'), check = key(t(['بررسی', 'Check']), 'check', 'check');
   undo.disabled = !s.entry.length;
@@ -755,7 +868,8 @@ function drawGrid(game, s, ui) {
     const arrows = ['↑', '→', '↓', '←'];
     const names = [['بالا', 'Up'], ['راست', 'Right'], ['پایین', 'Down'], ['چپ', 'Left']];
     for (const dir of [3, 0, 2, 1]) tray.append(key(arrows[dir], dir, 'slide', t(names[dir])));
-    tell(['کاشی‌ها را بلغزانید تا به ' + num(game.goal) + ' برسید.', 'Slide and merge to make ' + num(game.goal) + '.']);
+    tell(['کاشی‌ها را بلغزانید تا به ' + num(game.goal) + ' برسید.', 'Slide and merge to make ' + num(game.goal) + '.'],
+      num(Math.max(...s)) + ' / ' + num(game.goal));
   } else if (id === 'chain') {
     game.values.forEach((v, i) => {
       const tile = cell(i, num(v), { selected: s.includes(i), cls: 'study-dot', label: num(v) });
@@ -763,7 +877,7 @@ function drawGrid(game, s, ui) {
       if (s.at(-1) === i) tile.classList.add('study-head');
     });
     routes(board, n, [[s, '#18594d', 14]]);
-    tell(['زنجیرهٔ همسان بسازید. ', 'Join matching neighbors. '], num(s.length) + ' / ' + num(game.goal));
+    tell(['با لمس یا کشیدن همسان‌ها را وصل کنید.', 'Tap or drag through matching numbers.'], num(s.length) + ' / ' + num(game.goal));
   } else if (id === 'safe') {
     s.tiles.forEach((v, i) => {
       const count = game.clues[i];
@@ -773,7 +887,8 @@ function drawGrid(game, s, ui) {
       });
       if (v === 1) tile.style.color = ['#51776e', ...cable][count] || '#67314e';
     });
-    const flag = key('⚑ ' + t(['پرچم', 'Flag']), 'flag', 'flag');
+    const marked = s.tiles.filter(v => v === 2).length;
+    const flag = key('⚑ ' + t(['پرچم', 'Flag']) + '  ' + num(marked) + ' / ' + num(game.rocks.length), 'flag', 'flag');
     flag.setAttribute('aria-pressed', String(s.flag));
     tray.append(flag);
     tell(s.flag ? ['برای نشانه‌گذاری سنگ‌ها بزنید.', 'Tap to mark rocks. Tap Flag again to open squares.']
@@ -783,16 +898,19 @@ function drawGrid(game, s, ui) {
       const g = game.tags.indexOf(i);
       const label = g >= 0 ? num(game.groups[g].length) : '';
       const tile = cell(i, label, { label: label || blank, selected: i === s.from, cls: v ? 'study-filled' : '' });
+      if (g >= 0) tile.classList.add('study-tag');
       if (v) boundary(tile, i, s.tiles, n);
     });
-    tell(s.from < 0 ? ['گوشهٔ اول را بزنید. برای پاک کردن، مستطیل را بزنید.', 'Tap a first corner. Tap a colored rectangle to erase it.']
-      : ['حالا گوشهٔ روبه‌رو را بزنید.', 'Now tap the opposite corner.']);
+    tell(s.from < 0 ? ['دو گوشه را بزنید یا بکشید. با لمس دوباره پاک کنید.', 'Tap or drag between corners. Tap a shape to erase it.']
+      : ['حالا گوشهٔ روبه‌رو را بزنید.', 'Now tap the opposite corner.'],
+      num(game.tags.filter(i => s.tiles[i]).length) + ' / ' + num(game.tags.length));
   } else if (id === 'bridges') {
     const paths = [];
     s.links.forEach((count, i) => {
       if (!count) return;
-      paths.push([game.edges[i], '#724d2b', count === 1 ? 12 : 32]);
-      if (count === 2) paths.push([game.edges[i], '#ffe6a4', 11]);
+      paths.push([game.edges[i], '#62331e', count === 1 ? 17 : 36]);
+      paths.push([game.edges[i], '#f4b858', count === 1 ? 10 : 28]);
+      if (count === 2) paths.push([game.edges[i], '#58381f', 10]);
     });
     routes(board, n, paths);
     for (const [j, i] of game.islands.entries()) {
@@ -800,12 +918,14 @@ function drawGrid(game, s, ui) {
       const tile = cell(i, total, { selected: i === s.from, label: have + ' / ' + total, cls: 'study-island' });
       tile.style.gridArea = (row(i, n) + 1) + ' / ' + (i % n + 1);
       tile.classList.toggle('study-complete', game.full(s, j));
+      if (s.from >= 0 && i !== s.from && game.move(s, i)) tile.classList.add('study-reachable');
     }
     tell(s.from < 0 && game.islands.every((_, j) => game.full(s, j))
       ? ['پل‌ها را تغییر دهید تا همهٔ جزیره‌ها به هم وصل شوند.', 'Change a bridge to connect the separate groups.']
       : s.from < 0 ? ['برای افزودن یا تغییر پل دو جزیره را بزنید.', 'Tap two islands to build or change a bridge.']
       : ['جزیرهٔ دوم را بزنید. ', 'Choose the other island. '],
-      s.from < 0 ? '' : num(game.degree(s.links, s.from)) + ' / ' + num(game.goals[game.islands.indexOf(s.from)]));
+      s.from < 0 ? num(game.islands.filter((_, j) => game.full(s, j)).length) + ' / ' + num(game.islands.length)
+        : num(game.degree(s.links, s.from)) + ' / ' + num(game.goals[game.islands.indexOf(s.from)]));
   } else if (id === 'wires') {
     for (const i of seq(n * n)) {
       const j = game.owner(i), k = s.lines.findIndex(path => path.includes(i));
@@ -815,14 +935,18 @@ function drawGrid(game, s, ui) {
       if (j >= 0) tile.style.backgroundColor = cable[j];
     }
     routes(board, n, s.lines.map((line, j) => [line, cable[j], 24]));
-    tell(s.active < 0 ? ['برای شروع یک عدد را بزنید.', 'Start a wire at a number. Fill every square.']
-      : ['مسیر را با لمس خانهٔ کناری ادامه دهید.', 'Tap a neighbor to extend your wire.']);
+    const closed = s.lines.filter(game.closed).length;
+    tell(closed === s.lines.length ? ['همهٔ خانه‌ها را پوشش دهید. از یک سر دوباره بکشید.', 'Cover every square. Start again at a number.']
+      : s.active < 0 ? ['از یک عدد شروع کنید و همهٔ خانه‌ها را پر کنید.', 'Start at a number. Fill every square.']
+      : ['با لمس یا کشیدن سیم را ادامه دهید.', 'Tap or drag to extend your wire.'],
+      num(s.lines.flat().length) + ' / ' + num(n * n));
   } else if (id === 'stars') {
     game.areas.forEach((g, i) => {
       const star = s.includes(i), blocked = !star && game.blocked(s, i);
       const label = t(['بخش ', 'Region ']) + num(g + 1) + ' ' + t(star ? ['ستاره', 'Star'] : blocked ? ['بسته', 'Blocked'] : ['خالی', 'Empty']);
       const tile = cell(i, star ? '★' : blocked ? '·' : '', { selected: star, label, cls: 'study-region' });
       boundary(tile, i, game.areas, n);
+      tile.classList.toggle('study-blocked', blocked);
     });
     tell(['در هر بخش یک ستاره بگذارید. ', 'One star per region. '], num(s.length) + ' / ' + num(n));
   } else if (id === 'balance' || id === 'matchnum') {
@@ -834,7 +958,9 @@ function drawGrid(game, s, ui) {
         cls: 'study-pair', disabled: gone });
       if (!gone) tint(tile, ten ? card.value % 5 : i % 2);
     });
-    tell(ten ? ['جفت‌هایی پیدا کنید که جمعشان ده باشد. ', 'Make ten. '] : ['جواب‌های مساوی را جفت کنید. ', 'Match equal answers. '],
+    tell(ten ? s.from < 0 ? ['جفت‌هایی پیدا کنید که جمعشان ده باشد.', 'Find two numbers that make ten.']
+      : [num(game.cards[s.from].value) + ' را با چه عددی ده می‌کنید؟', num(game.cards[s.from].value) + ' + ? = ' + num(10)]
+      : ['جواب‌های مساوی را جفت کنید.', 'Match equal answers.'],
       num(s.gone.length / 2) + ' / ' + num(game.cards.length / 2));
   }
 }
@@ -846,8 +972,24 @@ function play(ctx, id) {
   const current = () => history.at(-1);
   function record(action) {
     if (action == null || game.solved(current())) return false;
-    const next = game.move(current(), action);
-    if (!next) return false;
+    // A finger stroke and its reversal are single moves. Validate every
+    // traversed square before committing, including on a restored board.
+    let next = current();
+    const steps = action.stroke || [action];
+    for (const [k, step] of steps.entries()) {
+      // Dragging through another wire never changes which wire is being drawn.
+      if (id === 'wires' && k > 0 && (next.active < 0 ||
+          game.owner(step) >= 0 && game.owner(step) !== next.active ||
+          next.lines.some((line, i) => i !== next.active && line.includes(step)))) return false;
+      next = game.move(next, step);
+      if (!next) return false;
+      // A finger can carry on past the last number or the terminal. Keep
+      // the finished path and its single undo step, even on a fast swipe.
+      if (k < steps.length - 1 && (game.solved(next) || (id === 'wires' && next.active < 0))) {
+        action = { stroke: steps.slice(0, k + 1) };
+        break;
+      }
+    }
     log.push(action);
     history.push(next);
     return true;
@@ -860,7 +1002,8 @@ function play(ctx, id) {
   const button = (label, cls, fn, attrs = {}) =>
     h('button', { type: 'button', class: 'study-' + cls, onClick: fn, ...attrs }, label);
   const status = h('p', { class: 'study-status', role: 'status' });
-  const tell = (pair, extra = '') => status.replaceChildren(t(pair), extra && h('bdi', { dir: 'ltr' }, extra));
+  const tell = (pair, extra = '') => status.replaceChildren(h('span', {}, t(pair)),
+    extra ? h('bdi', { dir: 'ltr' }, extra) : '');
   const board = h('div', { class: 'study-board', dir: 'ltr' });
   const tray = h('div', { class: 'study-tray', dir: 'ltr' });
   const undo = button(t(['برگردان', 'Undo']), 'undo', () => {
@@ -904,7 +1047,9 @@ function play(ctx, id) {
     }
     if (last) {
       const target = panel.querySelector(last);
-      if (target && !target.disabled) target.focus({ preventScroll: true });
+      const fallback = id === 'locks' && panel.querySelector('.study-check:enabled,.study-keypad button:enabled');
+      const control = target && !target.disabled ? target : fallback;
+      if (control) control.focus({ preventScroll: true });
     }
   }
   function update(last) {
@@ -950,6 +1095,79 @@ function play(ctx, id) {
       const rect = el.getBoundingClientRect();
       ctx.burst?.(rect.x + rect.width / 2, rect.y + rect.height / 2, 'spark');
     }
+  }
+  if (['chain', 'wires', 'regions', 'bridges'].includes(id)) {
+    let gesture;
+    const hit = e => {
+      const rect = board.getBoundingClientRect();
+      const x = Math.floor((e.clientX - rect.left) * game.n / rect.width);
+      const y = Math.floor((e.clientY - rect.top) * game.n / rect.height);
+      return x < 0 || x >= game.n || y < 0 || y >= game.n ? -1 : y * game.n + x;
+    };
+    board.addEventListener('pointerdown', e => {
+      const el = e.target.closest('button[data-index]');
+      if (!el || e.button || !e.isPrimary) return;
+      const i = Number(el.dataset.index);
+      if (id === 'regions' && current().tiles[i]) return;
+      gesture = { id: e.pointerId, path: [i] };
+    });
+    board.addEventListener('pointermove', e => {
+      if (gesture?.id !== e.pointerId) return;
+      const i = hit(e), { path } = gesture, old = path.at(-1);
+      if (i < 0 || i === old) return;
+      if (!gesture.drag) {
+        gesture.drag = true;
+        board.setPointerCapture(e.pointerId);
+      }
+      if (id === 'regions' || id === 'bridges') path.splice(1, 1, i);
+      else {
+        // Interpolate skipped cells during a fast horizontal or vertical swipe.
+        if (old % game.n !== i % game.n && row(old, game.n) !== row(i, game.n)) return;
+        const by = Math.sign(i - old) * (old % game.n === i % game.n ? game.n : 1);
+        for (let j = old; j !== i; ) {
+          j += by;
+          if (path.at(-2) === j) path.pop();
+          else if (path.includes(j)) break;
+          else path.push(j);
+        }
+      }
+      const selected = id === 'regions' ? rectangle(path[0], i, game.n) : path;
+      for (const el of board.querySelectorAll('button[data-index]'))
+        el.classList.toggle('study-preview', selected.includes(Number(el.dataset.index)));
+    });
+    const release = e => {
+      if (gesture?.id !== e.pointerId) return;
+      const { path, drag } = gesture;
+      gesture = null;
+      board.querySelectorAll('.study-preview').forEach(el => el.classList.remove('study-preview'));
+      if (!drag || path.length < 2 || path[0] === path.at(-1) || e.type !== 'pointerup') return;
+      const s = current();
+      if (id === 'bridges' && !game.islands.includes(path.at(-1))) return;
+      if (path[0] === (id === 'chain' ? s.at(-1) : s.from)) path.shift();
+      else if (s.from >= 0) path.unshift(s.from);
+      dispatch({ stroke: path });
+    };
+    board.addEventListener('pointerup', release);
+    board.addEventListener('pointercancel', release);
+  }
+  if ((game.given && id !== 'binary') || id === 'locks') {
+    panel.addEventListener('keydown', e => {
+      if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
+      if (id === 'locks' && e.key === 'Enter' && current().entry.length === game.n && board.contains(e.target)) {
+        e.preventDefault();
+        dispatch('check');
+        return;
+      }
+      const value = /^[1-9]$/.test(e.key) ? Number(e.key) : '۱۲۳۴۵۶۷۸۹'.indexOf(e.key) + 1;
+      const erase = ['Backspace', 'Delete'].includes(e.key);
+      if (!erase && !game.digits.includes(value)) return;
+      const target = tray.querySelector('[data-key="' + value + '"]') ||
+        (id === 'locks' && board.querySelector('[data-index="' + value + '"]'));
+      if (target && !target.disabled) {
+        e.preventDefault();
+        target.click();
+      }
+    });
   }
   if (id === 'doubles') {
     let start;
