@@ -118,9 +118,23 @@ for (const engine of process.argv.includes('--chromium-only') ? [chromium] : [ch
       };
       const original = HTMLMediaElement.prototype.play;
       HTMLMediaElement.prototype.play = function () {
-        this.addEventListener('playing', () => {
-          if (!this.loop && this.currentSrc.startsWith('blob:') && this.duration > 0) audio.played++;
-        }, { once: true });
+        // WebKit can report playing before the MP3 duration is available.
+        // Observe both signals on this same local player, in either order.
+        if (!this.loop && this.src.startsWith('blob:')) {
+          const status = audio.media = { started:false, duration:0, error:null };
+          let confirmed = false;
+          const observe = event => {
+            if (event.type === 'playing') status.started = true;
+            if (event.type === 'error') status.error = this.error?.code;
+            status.duration = this.duration;
+            if (!confirmed && status.started && this.duration > 0 && this.currentSrc.startsWith('blob:')) {
+              confirmed = true;
+              audio.played++;
+            }
+          };
+          for (const type of ['playing','durationchange','timeupdate','error'])
+            this.addEventListener(type,observe);
+        }
         return original.call(this);
       };
       if (window.speechSynthesis) speechSynthesis.speak = () => { audio.fallback++; };

@@ -4,6 +4,7 @@ Run `npm test`, `npm run test:rounds` and `npm run test:e2e`. Add `WEBKIT=1` to 
 
 | Area | Coverage |
 | --- | --- |
+| [Piece motion](../tests/movement.mjs) | Moving cards and counters on 50 boards, fast consecutive turns, reduced motion and cleanup |
 | [Flowering border](../tests/bloom.mjs) | Completing a chess puzzle, revealing the painting, dismissing early and reducing motion |
 | [Public arcade](../tests/arcade.mjs) | Every illustrated tile, moves, language changes, help, saving, favorites, level selection, replay, new rounds, screen widths, accessibility and offline music with the test server shut down |
 | [Cards and words](../tests/parlor.mjs) | Bilingual 320-pixel playthroughs, undo, hints, resume and completion at four difficulties |

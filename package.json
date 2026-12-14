@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node tools/serve.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:rounds": "node tests/parlor.mjs && node tests/study.mjs && node tests/club.mjs && node tests/bloom.mjs",
+    "test:rounds": "node tests/parlor.mjs && node tests/study.mjs && node tests/club.mjs && node tests/movement.mjs && node tests/bloom.mjs",
     "test:e2e": "node tests/arcade.mjs && node tests/family.mjs && node tests/cards.mjs"
   },
   "devDependencies": {
