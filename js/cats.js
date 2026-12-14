@@ -43,9 +43,9 @@ export function catSolutions(game) {
   return found;
 }
 
-export function catGarden(level,rng){
-  const n=level>9?6:level>2?5:4;
-  const size=level>18?7:level>9?6:level>5?5:level>2?4:3;
+export function catGarden(level,rng,adaptive=true){
+  const n=adaptive&&level>=22?7:level>9?6:level>2?5:4;
+  const size=n===7?8:level>18?7:level>9?6:level>5?5:level>2?4:3;
   const all=range(n*n);
   for(let attempt=0;attempt<50;attempt++){
     const cats=[],houses=[];
@@ -60,9 +60,15 @@ export function catGarden(level,rng){
     const game={houses,n,rows:totals(cats,n,false),cols:totals(cats,n,true)};
     if(catSolutions(game).length===1)return game;
   }
-  // A separated lattice is also a valid puzzle for a very unlucky shuffle.
-  const cats=all.filter(i=>!(i%n%2)&&!(row(i,n)%2)&&i%n<n-1).slice(0,size);
-  return {houses:cats.map(i=>i+1),n,rows:totals(cats,n,false),cols:totals(cats,n,true)};
+  // Even a constant shuffle must yield one cat next to exactly one house.
+  const [spots,homes]={
+    4:[[15,13,3],[11,12,7]],
+    5:[[9,17,24,10,20],[8,22,23,5,21]],
+    6:[[11,13,34,15,31,2,0],[5,7,33,21,30,3,6]],
+    7:[[0,2,4,6,42,44,46,48],[7,9,11,13,35,37,39,41]],
+  }[n];
+  const cats=spots.slice(0,size);
+  return {houses:homes.slice(0,size),n,rows:totals(cats,n,false),cols:totals(cats,n,true)};
 }
 
 const notes={
@@ -83,18 +89,20 @@ function stamp(house){
   return el;
 }
 
-export function cats({root,t,num,level,state,rng,save,sound,burst,win}){
-  const game=catGarden(level,rng), {houses,n,rows,cols}=game,answer=catSolutions(game)[0];
+export function cats(ctx){
+  const {root,t,num,level,state,rng,save,sound,burst,win}=ctx;
+  const game=catGarden(level,rng,ctx.adaptive), {houses,n,rows,cols}=game,answer=catSolutions(game)[0];
   const history=state?.history||[];
   let placed=state?.placed||[],note;
   function move(i,element,hint=false) {
     if(placed.includes(i)){
       history.push(placed);placed=placed.filter(c=>c!==i);
       note=hint?'repair':null;
+      if(!hint)ctx.assist?.('undo');
       sound('undo');
     }else{
       note=catProblem(game,placed,i);
-      if(note)return draw();
+      if(note){if(!hint)ctx.assist?.('miss');return draw();}
       history.push(placed);placed=[...placed,i];
       sound('good');
       if(element){
@@ -127,8 +135,9 @@ export function cats({root,t,num,level,state,rng,save,sound,burst,win}){
     root.replaceChildren(h('div',{class:'cat-garden'},
       h('p',{role:'status'},note?t(notes[note]):t(['کنار هر خانه یک گربه بگذارید.','Put a cat beside each house.'])+' '+num(placed.length)+' / '+num(houses.length)),
       grid,h('div',{class:'cat-controls'},
-        h('button',{type:'button',disabled:!history.length,onClick:()=>{placed=history.pop();note=null;sound('undo');store();}},t(['برگردان','Undo'])),
+        h('button',{type:'button',disabled:!history.length,onClick:()=>{ctx.assist?.('undo');placed=history.pop();note=null;sound('undo');store();}},t(['برگردان','Undo'])),
         h('button',{type:'button',class:'primary cats-first',onClick:()=>{
+          ctx.assist?.('hint');
           const wrong=placed.find(c=>!answer.includes(c));
           move(wrong??answer.find(c=>!placed.includes(c)),null,true);
         }},t(['راهنما','Hint'])))));

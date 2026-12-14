@@ -86,7 +86,7 @@ const exchange = (cells, a, b) => {
   [copy[a], copy[b]] = [copy[b], copy[a]];
   return copy;
 };
-export function slideLevel(level, rng) {
+function slideWalk(level, rng) {
   let cells = goal, seen = new Set([goal.join('')]);
   for (let i = 0; i < Math.min(38, 2 * level); i++) {
     const gap = cells.indexOf(0);
@@ -98,6 +98,17 @@ export function slideLevel(level, rng) {
   return cells;
 }
 const distance = (from, to) => Math.abs(from % 3 - to % 3) + Math.abs(Math.floor(from / 3) - Math.floor(to / 3));
+// A long shuffle can land two moves from home. Prefer the board with
+// the largest lower bound on the number of moves at higher challenges.
+export function slideLevel(level,rng) {
+  let best, score = -1;
+  for (let attempt=0;attempt<Math.min(8,1+Math.floor(level/3));attempt++) {
+    const cells = slideWalk(level,rng);
+    const cost = cells.reduce((n,tile,i)=>n+(tile ? distance(i,tile-1) : 0),0);
+    if (cost>score) { best=cells; score=cost; }
+  }
+  return best;
+}
 // Iterative deepening keeps the hint optimal even after a long detour, without
 // loading a table of every board. Any solvable 3x3 position takes at most 31.
 export function slideHint(cells) {
@@ -175,6 +186,7 @@ export function pourLevel(level, rng) {
   const size = Math.min(6, 2 + Math.ceil((level - 1) / 4));
   const colours = shuffle(range(size), rng);
   if (level > 1) {
+    let best, splits = -1;
     for (let attempt = 0; attempt < 8; attempt++) {
       const run = level <= 4 ? 2 : 1;
       const pool = shuffle(colours.flatMap(c => Array(capacity / run).fill(c)), rng)
@@ -183,8 +195,13 @@ export function pourLevel(level, rng) {
       if (tubes.some(full)) continue;
       tubes.push([], []);
       const plan = pourPlan(tubes);
-      if (plan) return { tubes, plan };
+      if (!plan) continue;
+      if (level < 10) return { tubes, plan };
+      const boundaries = tubes.reduce((n,tube)=>n+tube.filter((c,i)=>i && c!==tube[i-1]).length,0);
+      if (boundaries>splits) { best = {tubes,plan}; splits = boundaries; }
+      if (attempt>=Math.floor(level/4)) break;
     }
+    if (best) return best;
   }
   // One displaced layer per colour gives a simple guaranteed cycle.
   const tubes = colours.map((c, i) => [c, c, c, colours[(i + 1) % size]]);
@@ -223,6 +240,7 @@ function tabletop(ctx, kind) {
   }
   function undo() {
     if (!state.history.length) return;
+    ctx.assist?.('undo');
     const previous = state.history.at(-1);
     commit({ ...state, history: state.history.slice(0, -1), ...(sorting
       ? { tubes: previous, plan: null } : { cells: previous }) });
@@ -255,6 +273,7 @@ function tabletop(ctx, kind) {
   function hint() {
     if (tip === 'undo') return undo();
     if (tip != null) return move(tip);
+    ctx.assist?.('hint');
     sound?.('hint');
     if (sorting) {
       if (!state.plan) state = { ...state, plan: pourPlan(state.tubes) };
@@ -327,9 +346,11 @@ export function bounceLevel(level, rng) {
     const row = Math.floor(id / columns);
     const across = Math.min(columns, count - row * columns);
     const step = (width - 22) / columns;
+    // Once the field fills up, leave wider gaps for bank shots.
+    const inset = 4 + Math.min(13, Math.max(0, level-9)*.8);
     return {
-      id, x: width / 2 + (id % columns - across / 2) * step + 4,
-      y: 23 + row * 43, w: step - 8, h: 31, colour: Math.floor(rng() * inks.length),
+      id, x: width / 2 + (id % columns - across / 2) * step + inset,
+      y: 23 + row * 43, w: step - 2*inset, h: 31, colour: Math.floor(rng() * inks.length),
     };
   });
 }
@@ -484,6 +505,7 @@ export function bounce(ctx) {
     moving = true;
     remember();
     sound?.('launch');
+    const before = bricks.length;
     const body = launchBall(angle);
     const points = [];
     const effects = motion();
@@ -521,6 +543,7 @@ export function bounce(ctx) {
       if (returned || !bricks.length) trail.forEach(dot => dot.setAttribute('opacity', 0));
       if (!bricks.length) return win();
       if (returned) {
+        if (before===bricks.length) ctx.assist?.('miss');
         moving = false;
         buttons.forEach(b => { b.disabled = false; });
         aim(angle);
@@ -545,6 +568,7 @@ export function bounce(ctx) {
   const right = control('→', () => turn(5), 'leisure-right', false, { 'aria-label': t(['به راست', 'Aim right']) });
   const launch = control(t(['پرتاب', 'Launch']), shoot, 'leisure-launch');
   const help = control(t(['راهنما', 'Hint']), () => {
+    ctx.assist?.('hint');
     sound?.('hint');
     aim(bounceHint(bricks), true);
     remember();

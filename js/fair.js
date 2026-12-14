@@ -17,7 +17,10 @@ const mix = (a,b,t) => a + (b-a)*t;
 const effect = (sound, x, y, kind = 'spark') => ({ sound, x, y, kind });
 const good = (x, y, k) => effect('good', x, y, k);
 const tap = () => effect('tap');
-const miss = s => { s.miss = true; return effect('wall'); };
+const miss = (s, assist = 'miss') => {
+  s.miss = true;
+  return { ...effect('wall'), assist };
+};
 const tier = level => Math.min(4, Math.floor(Math.sqrt(level - 1)));
 function shuffle(items, rng) {
   for (let i=items.length-1;i>0;i--) {
@@ -36,7 +39,7 @@ function back(s) {
   s.running = false;
   s.anim = 0;
   s.tip = null;
-  return effect('undo');
+  return { ...effect('undo'), assist:'undo' };
 }
 
 function finish(c, fill, edge, width) {
@@ -120,7 +123,7 @@ function leaf(c,x,y,r,fill) {
   line(c,[[-21,19],[7,-6]],'#425d38',2);
   c.restore();
 }
-const fruitNames = [['گیلاس','Cherry'],['پرتقال','Orange'],['سیب','Apple'],['گلابی','Pear'],['هندوانه','Melon'],['آناناس','Pineapple']];
+const fruitNames = [['گیلاس','Cherry'],['پرتقال','Orange'],['سیب','Apple'],['گلابی','Pear'],['هندوانه','Melon'],['آناناس','Pineapple'],['انار','Pomegranate']];
 function ripe(c, kind, x, y, r) {
   c.save(); c.translate(x,y); c.scale(r/20,r/20);
   if (kind===0) {
@@ -129,6 +132,11 @@ function ripe(c, kind, x, y, r) {
       disk(c,sign*10,7,10,'#c53059','#6a1c34');
       disk(c,sign*10-3,3,2.8,'#ffbbd2');
     }
+  } else if (kind===6) {
+    line(c,[[-5,-9],[-8,-20],[0,-15],[8,-20],[5,-9]],'#872033',2,'#c73451');
+    oval(c,0,3,18,16,'#b51c45','#72233b');
+    oval(c,-8,-4,5,3,'#ff93a6');
+    for (const i of [-1,0,1]) disk(c,i*6,7-Math.abs(i),2,'#f86580');
   } else {
     if (kind===5) {
       for (const i of [-1,0,1]) line(c,[[0,-11],[i*12,-21+3*Math.abs(i)]],'#3a803b',7);
@@ -152,7 +160,7 @@ function ripe(c, kind, x, y, r) {
 // layouts are generated once from the level seed, including on a resume.
 function show(ctx,id) {
   const {root,t,num,level,rng} = ctx;
-  const game = fairRound(id,level,rng);
+  const game = fairRound(id,level,rng,ctx.adaptive !== false);
   const s = ctx.state?.id===id ? structuredClone(ctx.state) : {id,...game.initial};
   if (game.pause) s.running = false;
   const title = h('span'), detail = h('span',{class:'sr-only'});
@@ -168,6 +176,9 @@ function show(ctx,id) {
   c.scale(scale,scale); c.lineJoin=c.lineCap='round';
   const updates = [];
   let raf, last, done = false;
+  // One timed mistake per deliberate attempt. Restoring a moving scene,
+  // pausing or leaving the basket idle must not rack up repeated misses.
+  let attempting = false, scoreAtPress;
   const mutedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function draw() {
     c.save();
@@ -185,6 +196,8 @@ function show(ctx,id) {
   }
   function update(ev) {
     if (ev) {
+      if (ev.assist && attempting) ctx.assist?.(ev.assist);
+      if (ev.assist || s.score !== scoreAtPress) attempting = false;
       refresh();
       if (ev.sound) ctx.sound?.(ev.sound);
       if (ev.x!=null && !mutedMotion.matches) {
@@ -214,8 +227,12 @@ function show(ctx,id) {
   }
   function press(key) {
     if (done) return;
+    const scoreBefore = s.score;
     const ev=game.press(s,key);
-    if (ev) update(ev);
+    if (!ev) return;
+    attempting = key !== 'pause';
+    scoreAtPress = scoreBefore;
+    update(ev);
   }
   function button(key, name, cls='', pos) {
     const b = h('button',{type:'button',class:cls,'data-move':key,onClick:()=>press(key)});
@@ -285,8 +302,8 @@ function oneTap(ui, action) {
 }
 function begin(s) { s.started=true; s.running=true; }
 
-function snakeGame(level,rng) {
-  const n=8, cell=40, goal=tier(level)+3;
+function snakeGame(level,rng,extra) {
+  const n=8, cell=40, goal=tier(level)+3+Math.ceil(extra/2);
   const apples=list(goal,()=>rng());
   const point=i=>[40+(i%n)*cell,30+Math.floor(i/n)*cell];
   function step(s,d) {
@@ -315,7 +332,7 @@ function snakeGame(level,rng) {
     keys:arrowKeys,pause:true,build:controls,
     prompt:s=>s.miss?['راه بسته است، بچرخید','Turn away or undo']:['سیب‌ها را جمع کنید','Steer to the apples'],
     press(s,d){begin(s); return step(s,d);},
-    tick(s,dt){s.clock+=dt;if(s.clock>=1.06-tier(level)*.13)return step(s,s.dir);},
+    tick(s,dt){s.clock+=dt;if(s.clock>=1.06-tier(level)*.13-extra*.035)return step(s,s.dir);},
     draw(c,s){
       wash(c,'#a9d384','#568968');
       for(let i=0;i<56;i++) {
@@ -334,18 +351,18 @@ function snakeGame(level,rng) {
     }};
 }
 
-function birdGame(level,rng) {
-  const k=tier(level), goal=k+3, centres=list(goal,()=>92+rng()*116);
-  const gap=94-8*k;
+function birdGame(level,rng,extra) {
+  const k=tier(level), goal=k+3+Math.ceil(extra/2), centres=list(goal,()=>92+rng()*116);
+  const gap=94-8*k-3*extra;
   return {goal,centres,initial:{score:0,y:150,vy:0,x:332},pause:true,
     keys:{ArrowUp:'go'},build:ui=>oneTap(ui,['بال بزنید','Flap']),
     prompt:s=>s.miss?['همین راه را دوباره بروید','Try that gap again']:['برای پرواز ضربه بزنید','Tap to fly through the gaps'],
     press(s){begin(s); s.vy=-109;return tap();},
     tick(s,dt){
-      s.vy+=169*dt;s.y+=s.vy*dt;s.x-=(75+k*13)*dt;
+      s.vy+=169*dt;s.y+=s.vy*dt;s.x-=(75+k*13+extra*3)*dt;
       if(s.y<16||s.y>284){s.y=clamp(s.y,16,284);s.vy=0;}
       if(Math.abs(s.x-67)<27&&Math.abs(s.y-centres[s.score])>gap-10){
-        s.running=false; s.x=332;s.y=150;s.vy=0;return miss(s);
+        s.running=false; s.x=332;s.y=150;s.vy=0;return miss(s,'retry');
       }
       if(s.x<35){s.score++;s.x=356;return good(66,s.y,'star');}
     },
@@ -366,24 +383,24 @@ function birdGame(level,rng) {
     }};
 }
 
-function towerGame(level,rng) {
+function towerGame(level,rng,extra) {
   const k=tier(level), goal=k+4, phase=rng()*Math.PI;
   const x=s=>180+94*Math.sin(s.phase);
-  return {goal,initial:{score:0,phase,blocks:[[180,180]]},pause:true,
+  return {goal,initial:{score:0,phase,blocks:[[180,180-14*extra]]},pause:true,
     build:ui=>oneTap(ui,['رها کنید','Drop']),
     prompt:s=>s.miss?['کمی نزدیک‌تر به وسط','Aim closer to the middle']:['قطعه را روی برج بیندازید','Drop a block onto the tower'],
     press(s){
       if(!s.running){begin(s);return tap();}
       const [mid,w]=s.blocks.at(-1);
       const d=x(s)-mid;
-      if(Math.abs(d)>w*.66)return miss(s);
-      const snap=Math.abs(d)<22;
-      const width=snap?w:Math.max(72,w-Math.abs(d));
+      if(Math.abs(d)>w*(.66-.06*extra))return miss(s);
+      const snap=Math.abs(d)<22-3*extra;
+      const width=snap?w:Math.max(72-extra*6,w-Math.abs(d));
       const at=snap?mid:mid+d/2;
       s.blocks.push([at,width]); s.score++; s.phase=s.score%2?Math.PI/2:-Math.PI/2;
       return good(at,273-s.score*28,snap?'star':'spark');
     },
-    tick(s,dt){s.phase+=dt*(1.48+k*.26);},
+    tick(s,dt){s.phase+=dt*(1.48+k*.26+extra*.09);},
     draw(c,s){
       sky(c);
       const [mid,w]=s.blocks.at(-1);
@@ -399,19 +416,20 @@ function towerGame(level,rng) {
     }};
 }
 
-function marbleGame(level,rng){
+function marbleGame(level,rng,extra){
   // Later levels block both easy routes along the edge. Keep a crossing
   // clear at a different horizontal position, with room to hit the brake.
   const mid=level===1?344:100+Math.floor(rng()*160);
   const spots=list(15,i=>[50+i%5*63+rng()*10,77+Math.floor(i/5)*71+rng()*10]);
   const holes=shuffle(spots.filter(([x])=>Math.abs(x-mid)>36),rng).slice(0,3+tier(level)*2);
-  if(level>1)holes.push([mid+58,27],[mid-58,273]);
+  const clearance=58-extra*6;
+  if(level>1)holes.push([mid+clearance,27],[mid-clearance,273]);
   return {goal:1,holes,mid,initial:{score:0,x:30,y:30,vx:0,vy:0},keys:arrowKeys,pause:true,
     build(ui){controls(ui);ui.button('brake',['ترمز','Brake'],'fair-main');},
     prompt:s=>s.miss?['از چاله‌ها دوری کنید','Steer clear of the holes']:['به پرچم برسید','Roll to the flag'],
     press(s,d){
       if(d==='brake'){s.vx=s.vy=0;s.running=s.started=false;return tap();}
-      const [dx,dy]=dirs[d], speed=84+tier(level)*10;
+      const [dx,dy]=dirs[d], speed=84+tier(level)*10+extra*5;
       s.vx=dx*speed+s.vx*.12;s.vy=dy*speed+s.vy*.12;
       begin(s);return tap();
     },
@@ -421,7 +439,7 @@ function marbleGame(level,rng){
       if(s.y===16||s.y===284)s.vy=0;
       if(!s.vx&&!s.vy)s.running=s.started=false;
       if(holes.some(([x,y])=>Math.hypot(x-s.x,y-s.y)<20)){
-        Object.assign(s,{x:30,y:30,vx:0,vy:0,running:false,started:false});return miss(s);
+        Object.assign(s,{x:30,y:30,vx:0,vy:0,running:false,started:false});return miss(s,'retry');
       }
       if(Math.hypot(330-s.x,270-s.y)<28){s.score=1;return good(330,270,'star');}
       if(!s.running)return tap();
@@ -467,12 +485,16 @@ function slideMap(n, walls) {
       if(tracks.some(track=>track.at(-1)===i))canReturn.add(at);
   if(canReturn.size===graph.size)return graph;
 }
-function paintGame(level,rng) {
-  const n=Math.min(7,4+tier(level)), cell=280/n;
-  let walls, graph;
-  for(let attempt=0;attempt<96&&!graph;attempt++) {
-    walls=new Set(list(n*n,i=>i).filter(i=>i>0&&rng()<.24));
-    graph=slideMap(n,walls);
+function paintGame(level,rng,extra) {
+  const n=Math.min(7,4+tier(level))+Number(extra>0&&level>=18)+Number(extra===3), cell=280/n;
+  let walls, graph, candidates=0;
+  // On larger boards prefer layouts with more reachable stopping places.
+  for(let attempt=0;attempt<96+extra*48&&candidates<=extra;attempt++) {
+    const blocked=new Set(list(n*n,i=>i).filter(i=>i>0&&rng()<.24));
+    const options=slideMap(n,blocked);
+    if(!options)continue;
+    candidates++;
+    if(!graph||options.size>graph.size) { walls=blocked; graph=options; }
   }
   if(!graph) {
     // A perimeter loop is always playable, even with a constant RNG.
@@ -501,7 +523,11 @@ function paintGame(level,rng) {
     },
     prompt:s=>s.miss?['راه بسته است','Try another direction']:['همهٔ راه‌ها را رنگ کنید','Paint all the paths'],
     press(s,d){
-      if(d==='hint'){s.tip=hint(s);return effect('hint');}
+      if(d==='hint'){
+        const tip=hint(s), fresh=s.tip!==tip;
+        s.tip=tip;
+        return { ...effect('hint'), assist:fresh?'hint':undefined };
+      }
       s.tip=null;
       const track=graph.get(s.at)[d];
       if(!track.length)return miss(s);
@@ -533,8 +559,8 @@ function paintGame(level,rng) {
     }};
 }
 
-function cloudsGame(level,rng) {
-  const goal=5+tier(level)*2, rows=[[1]];
+function cloudsGame(level,rng,extra) {
+  const goal=5+tier(level)*2+extra, rows=[[1]];
   let at=1;
   for(let i=1;i<=goal;i++){
     at=pick([at-1,at+1].filter(x=>x>=0&&x<4),rng);
@@ -578,9 +604,16 @@ function cloudsGame(level,rng) {
     }};
 }
 
-function fruitGame(level,rng) {
-  const target=Math.min(5,tier(level)+2);
-  const order=list(24,i=>i%4===2?1:i%4===3&&target>3?pick([1,2],rng):0);
+function fruitGame(level,rng,extra) {
+  const target=extra && level>=18 ? 6 : Math.min(5,tier(level)+2);
+  // Mix each packet independently. The pomegranate takes another full
+  // merge, so introduce it with more apples before reducing their share.
+  const packet=target===5 ? [0,0,0,0,1,1,1,1]
+    : extra===1 ? [0,0,1,2,2,2,2,2]
+    : extra===2 ? [0,0,1,1,2,2,2,2]
+    : [0,1,1,1,1,2,2,2];
+  const order=extra ? list(4,()=>shuffle(packet.slice(),rng)).flat()
+    : list(24,i=>i%4===2?1:i%4===3&&target>3?pick([1,2],rng):0);
   const xx=i=>60+60*i;
   return {goal:target,target,order,initial:{bins:[[0],[],[],[],[]],turn:0,score:0,history:[]},
     build({button,num}){
@@ -626,14 +659,14 @@ const rotate = cells => {
   const left=Math.min(...points.map(([x])=>x));
   return points.map(([x,y])=>[x-left,y]).sort(([x,y],[a,b])=>y-b||x-a);
 };
-function shapeGame(level,rng) {
+function shapeGame(level,rng,extra) {
   // Each packet tiles a complete strip. Rotating gives other placements,
   // but even the hardest bag has a guaranteed solution without discards.
   const domino=[[0,0],[1,0]], triple=[...domino,[2,0]];
   const ell=[[0,0],[1,0],[0,1]], block=[...ell,[1,1]];
-  const goal=2+tier(level), bag=[domino];
+  const goal=2+tier(level)+extra, bag=[domino];
   while(bag.length<32){
-    if(level>2&&rng()<.55)bag.push(ell,rotate(rotate(ell)),block);
+    if(level>2&&rng()<.55+extra*.09)bag.push(ell,rotate(rotate(ell)),block);
     else if(rng()<.5)bag.push(domino,triple);
     else bag.push(triple,domino);
   }
@@ -696,8 +729,8 @@ function shapeGame(level,rng) {
     }};
 }
 
-function sandGame(level,rng) {
-  const depth=Math.min(4,2+Math.floor(tier(level)/1.5)),goal=1+tier(level);
+function sandGame(level,rng,extra) {
+  const depth=Math.min(4,2+Math.floor(tier(level)/1.5)),goal=1+tier(level)+extra;
   const targets=list(goal,()=>Math.floor(rng()*(depth+1)));
   const gates=list(depth*(depth+1)/2,()=>rng()<.5?0:1);
   const spacing=310/(depth+1);
@@ -711,6 +744,10 @@ function sandGame(level,rng) {
     return path;
   }
   if(route({gates}).at(-1)===targets[0])targets[0]=(targets[0]+1)%(depth+1);
+  // Later pours always require rerouting at least one gate.
+  if(extra)for(let i=1;i<targets.length;i++) {
+    if(targets[i]===targets[i-1])targets[i]=(targets[i]+1+Math.floor(rng()*depth))%(depth+1);
+  }
   return {goal,targets,route,initial:{gates,score:0,clock:0},
     build({button,updates,num,s}){
       const buttons=[];
@@ -733,7 +770,7 @@ function sandGame(level,rng) {
       if(s.clock<1.75)return;
       s.running=false;
       const j=route(s).at(-1);
-      if(j!==targets[s.score])return miss(s);
+      if(j!==targets[s.score])return miss(s,'retry');
       s.score++;return good(...point(depth,j),'star');
     },
     draw(c,s){
@@ -769,10 +806,14 @@ function sandGame(level,rng) {
     }};
 }
 
-function lanesGame(level,rng,race) {
-  const k=tier(level), goal=(race?4:3)+k, lanes=k>2?5:3;
+function lanesGame(level,rng,race,extra) {
+  const k=tier(level), goal=(race?4:3)+k+extra, lanes=k>2?5:3;
   const width=300/lanes, xx=i=>30+width*(i+.5);
   const routes=list(goal,()=>shuffle(list(lanes,i=>i),rng).slice(0,race?(level===1?2:1):1));
+  if(extra)for(let i=1;i<goal;i++) {
+    const last=routes[i-1][0];
+    if(routes[i][0]===last)routes[i][0]=(last+1+Math.floor(rng()*(lanes-1)))%lanes;
+  }
   const startX=xx(Math.floor(lanes/2));
   return {goal,routes,initial:{score:0,lane:Math.floor(lanes/2),x:startX,y:24},pause:true,
     keys:{ArrowLeft:'left',ArrowRight:'right'},
@@ -791,13 +832,13 @@ function lanesGame(level,rng,race) {
       begin(s);return tap();
     },
     tick(s,dt){
-      s.y+=dt*((race?81:69)+k*11);
+      s.y+=dt*((race?81:69)+k*11+extra*5);
       s.x+=clamp(xx(s.lane)-s.x,-dt*445,dt*445);
       if(s.y<239)return;
       s.y=16;
       if(!routes[s.score].some(i=>Math.abs(s.x-xx(i))<width*.48)){
         if(race)s.running=false;
-        return miss(s);
+        return miss(s,race?'retry':'miss');
       }
       s.score++;
       return good(s.x,237,race?'splash':'flower');
@@ -849,8 +890,8 @@ function lanesGame(level,rng,race) {
     }};
 }
 
-function chimeGame(level,rng){
-  const n=3+Math.min(3,tier(level)), goal=3+tier(level);
+function chimeGame(level,rng,extra){
+  const n=3+Math.min(3,tier(level)), goal=3+tier(level)+extra;
   const melody=[];
   for(let i=0;i<goal;i++)melody.push(pick(list(n,i=>i).filter(i=>i!==melody.at(-1)),rng));
   const width=330/n, xx=i=>15+width*(i+.5);
@@ -868,18 +909,19 @@ function chimeGame(level,rng){
       s.miss?['همان صدا را دوباره امتحان کنید','Try that note again']:['نوبت شماست','Your turn. Repeat the tune'],
     press(s,key){
       if(key==='play'){
+        const replay=s.at>=0;
         s.at=0;s.score=0;s.running=true;s.clock=0;s.lit=melody[0];s.anim=.53;
-        return effect('note'+s.lit);
+        return { ...effect('note'+s.lit), assist:replay?'retry':undefined };
       }
       if(s.running||s.at<0)return;
       s.lit=key;s.anim=.37;
-      if(key!==melody[s.score]){s.miss=true;return effect('note'+key);}
+      if(key!==melody[s.score]){s.miss=true;return { ...effect('note'+key), assist:'miss' };}
       s.score++;
       return effect('note'+key,xx(key),146);
     },
     tick(s,dt){
       s.clock+=dt;
-      if(s.clock<.82)return;
+      if(s.clock<.82-extra*.045)return;
       s.clock=0;s.at++;
       if(s.at===goal){s.running=false;s.lit=-1;return effect();}
       s.lit=melody[s.at];s.anim=.53;
@@ -904,9 +946,12 @@ function chimeGame(level,rng){
     }};
 }
 
-function echoGame(level,rng) {
+function echoGame(level,rng,extra) {
   const goal=Math.min(6,3+tier(level)),cards=shuffle(list(goal*2,i=>i%goal),rng);
   const cols=goal<=4?goal:4, rows=Math.ceil(cards.length/cols);
+  // At six distinct notes, shorten how long a mismatch stays face up
+  // instead of adding duplicate sounds. There is no turn deadline.
+  const reveal=extra ? 4.25-.55*(extra+Number(level>=18)) : 0;
   const w=336/cols,h=276/rows;
   const point=i=>[180+(i%cols-(Math.min(cols,cards.length-Math.floor(i/cols)*cols)-1)/2)*w,12+(Math.floor(i/cols)+.5)*h];
   const seen=(s,i)=>s.open.includes(i)||s.pairs.includes(cards[i]);
@@ -920,13 +965,26 @@ function echoGame(level,rng) {
     press(s,i){
       const k=cards[i];
       if(s.pairs.includes(k))return;
-      if(s.open.length===2)s.open=[];
+      if(s.open.length===2){s.open=[];s.running=false;}
+      s.seen??=[];
+      const known=s.seen.includes(i);
+      if(!known)s.seen.push(i);
       if(!s.open.includes(i))s.open.push(i);
-      if(s.open.length===2&&cards[s.open[0]]===k){
-        s.pairs.push(k);s.score++;s.open=[];
-        return effect('note'+k,...point(i),'star');
+      if(s.open.length===2){
+        if(cards[s.open[0]]===k){
+          s.pairs.push(k);s.score++;s.open=[];
+          return effect('note'+k,...point(i),'star');
+        }
+        if(reveal){s.running=true;s.clock=0;}
+        if(known)return { ...effect('note'+k), assist:'miss' };
       }
       return effect('note'+k);
+    },
+    tick(s,dt){
+      s.clock+=dt;
+      if(s.clock<reveal)return;
+      s.running=false;s.open=[];
+      return effect();
     },
     draw(c,s){
       night(c);
@@ -945,8 +1003,8 @@ function echoGame(level,rng) {
     }};
 }
 
-function balloonGame(level,rng) {
-  const goal=4+2*tier(level),cols=goal<=4?2:goal<=9?3:4;
+function balloonGame(level,rng,extra) {
+  const goal=4+2*tier(level)+extra,cols=goal<=4?2:goal<=9?3:4;
   const rows=Math.ceil(goal/cols);
   const values=shuffle(list(goal,i=>i+1),rng);
   const point=i=>[180+(i%cols-(Math.min(cols,goal-Math.floor(i/cols)*cols)-1)/2)*352/cols,
@@ -954,7 +1012,7 @@ function balloonGame(level,rng) {
   return {goal,values,initial:{score:0},
     build({button,num}){
       values.forEach((v,i)=>button(i,['بادکنک '+num(v),'Balloon '+num(v)],v===1?'fair-first':'',
-        st=>v>st.score?[...point(i),78,88]:null));
+        st=>v>st.score?[...point(i),78,Math.min(88,292/rows-2)]:null));
     },
     prompt:(s,num)=>s.score===goal?['آفرین','Well done']:['بادکنک شمارهٔ '+num(s.score+1)+' را بزنید',
       'Pop balloon '+num(s.score+1)],
@@ -964,7 +1022,7 @@ function balloonGame(level,rng) {
     },
     draw(c,s,num) {
       sky(c);
-      const r=goal<=4?41:33;
+      const r=goal<=4?41:rows>3?27:33;
       values.forEach((v,i)=>{
         if(v<=s.score)return;
         const [x,y]=point(i);
@@ -973,16 +1031,16 @@ function balloonGame(level,rng) {
         oval(c,x,y,r,r+3,paints[i%6],ink);
         oval(c,x-r*.49,y-r*.7,7,4,'#fff9');
         disk(c,x,y+2,r*.65,cream);
-        label(c,num(v),x,y+2,30);
+        label(c,num(v),x,y+2,rows>3?26:30);
       });
     }};
 }
 
-function orbitGame(level,rng) {
+function orbitGame(level,rng,extra) {
   const k=tier(level),goal=4+k,sign=rng()<.5?1:-1;
   const stars=[[66,235],[64,148],[67,55],[183,61],[181,157],[180,246],[295,241],[294,146],[294,54]];
   if(sign<0)for(const p of stars)p[0]=360-p[0];
-  const arc=.88-k*.095;
+  const arc=.88-k*.095-extra*.03;
   const heading=i=>Math.atan2(stars[i+1][1]-stars[i][1],stars[i+1][0]-stars[i][0]);
   const ready=s=>s.score<goal&&Math.cos(s.angle-heading(s.score))>=Math.cos(arc);
   return {goal,ready,initial:{score:0,angle:rng()*TAU},pause:true,
@@ -994,7 +1052,7 @@ function orbitGame(level,rng) {
       s.score++;s.angle+=Math.PI;s.anim=.28;
       return good(...stars[s.score],'star');
     },
-    tick(s,dt){s.angle+=sign*dt*(1.38+.28*k);},
+    tick(s,dt){s.angle+=sign*dt*(1.38+.28*k+.09*extra);},
     draw(c,s,num,reduced){
       night(c);
       const active=stars.slice(0,goal+1);
@@ -1018,10 +1076,13 @@ function orbitGame(level,rng) {
 
 const factories = {orchard:snakeGame,flutter:birdGame,stack:towerGame,roll:marbleGame,
   paint:paintGame,clouds:cloudsGame,fruit:fruitGame,shapes:shapeGame,sand:sandGame,
-  catch:(level,rng)=>lanesGame(level,rng,false),chimes:chimeGame,echo:echoGame,
-  balloons:balloonGame,sails:(level,rng)=>lanesGame(level,rng,true),orbit:orbitGame};
-export function fairRound(id,level,rng) {
-  const game=factories[id](level,rng);
+  catch:(level,rng,extra)=>lanesGame(level,rng,false,extra),chimes:chimeGame,echo:echoGame,
+  balloons:balloonGame,sails:(level,rng,extra)=>lanesGame(level,rng,true,extra),orbit:orbitGame};
+export function fairRound(id,level,rng,adaptive=true) {
+  // Fill the gaps between the original square-root tiers and extend the
+  // last one. Old saves regenerate their layout from the original seed.
+  const extra=adaptive ? Number(level>=14)+Number(level>=22)+Number(level>=26) : 0;
+  const game=factories[id](level,rng,extra);
   const move=game.press;
   game.press=(s,key)=>{
     s.miss=false;

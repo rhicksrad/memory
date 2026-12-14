@@ -92,11 +92,17 @@ function picture(name, colors, n) {
   if (order.length === n * n) return { name, colors, n, answer, order, lines };
 }
 
-export function nonogramBoard(level, rng) {
+export function nonogramBoard(level, rng, stage) {
+  // Keep changing the picture even when the challenge holds steady.
+  // Existing saves without a stage still reconstruct the original artwork.
+  if (stage && level <= paintings.length) {
+    const [base,count] = level<6 ? [1,10] : level<14 ? [11,7] : [18,7];
+    level = base + (stage-1)%count;
+  }
   if (level > paintings.length) {
     // Two-fold symmetry evokes patterned tiles, with new colors and shapes.
     const palette = shuffled(['b', 'g', 'y', 'p', 'c', 'r'], rng);
-    const n = level % 2 ? 7 : 6;
+    const n = stage || level % 2 ? 7 : 6;
     for (let attempt = 0; attempt < 40; attempt++) {
       const colors = range(n).flatMap(y => {
         const half = range(Math.ceil(n / 2)).map(x =>
@@ -128,7 +134,7 @@ function forced(values) {
   return !copy.includes(0);
 }
 
-export function sudokuBoard(level, rng) {
+export function sudokuBoard(level, rng, adaptive=false) {
   const answer = Array(16).fill(0);
   function fill(i) {
     if (i === 16) return true;
@@ -141,12 +147,20 @@ export function sudokuBoard(level, rng) {
   }
   fill(0);
   // Only remove numbers if the player can still solve by forced digits.
-  const given = [...answer];
-  let remaining = Math.min(11, level + 3);
-  for (const i of shuffled(range(16), rng)) {
-    given[i] = 0;
-    if (!forced(given)) given[i] = answer[i];
-    else if (!--remaining) break;
+  const target = Math.min(adaptive && level>=14 ? 12 : 11, level+3);
+  let given, best = -1;
+  for (let attempt=0; attempt<(adaptive && level>=10 ? 8 : 1); attempt++) {
+    const puzzle = [...answer];
+    let removed = 0;
+    for (const i of shuffled(range(16), rng)) {
+      puzzle[i] = 0;
+      if (!forced(puzzle)) puzzle[i] = answer[i];
+      else if (++removed===target) break;
+    }
+    // Prefer fewer immediately obvious choices on advanced boards.
+    const obvious = puzzle.filter((v,i)=>!v && choices(puzzle,i).length===1).length;
+    const score = 16*removed-obvious;
+    if (score>best) { given = puzzle; best = score; }
   }
   return { answer, given };
 }
@@ -211,7 +225,7 @@ function panel(ctx, kind, n, onMove, onHint) {
     cell.dataset.index = i;
     return cell;
   });
-  const hint = action(t(['راهنما', 'Hint']), 'hint', onHint);
+  const hint = action(t(['راهنما', 'Hint']), 'hint', () => { ctx.assist?.('hint'); onHint(); });
   const controls = h('div', { class: 'logic-actions' }, hint);
   const wrap = h('section', { class: 'logic-panel logic-' + kind }, status, board, controls);
   root.append(wrap);
@@ -235,7 +249,7 @@ function panel(ctx, kind, n, onMove, onHint) {
 
 export function nonogram(ctx) {
   const { t, num, level, rng, state } = ctx;
-  const { answer, colors, n, name, order, lines } = nonogramBoard(level, rng);
+  const { answer, colors, n, name, order, lines } = nonogramBoard(level, rng, ctx.adaptive && ctx.stage);
   const values = restored(state, n * n, 2) || Array(n * n).fill(0);
   let mode = state?.mode === 2 ? 2 : 1;
   const { board, cells, status, controls, describe, finish } = panel(ctx, 'picture', n, move, hint);
@@ -269,6 +283,7 @@ export function nonogram(ctx) {
   function move(i) {
     guide(i);
     values[i] = values[i] === mode ? 0 : mode;
+    if (values[i] && (values[i]===1)!==!!answer[i]) ctx.assist?.('miss');
     finish({ values: [...values], mode }, draw());
   }
   function hint() {
@@ -310,7 +325,7 @@ export function nonogram(ctx) {
 
 export function sudoku(ctx) {
   const { t, num, level, rng, state } = ctx;
-  const { answer, given } = sudokuBoard(level, rng);
+  const { answer, given } = sudokuBoard(level, rng, ctx.adaptive);
   const saved = restored(state, 16, 4);
   const values = saved && given.every((v, i) => !v || saved[i] === v) ? saved : [...given];
   let selected = Number.isInteger(state?.selected) && given[state.selected] === 0 ? state.selected : single(values);
@@ -331,6 +346,7 @@ export function sudoku(ctx) {
   }
   function play(value) {
     if (selected < 0) return;
+    if (value && value!==answer[selected]) ctx.assist?.('miss');
     if (value && !choices(values, selected).includes(value)) {
       status.textContent = t(['این عدد در ردیف، ستون یا کادر هست.', 'That number is already in this row, column or box.']);
       return;
@@ -378,7 +394,7 @@ export function lanterns(ctx) {
   const history = Array.isArray(state?.history) && state.history.every(i => Number.isInteger(i) && i >= 0 && i < n * n)
     ? [...state.history] : [];
   const { board, cells, controls, status, describe, finish } = panel(ctx, 'lanterns', n, move, hint);
-  const undo = action(t(['برگردان', 'Undo']), 'undo', () => move(history.pop(), false));
+  const undo = action(t(['برگردان', 'Undo']), 'undo', () => { ctx.assist?.('undo'); move(history.pop(), false); });
   controls.prepend(undo);
   board.append(...cells);
   for (const cell of cells) cell.append(h('span', { class: 'logic-lantern', 'aria-hidden': 'true' }));

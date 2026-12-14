@@ -16,6 +16,14 @@ Home goes directly to a game picker. The private edition also shows the pillbox 
 
 **Settings → Import family edition** accepts a validated JSON or HTML edition on the public site. It reads the data block without executing the file. Imported books and personal recordings use IndexedDB. Lightweight preferences, album position, saved words and boards use local storage. Keep backup files private. Clearing site data can remove the remembered pairing, progress and recordings. For sensitive editions use the [dedicated encrypted deployment](deploy/README.md).
 
+## Difficulty during play
+
+Each game learns separately on the device. The visible level still advances by one with each win. A separate challenge setting controls the size of the puzzle, depth of the opponent's search, length of the sequence, precision of a shot or other parts of that game's rules. No timer or rating prompt is involved.
+
+Clean wins move the challenge from 1 to 3, 6, 10 and then up by four at a time to 26. Each game has its own limits, so some changes take effect only when a new tier is reached. A single slip is fine. Using a hint usually holds the challenge steady. Repeated hints, failed attempts or corrections can ease the next board. A deliberate restart can also lower it after repeated trouble. An open board keeps its settings, including when resuming an older save. Finishing **Play again** preserves the difficulty already earned. Choosing a different level by hand starts at that level's challenge.
+
+The game saves only small counters alongside the board. Opening help, reading instructions, switching languages and taking breaks have no effect. See [the progression rules](js/game-difficulty.js) and [tests](tests/game-difficulty.test.mjs).
+
 ## Sound
 
 The music button offers 60 recordings totaling 3 hours and 45 minutes. Calm mix shuffles through 48 pieces from six regions. Originals has the previous twelve Kevin MacLeod recordings. The app installs one track per region and the twelve originals for offline use, then saves up to twelve additional recordings as they play if storage allows. Select a region, choose a track, or use Next song. Turning Shuffle off repeats a track. Music pauses for help and stops on leaving the game.

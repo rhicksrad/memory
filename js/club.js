@@ -183,11 +183,14 @@ function solveQueens(board, n, firstRow = 0) {
 // Prefixes of a complete knight's tour form progressively longer puzzles.
 function knightRoute(s, length) {
   const { n } = s;
-  const route = [pick(s, [0, n - 1, n * (n - 1), n * n - 1])];
+  const corners = [0, n - 1, n * (n - 1), n * n - 1];
+  let stream = s, budget = 500;
+  const route = [pick(stream, corners)];
   const options = i => neighbors(n, i, leaps).filter(j => !route.includes(j));
   function extend() {
     if (route.length === length) return true;
-    const next = shuffle(s, options(route.at(-1)));
+    if (--budget <= 0) return false;
+    const next = shuffle(stream, options(route.at(-1)));
     next.sort((a, b) => options(a).length - options(b).length);
     for (const i of next) {
       route.push(i);
@@ -196,13 +199,21 @@ function knightRoute(s, length) {
     }
     return false;
   }
-  extend();
+  // Certain tie breaks lead into a very large dead end on a 7×7 board.
+  // Fall back to a verified tour seed for all three sizes, still bounded.
+  if (!extend()) {
+    stream = { seed: 0 };
+    budget = 500;
+    route.length = 0;
+    route.push(pick(stream, corners));
+    extend();
+  }
   return route;
 }
 
 function trail(s) {
   let a = Math.floor(random(s) * 7);
-  const length = Math.min(11, 4 + s.level);
+  const length = Math.min(11, 4 + s.level) + Math.min(4, Math.floor(s.level / 6));
   const tiles = [];
   while (tiles.length < length) {
     const options = range(7).filter(b => !tiles.some(pair => pair.includes(a) && pair.includes(b) && (a !== b || pair[0] === pair[1])));
@@ -255,7 +266,7 @@ export function clubRound(id, level, rng) {
       s.board = zeros(5);
       s.held = zeros(5);
       s.card = Array(6).fill(null);
-      s.target = Math.min(60, 22 + 2 * level);
+      s.target = Math.min(72, 22 + 2 * level);
       s.rolls = 0;
       roll(s);
       break;
@@ -263,7 +274,7 @@ export function clubRound(id, level, rng) {
       trail(s);
       break;
     case 'knights': {
-      s.n = level < 10 ? 5 : 6;
+      s.n = level < 10 ? 5 : level < 18 ? 6 : 7;
       s.route = knightRoute(s, Math.min(s.n ** 2, 6 + 2 * level));
       s.board = range(s.n ** 2).map(i => s.route.includes(i) ? 0 : -1);
       s.last = s.route[0];
@@ -271,13 +282,13 @@ export function clubRound(id, level, rng) {
       break;
     }
     case 'queens':
-      s.n = Math.min(7, 4 + Math.floor(level / 3));
+      s.n = Math.min(8, 4 + Math.floor(level / 3));
       s.board = zeros(s.n ** 2);
       // A pre-placed queen is a clue, always drawn from a valid solution.
-      if (level > 1) s.board[pick(s, cellsOf(solveQueens(s.board, s.n), 1))] = 1;
+      if (level > 1 && level < 18) s.board[pick(s, cellsOf(solveQueens(s.board, s.n), 1))] = 1;
       break;
     case 'frogs': {
-      const count = Math.min(4, 2 + Math.floor(level / 4));
+      const count = level >= 18 ? 5 : Math.min(4, 2 + Math.floor(level / 4));
       s.n = 2 * count + 1;
       s.board = [...Array(count).fill(1), 0, ...Array(count).fill(2)];
       break;
@@ -287,7 +298,7 @@ export function clubRound(id, level, rng) {
       s.board = zeros(s.n ** 2);
       s.board[Math.floor(s.board.length / 2)] = 1;
       s.route = [];
-      for (let i = 0; i < Math.min(14, 3 + level); i++) {
+      for (let i = 0; i < Math.min(20, 3 + level); i++) {
         const choices = pegMoves(s.board, s.n, true);
         if (!choices.length) break;
         const jump = pick(s, choices);
@@ -420,6 +431,22 @@ export function clubAct(s, move) {
   }
 }
 
+// Each domino is an edge. After the proposed play the remaining edges must
+// still form an Euler trail beginning at the newly exposed end.
+function dominoFinish(s, move) {
+  const [a, b] = s.board[move];
+  const start = a === s.trail.at(-1)[1] ? b : a;
+  const edges = range(7).map(() => []);
+  s.board.forEach(([u, v], i) => {
+    if (i !== move) { edges[u].push(v); edges[v].push(u); }
+  });
+  const seen = new Set([start]);
+  for (const u of seen) for (const v of edges[u]) seen.add(v);
+  if (edges.some((list, n) => list.length && !seen.has(n))) return false;
+  const odd = edges.filter(list => list.length % 2).length;
+  return odd === 0 || (odd === 2 && edges[start].length % 2 === 1);
+}
+
 // Solitary puzzles can backtrack through a wrong turn. Look for a finish
 // from the current position before suggesting Undo. Bound work on large tours.
 function solvePuzzle(s) {
@@ -427,7 +454,7 @@ function solvePuzzle(s) {
   let budget = 12000;
   function visit(position) {
     const { board, id, last } = position;
-    const key = board.join(',') + '/' + (id === 'bones' ? position.trail.at(-1)[1] : last);
+    const key = board.join(',') + '/' + last;
     if (--budget < 0 || seen.has(key)) return null;
     seen.add(key);
     const moves = clubMoves(position);
@@ -451,7 +478,6 @@ function solvePuzzle(s) {
     for (const move of moves) {
       if (budget < 0) break;
       const next = { ...position, board: board.slice() };
-      if (id === 'bones') next.trail = position.trail.slice();
       clubAct(next, move);
       if (next.result === 1 || visit(next) != null) return move;
     }
@@ -460,10 +486,116 @@ function solvePuzzle(s) {
   return visit(s);
 }
 
+// Evaluate from the original player's point of view. A jump or store bonus
+// can leave that player on move, so alternate only when the rules do.
+function boardValue(s, player) {
+  const { id, n, board } = s;
+  const sign = v => owner(v) === player ? 1 : -1;
+  if (id === 'sow') {
+    const stores = board[n] - board.at(-1);
+    const seeds = sum(board.slice(0, n)) - sum(board.slice(n + 1, -1));
+    return (player === 1 ? 1 : -1) * (12 * stores + seeds) + sign(s.turn) * 8;
+  }
+  if (id === 'draughts') {
+    let score = 0;
+    board.forEach((piece, i) => {
+      if (!piece) return;
+      const y = Math.floor(i / n);
+      const rank = owner(piece) === 1 ? n - 1 - y : y;
+      const center = n - Math.abs(i % n - n / 2) - Math.abs(y - n / 2);
+      score += sign(piece) * (piece > 3 ? 170 + center : 100 + rank * 3 + (rank === 0 ? 5 : 0));
+    });
+    return score + (s.chain != null ? sign(s.turn) * 85 : 0);
+  }
+  let score = board[4] ? 3 * sign(board[4]) : 0;
+  for (const line of lines) {
+    const mine = line.filter(i => board[i] === player).length;
+    const theirs = line.filter(i => board[i] === 3 - player).length;
+    if (!theirs) score += mine * mine;
+    if (!mine) score -= theirs * theirs;
+  }
+  return score;
+}
+
+function forecast(s, moves, stream) {
+  const depth = Math.min(7, 1 + Math.floor((s.level - 2) / 4));
+  let budget = Math.min(1050, 42 * s.level);
+  function visit(position, nextMove, left, alpha, beta) {
+    if (--budget < 0) return 0;
+    const next = { ...position, board: position.board.slice() };
+    clubAct(next, nextMove);
+    if (next.result != null) return !next.result ? 0 : (next.result === s.turn ? 1 : -1) * (10000 + left);
+    if (left === 1) return boardValue(next, s.turn);
+    const maximize = next.turn === s.turn;
+    let value = maximize ? -Infinity : Infinity;
+    for (const reply of clubMoves(next)) {
+      const score = visit(next, reply, left - 1, alpha, beta);
+      value = maximize ? Math.max(value, score) : Math.min(value, score);
+      if (maximize) alpha = Math.max(alpha, value);
+      else beta = Math.min(beta, value);
+      if (alpha >= beta || budget < 0) break;
+    }
+    return value;
+  }
+  // Iterate by depth and keep the last *complete* result when the shared
+  // node allowance runs out. Search the previous best move first next time.
+  const choices = moves.map(move => ({ move, tie: random(stream) }));
+  let best = choices[0];
+  for (let left = 1; left <= depth; left++) {
+    let high = -Infinity;
+    for (const option of choices) {
+      option.value = option.tie + visit(s, option.move, left, high - option.tie, Infinity);
+      if (budget < 0) return best.move;
+      high = Math.max(high, option.value);
+    }
+    choices.sort((a, b) => b.value - a.value);
+    best = choices[0];
+    if (high >= 10000) break;
+  }
+  return best.move;
+}
+
+// A single free point can put a whole connected group at risk. Count the
+// stones on either side of that point, rather than just immediate captures.
+function stoneValue(s, play) {
+  const { n, turn, score, target } = s;
+  if (score[turn - 1] + play.captures >= target) return 10000;
+  let value = play.captures * 100;
+  const seen = new Set();
+  play.board.forEach((side, i) => {
+    if (!side || seen.has(i)) return;
+    const { stones, air } = groupAt(play.board, n, i);
+    stones.forEach(at => seen.add(at));
+    if (air.size === 1) {
+      const loses = score[2 - turn] + stones.size >= target;
+      value += side === turn ? (loses ? -5000 : -95 * stones.size) : 34 * stones.size;
+    } else if (s.level >= 10) value += (side === turn ? 1 : -1) * Math.min(5, air.size) * stones.size;
+  });
+  return value;
+}
+
+// Account for all six possible rolls. The opponent never peeks at the
+// seeded die to choose which runner to move.
+function raceValue(s, player) {
+  const lead = p => s.board.slice(2 * p - 2, 2 * p).reduce((v, at) => v + at + (at === s.goal ? 3 : 0), 0);
+  if (s.result) return s.result === player ? 1000 : -1000;
+  const progress = lead(player) - lead(3 - player);
+  if (s.turn === player || s.level < 10) return progress;
+  return sum(range(6).map(i => {
+    const option = { ...s, die: i + 1 };
+    return Math.min(...clubMoves(option).map(move => {
+      const next = { ...option, board: option.board.slice() };
+      clubAct(next, move);
+      return raceValue(next, player);
+    }));
+  })) / 6;
+}
+
 function evaluateMove(s, move) {
   const { board, turn, id, n } = s;
   if (id === 'capture') {
     const play = surround(s, move);
+    if (s.level >= 6) return stoneValue(s, play);
     const block = surround({ ...s, turn: 3 - turn }, move);
     const pressure = neighbors(n, move, sides).filter(i => board[i] === 3 - turn).length;
     return play.captures * 40 + (block?.captures || 0) * 20 + pressure * 2 + Math.min(3, play.air) - (play.air === 1 ? 6 : 0);
@@ -472,7 +604,8 @@ function evaluateMove(s, move) {
   clubAct(next, move);
   if (next.result === turn) return 1000;
   if (next.result === 3 - turn) return -1000;
-  if (id === 'race') return (next.sent ? 50 : 0) + (next.board[move] === s.goal ? 25 : 0) + board[move];
+  if (id === 'race') return s.level >= 6 ? raceValue(next, turn)
+    : (next.sent ? 50 : 0) + (next.board[move] === s.goal ? 25 : 0) + board[move];
   if (id === 'sow') {
     const store = turn === 1 ? n : 2 * n + 1;
     return next.board[store] - board[store] + (next.extra ? 3 : 0);
@@ -504,7 +637,8 @@ export function clubAdvice(s, computer = false) {
       return solveQueens(board, s.n);
     }) ?? existing.at(-1);
   }
-  if (['pegs', 'knights', 'bones', 'frogs'].includes(s.id)) return solvePuzzle(s);
+  if (s.id === 'bones') return moves.find(move => dominoFinish(s, move)) ?? null;
+  if (['pegs', 'knights', 'frogs'].includes(s.id)) return solvePuzzle(s);
   if (s.id === 'dice') {
     const values = diceValues(s.board);
     const ranked = moves.filter(i => typeof i === 'number').sort((a, b) => values[b] - values[a] || b - a);
@@ -514,7 +648,12 @@ export function clubAdvice(s, computer = false) {
   }
   if (moves.length === 1) return moves[0];
   const stream = computer ? s : { ...s };
-  if (computer && random(stream) < Math.max(.14, .82 - .16 * s.level)) return pick(stream, moves);
+  // Perfect play can force endless draws on a small grid. Keep an occasional
+  // opening there while gradually retiring random moves in the larger games.
+  const floor = s.id === 'noughts' || s.id === 'mill' ? .07 : 0;
+  const chance = s.level <= 5 ? Math.max(.14, .82 - .16 * s.level) : Math.max(floor, .17 - .007 * s.level);
+  if (computer && random(stream) < chance) return pick(stream, moves);
+  if (s.level >= 6 && ['noughts', 'mill', 'sow', 'draughts'].includes(s.id)) return forecast(s, moves, stream);
   return moves.map(move => ({ move, score: evaluateMove(s, move) + random(stream) }))
     .sort((a, b) => b.score - a.score)[0].move;
 }
@@ -711,10 +850,12 @@ function prompt(s, { t, num }, selected, noMove, hint) {
 }
 
 function boardGame(id, ctx) {
-  const { t, num, root, level, rng, state, sound, save, win } = ctx;
-  let s = state?.position?.id === id && state.position.level === level ? copy(state.position) : clubRound(id, level, rng);
-  let history = state?.history?.slice() || [];
-  let selected = state?.selected ?? null;
+  const { t, num, root, rng, state, sound, save, win } = ctx;
+  const restored = state?.position?.id === id;
+  const level = restored ? state.position.level : ctx.level;
+  let s = restored ? copy(state.position) : clubRound(id, level, rng);
+  let history = restored && state.history ? state.history.slice() : [];
+  let selected = restored ? state.selected ?? null : null;
   let timer, stopped = false, hint = null, keyboard = null;
   const stage = el('stage');
   const status = h('p', { class: 'club-prompt', role: 'status', 'aria-live': 'polite' });
@@ -733,6 +874,8 @@ function boardGame(id, ctx) {
     const actor = s.turn;
     const wasRunner = id === 'race' && move !== 'roll';
     clubAct(s, move);
+    if (s.result === 2) ctx.assist?.('retry');
+    else if (s.result === 0 || (s.result == null && solo.includes(id) && !clubMoves(s).length)) ctx.assist?.('miss');
     const good = s.result === 1 || s.taken || (id === 'dice' && typeof move === 'number' && s.card[move]) ||
       (id === 'draughts' && Math.abs(move[0] - move[1]) > s.n + 1) || (wasRunner && s.sent);
     selected = null;
@@ -789,13 +932,17 @@ function boardGame(id, ctx) {
     if (!done) {
       if (solo.includes(id)) actions.push(act(t(undo), () => {
         if (selected != null) selected = null;
-        else s = history.pop();
+        else {
+          ctx.assist?.('undo');
+          s = history.pop();
+        }
         hint = null;
         sound?.('undo');
         persist();
         draw();
       }, 'club-undo', { disabled: !history.length && selected == null, 'data-advice': hint === 'undo' }));
       actions.push(act(t(help), () => {
+        if (hint == null) ctx.assist?.('hint');
         hint = clubAdvice(s) ?? 'undo';
         selected = null;
         sound?.('hint');
@@ -804,6 +951,7 @@ function boardGame(id, ctx) {
       }, 'club-hint', { disabled: !moves.length }));
     } else if (s.result !== 1) {
       actions.push(act(t(replay), () => {
+        if (ctx.ease?.()) return;
         s = clubRound(id, level, rng);
         history = [];
         selected = hint = null;
@@ -868,9 +1016,9 @@ export function clubSport(id, level, rng) {
     s.radius = 10;
     const cue = disk(W / 2, H - 72, 0);
     s.balls.push(cue);
-    const count = Math.min(4, 1 + Math.floor(level / 2));
+    const count = level >= 18 ? 6 : level >= 10 ? 5 : Math.min(4, 1 + Math.floor(level / 2));
     const first = level % 2 ? 0 : 1;
-    for (const k of [first, 1 - first, first + 2, 3 - first].slice(0, count)) {
+    for (const k of [first, 1 - first, first + 2, 3 - first, first + 4, 5 - first].slice(0, count)) {
       const hole = holes[k];
       const a = .52 + random(s) * .16;
       s.balls.push(disk(cue.x + (hole.x - cue.x) * a, cue.y + (hole.y - cue.y) * a, k + 1));
@@ -907,11 +1055,11 @@ export function launchClub(s) {
     const ball = s.balls[0];
     const sign = s.shots % 2 ? 1 : -1;
     ball.vx = (126 + random(s) * 28) * sign;
-    ball.vy = -Math.min(253, 161 + s.level * 6);
+    ball.vy = -Math.min(275, 161 + s.level * 6);
     return;
   }
   if (s.id === 'curls') {
-    if (s.turn === 2) Object.assign(s, curlingAim(s, Math.max(28, 93 - s.level * 4)));
+    if (s.turn === 2) Object.assign(s, curlingAim(s, Math.max(15, 93 - s.level * 4)));
     s.balls.push(spawn(s));
   }
   const b = s.id === 'curls' ? s.balls.at(-1) : s.balls[0];
@@ -926,7 +1074,7 @@ function rallyTick(s) {
   b.x += b.vx * timeStep;
   b.y += b.vy * timeStep;
   // Longer rallies gradually tire the opponent, keeping even high levels playable.
-  const speed = Math.min(172, 67 + 9 * s.level) * Math.max(.31, 1 - s.clock / 15) * timeStep;
+  const speed = Math.min(195, 67 + 9 * s.level) * Math.max(.31, 1 - s.clock / 15) * timeStep;
   const aim = b.vy < 0 ? b.x + Math.min(72, 10 + s.clock * 4) * Math.sin(s.clock * 5) : 150;
   s.top = clamp(s.top + clamp(aim - s.top, -speed, speed), 34, W - 34);
   let event;
@@ -1076,10 +1224,12 @@ function playfield(id, title) {
 }
 
 function sports(id, ctx) {
-  const { t, num, level, rng, state, root, sound, save, win } = ctx;
+  const { t, num, rng, state, root, sound, save, win } = ctx;
   const rallyMode = id === 'rally', pool = id === 'pockets';
-  let s = state?.position?.id === id && state.position.level === level ? copy(state.position) : clubSport(id, level, rng);
-  let before = state?.before;
+  const restored = state?.position?.id === id;
+  const level = restored ? state.position.level : ctx.level;
+  let s = restored ? copy(state.position) : clubSport(id, level, rng);
+  let before = restored ? state.before : null;
   let paused = s.active, closed = false, frame, timer, lastTime, rest = 0;
   const wrap = el('game');
   wrap.classList.add('club-' + id);
@@ -1133,7 +1283,7 @@ function sports(id, ctx) {
       if (ball.gone) continue;
       const { x, y, side } = ball;
       const radius = s.radius || 7;
-      const color = pool ? ['#fffef5', '#ffb43b', '#ec6550', '#9ccaff', '#f1a2da'][side]
+      const color = pool ? ['#fffef5', '#ffb43b', '#ec6550', '#9ccaff', '#f1a2da', '#bcabfa', '#6be0bc'][side]
         : rallyMode ? '#ffffff' : side === 1 ? '#137c77' : '#f1952a';
       nodes.push(circle(x, y + 2, radius, '#08222c55'), circle(x, y, radius, color, { stroke: '#123d3a', 'stroke-width': 1.5 }));
       if (!pool && !rallyMode) {
@@ -1200,6 +1350,9 @@ function sports(id, ctx) {
     paint();
     if (s.active) frame = requestAnimationFrame(tick);
     else {
+      if (s.result === 2) ctx.assist?.('retry');
+      else if (s.result === 0 || (pool && s.balls.length === before?.balls.length) ||
+        (rallyMode && s.last === 2)) ctx.assist?.('miss');
       persist();
       draw();
     }
@@ -1251,6 +1404,7 @@ function sports(id, ctx) {
     const buttons = [];
     if (done && s.result !== 1) {
       buttons.push(act(t(replay), () => {
+        if (ctx.ease?.()) return;
         s = clubSport(id, level, rng);
         before = null;
         persist();
@@ -1264,12 +1418,14 @@ function sports(id, ctx) {
         buttons.push(action);
         if (!s.active) {
           buttons.push(act(t(help), () => {
-            Object.assign(s, pool ? poolAim(s) : curlingAim(s));
+            ctx.assist?.('hint');
+            Object.assign(s, pool ? poolAim(s) : curlingAim({ ...s }));
             sound?.('hint');
             paint();
             persist();
           }, 'club-hint'));
           if (before) buttons.push(act(t(undo), () => {
+            ctx.assist?.('undo');
             s = before;
             before = null;
             sound?.('undo');

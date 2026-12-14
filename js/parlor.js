@@ -24,19 +24,24 @@ function board(ctx,id,init,draw) {
   const {root,t,sound,save,win}=ctx;
   const old=ctx.state?.id===id && ctx.state?.level===ctx.level ? ctx.state : null;
   const initial=init();
-  let s=old?.s ?? initial, history=old?.history || [], notice, timer, ended=false;
+  let s=old?.s ?? initial, history=old?.history || [], notice, timer, ended=false, helping=false;
   const snapshot=()=>JSON.parse(JSON.stringify(s));
   const show=(result=false) => {
     const ui=draw(s,change);
     const undo=key(t(['برگردان','Undo']),()=>{
       clearTimeout(timer);
+      ctx.assist?.('undo');
       s=history.pop();
       sound('undo');
       notice=null;
       persist();
       show();
     },'pl-undo',null,!history.length);
-    const hint=ui.hint && key(t(['راهنما','Hint']),ui.hint,'pl-hint');
+    const hint=ui.hint && key(t(['راهنما','Hint']),()=>{
+      if(ended)return;
+      helping=true;
+      try { ui.hint(); } finally { helping=false; }
+    },'pl-hint');
     const controls=row(undo,ui.actions,hint);
     const prompt=h('p',{class:'pl-prompt',role:'status'},notice || ui.prompt);
     const wrap=box('board pl-'+id,prompt,ui.view,controls);
@@ -57,6 +62,10 @@ function board(ctx,id,init,draw) {
     const before=snapshot();
     const result=task(s) || {};
     if (result.skip) return;
+    // A hint may remove an incorrect choice, or even play a losing roll.
+    // Report the loss or the help, never both for the same action.
+    const signal=result.assist==='retry'?'retry':helping?'hint':result.assist;
+    if(signal)ctx.assist?.(signal);
     if (!options.select && !result.reject) history=[...history.slice(-19),before];
     notice=result.note;
     sound(result.cue || options.cue || (result.win?'good':'tap'));
@@ -84,8 +93,20 @@ const oppose=(x,y)=>suit(x)%2!==suit(y)%2;
 export function cardDeal(kind,level,rng) {
   const spider=kind==='spider', free=kind==='freecell';
   const columns=spider ? 5 : 6;
-  const n=Math.min(8,4+Math.floor(level/3));
+  const n=Math.min(10,4+Math.floor(level/3));
   const stacks=range(columns).map(()=>[]), pack=[];
+  if (spider && level>=6) {
+    // Break three runs into progressively smaller bands. The three copies
+    // of each band are on top of the next band, ready to join the heads.
+    const count=Math.min(6,2+Math.floor(level/5));
+    const cuts=[0,...mix(range(n-1).map(k=>k+1),rng).slice(0,count-1).sort((a,b)=>a-b),n];
+    const run=range(n).reverse();
+    for(let k=count-1;k>=0;k--){
+      const band=run.slice(cuts[k],cuts[k+1]);
+      for(let i=0;i<3;i++)stacks[k===0?i:3+(i+k)%2].push(...band);
+    }
+    return {n,stacks:mix(stacks,rng),pack,free:[],home:[],selected:null,cleared:0};
+  }
   if (spider) {
     // Split three complete runs and put the last tail on another tail.
     // Unwinding those transfers always reconstructs a legal complete run.
@@ -98,6 +119,31 @@ export function cardDeal(kind,level,rng) {
     stacks[3].push(...tails[0],...tails[2]);
     stacks[4].push(...tails[1]);
     return {n,stacks:mix(stacks,rng),pack,free:[],home:[],selected:null,cleared:0};
+  }
+  if(level>=5) {
+    // Put even cards in front of their predecessors in one suit. A free
+    // cell or a reserved opposite-color support lets each pair unwind.
+    const red=pick([0,2],rng)*13, dark=pick([1,3],rng)*13;
+    const guards={}, blocked=stacks[0];
+    blocked.push(dark,...range(n).reverse().map(i=>red+i));
+    const obstacles=Math.min(4,Math.floor(level/5));
+    for(let j=1;j<=obstacles;j++){
+      const k=blocked.length-2*j;
+      [blocked[k],blocked[k+1]]=[blocked[k+1],blocked[k]];
+      guards[blocked[k+1]]=dark+2*j;
+    }
+    const supports=Object.values(guards);
+    for(let r=n-1;r>=0;r--){
+      if(r && (free||!supports.includes(dark+r)))stacks[5].push(dark+r);
+      const columns=mix([1,2,3,4],rng);
+      stacks[columns[0]].push(52-dark+r);
+      if(!free && r%2===0)pack.push(26-red+r);
+      else stacks[columns[1]].push(26-red+r);
+    }
+    if(!free)supports.forEach((c,i)=>stacks[i+1].push(c));
+    const table=mix(stacks,rng);
+    return {n,stacks:table,source:table.indexOf(blocked),guards,pack,free:free?[[],[]]:[],
+      home:[0,0,0,0],selected:null,cleared:0};
   }
   // Partition adjacent ranks into bands. A lower card never blocks a higher
   // card from its own suit. Foundations can be completed without a lucky deal.
@@ -139,7 +185,7 @@ function patience(ctx,kind) {
             return {};
           }
         }
-        if(!piles[i].length || !canTake(i,j)) return {reject:true,note:t(['ورق آزاد را بزنید.','Pick a free card.'])};
+        if(!piles[i].length || !canTake(i,j)) return {reject:true,assist:'miss',note:t(['ورق آزاد را بزنید.','Pick a free card.'])};
         const c=piles[i][j];
         if (canHome(c) && j===piles[i].length-1) {
           s.home[suit(c)]++;piles[i].pop();
@@ -163,15 +209,21 @@ function patience(ctx,kind) {
         free&&s.free.map((a,i)=>column(a,cols+i)),
         s.home.map((n,i)=>box('home',n?card(13*i+n-1,ctx):txt(suits[i],'pl-s'+i))));
     const view=box('felt',top,tiles(cols,s.stacks.map(column)));
+    const guard=s.guards?.[piles[s.source]?.at(-1)];
     function hint() {
       if(selected) {
         const [i,j]=selected;
+        if(i===s.source && guard!=null) {
+          const to=free?s.free.findIndex(p=>!p.length):s.stacks.findIndex(p=>p.at(-1)===guard);
+          if(to>=0)return act(free?cols+to:to,free?0:s.stacks[to].length-1);
+        }
         const destination=s.stacks.findIndex((dest,k)=>dest.length&&fitsDest(i,j,k));
         if(destination>=0)return act(destination,s.stacks[destination].length-1);
         return change(()=>{s.selected=null;},{select:true});
       }
       const ready=piles.findIndex(p=>canHome(p.at(-1)));
       if(ready>=0) return act(ready,piles[ready].length-1);
+      if(guard!=null)return act(s.source,piles[s.source].length-1);
       if(!spider && s.pack.length) return act(stock,s.pack.length-1);
       const all=[];
       s.stacks.forEach((cards,i)=>cards.forEach((c,j)=>{
@@ -189,6 +241,9 @@ function patience(ctx,kind) {
     }
     return {view,hint,prompt:t(selected ? ['ستون مقصد را بزنید.','Tap a destination column.']
       : spider?['از عدد بزرگ تا آس بچینید.','Build three runs down to the ace.']
+      : guard!=null&&!piles.some(p=>canHome(p.at(-1))) ?
+        (free?['یک ورق را در خانهٔ آزاد بگذارید.','Park a card in a free space.']:
+          ['یک ورق را روی رنگ مخالف بگذارید.','Move a card onto the opposite color.'])
       : ['ورق‌های طلایی را به خانه ببرید.','Tap gold-edged cards to bring them home.'])};
   });
 }
@@ -197,7 +252,7 @@ export const freecell=ctx=>patience(ctx,'freecell');
 export const spider=ctx=>patience(ctx,'spider');
 
 export function pyramidDeal(level,rng) {
-  const n=level<5?4:5;
+  const n=level<5?4:level<14?5:level<26?6:7;
   const cards=range(n*(n+1)/2);
   // A card and its partner must never cover each other. A row can be
   // cleared on its own, using one spare card when the row has odd length.
@@ -247,7 +302,7 @@ export function pyramid(ctx) {
     const at=i=>i<0?reserve[0]:cards[i];
     const take=i=>change(()=>{
       if(sel==null || sel===i){s.sel=sel===i?null:i;return;}
-      if(at(sel)+at(i)!==10){s.sel=i;return {note:t(['جفتی با جمع ده پیدا کنید.','Choose two that add up to ten.'])};}
+      if(at(sel)+at(i)!==10){s.sel=i;return {assist:'miss',note:t(['جفتی با جمع ده پیدا کنید.','Choose two that add up to ten.'])};}
       for(const p of [sel,i])if(p<0)reserve.shift();else cards[p]=0;
       s.sel=null;return {win:!cards.some(Boolean),cue:'good'};
     });
@@ -307,37 +362,40 @@ export function heartsPossible(s,limit) {
     return heartsPossible(turn,limit);
   });
 }
-export function trickDeal(n,trump,rng){
+export function trickDeal(n,trump,rng,minBid=1,limit=Math.ceil(n/3)){
   for (let attempt=0; ;attempt++) {
     const all=mix(deck(n),rng);
     if(trump){
-      // The highest spade guarantees at least one attainable bid.
-      const high=all.indexOf(39+n-1);
-      [all[0],all[high]]=[all[high],all[0]];
+      // Leading with the highest spades guarantees the minimum bid.
+      for(let j=0;j<minBid;j++){
+        const high=all.indexOf(39+n-1-j);
+        [all[j],all[high]]=[all[high],all[j]];
+      }
     } else if(attempt===6) {
       // Low hearts on lead let the player shed them safely, even for
       // an adversarial random stream which repeats the same bad hand.
       all.sort((a,b)=>rank(a)-rank(b));
     }
     const s={hands:range(4).map(i=>all.slice(n*i,n*(i+1)).sort((a,b)=>a-b)),lead:0,table:[],score:[0,0,0,0],bid:trump?0:1};
-    if(trump||attempt===6||heartsPossible(s,Math.ceil(n/3)))return s;
+    if(trump||attempt===6||heartsPossible(s,limit))return {...s,n,minBid,limit};
   }
 }
 function tricks(ctx,id) {
-  const {t,num,rng,level}=ctx, trump=id==='spades', n=Math.min(7,4+Math.floor(level/4));
+  const {t,num,rng,level}=ctx, trump=id==='spades';
   const seats=[['شما','You'],['غرب','West'],['شمال','North'],['شرق','East']];
-  const deal=()=>trickDeal(n,trump,rng);
+  const deal=()=>trickDeal(Math.min(7,4+Math.floor(level/4)),trump,rng,
+    Math.min(4,1+Math.floor(level/7)),level<14?2:level<22?1:0);
   return board(ctx,id,deal,(s,change)=>{
-    const {hands,score,table}=s;
+    const {hands,score,table,minBid=1,n=Math.min(7,4+Math.floor(level/4))}=s;
     const allowed=legalTrick(hands[0],table);
     const last=!hands[0].length, full=table.length===4;
-    const goal=trump?s.bid:Math.ceil(n/3);
+    const goal=trump?s.bid:s.limit??Math.ceil(n/3);
     const won=trump?score[0]>=goal:score[0]<=goal;
     const play=c=>change(()=>{
       if(full || !allowed.includes(c))return {skip:true};
       takeTrick(s,c,trump);
       const done=!hands[0].length && (trump?score[0]>=goal:score[0]<=goal);
-      return {win:done,cue:s.lead===0 && trump?'good':'tap'};
+      return {win:done,assist:!hands[0].length&&!done?'retry':null,cue:s.lead===0 && trump?'good':'tap'};
     });
     const next=()=>change(()=>{s.table=[];advance(s,trump);},{cue:'turn'});
     const hand=tiles(Math.min(n,5),hands[0].map(c=>key(card(c,ctx),()=>play(c),'',cardName(c,ctx),!s.bid||full||!allowed.includes(c))));
@@ -346,9 +404,9 @@ function tricks(ctx,id) {
       return move?box('played'+(full&&move.p===s.lead?' pl-taken':''),t(seats[move.p]),card(move.card,ctx)):box('placeholder');
     }));
     const scoreboard=tiles(4,score.map((v,i)=>box('score',t(seats[i]),h('b',{},num(v)))));
-    const bid=range(Math.min(4,n)).map(i=>key(num(i+1),()=>change(()=>{s.bid=i+1;})));
+    const bid=range(Math.min(4,n-minBid+1)).map(i=>key(num(i+minBid),()=>change(()=>{s.bid=i+minBid;})));
     return {view:box('felt',scoreboard,s.bid?trick:row(bid),hand),
-      actions:last?key(t(['پخش دوباره','Deal again']),()=>change(()=>{Object.assign(s,deal());}),'pl-action'):full && key(t(['دست بعدی','Next trick']),next,'pl-action'),
+      actions:last?key(t(['پخش دوباره','Deal again']),()=>{if(ctx.ease?.())return;change(()=>{Object.assign(s,deal());});},'pl-action'):full && key(t(['دست بعدی','Next trick']),next,'pl-action'),
       prompt:!s.bid?t(['چند دست می‌برید؟','How many tricks can you take?'])
         :last&&!won?t(['دوباره با برگردان امتحان کنید.','Try Undo to play that hand differently.'])
         :full?t(seats[s.lead])+t([' این دست را برد.',' took that trick.'])
@@ -382,18 +440,23 @@ export function colors(ctx) {
       if(i<0)draw(hand);
       else pile.push(hand.splice(i,1)[0]);
       if(!hand.length)return {win:true};
-      const k=bot.findIndex(valid);
+      let k=bot.findIndex(valid);
+      if(k>=0 && level>=10 && ctx.adaptive!==false){
+        // Preserve options for the next turn without looking at the player's cards.
+        const options=c=>bot.filter(other=>colorMatch(c,other)).length;
+        for(let j=k+1;j<bot.length;j++)if(valid(bot[j])&&options(bot[j])>options(bot[k]))k=j;
+      }
       if(k<0)draw(bot);
       else pile.push(bot.splice(k,1)[0]);
       s.over=!bot.length;
-      return {cue:'turn'};
+      return {cue:'turn',assist:s.over?'retry':null};
     });
     const view=box('felt',aim(t(['حریف','Computer'])+' · '+num(bot.length)),row(cardColor(pile.at(-1))),
       tiles(5,hand.map((c,i)=>key(cardColor(c),()=>play(i),'pl-color-btn',
         shapes[c%4]+num(1+Math.floor(c/4))+' · '+t(caption[Math.floor(c/4)]),s.over||!valid(c)))));
     return {view,prompt:s.over?t(['حریف برنده شد. دوباره بازی کنید.','The computer finished first. Try again.']):
       t(can?['رنگ یا نشان یکسان را بزنید.','Match the color or symbol.']:['یک ورق بکشید.','Draw a card.']),
-      actions:s.over?key(t(['از نو','Play again']),()=>change(()=>{Object.assign(s,deal());})):
+      actions:s.over?key(t(['از نو','Play again']),()=>{if(ctx.ease?.())return;change(()=>{Object.assign(s,deal());});}):
         !can && key(t(['ورق بکشید','Draw']),()=>play(-1),'pl-action')};
   });
 }
@@ -426,7 +489,10 @@ export function pairs(ctx) {
           s.found.push(s.deck[b]);s.open=[];
           return {win:s.found.length===n,cue:'good'};
         }
-        return {note:t(['دوباره امتحان کنید.','Try another pair.']),delay:()=>{s.open=[];}};
+        // Turning over a new card is discovery, even if it doesn't match.
+        const known=s.seen?.includes(a)&&s.seen.includes(b);
+        s.seen=[...new Set([...(s.seen||[]),a,b])];
+        return {assist:known?'miss':null,note:t(['دوباره امتحان کنید.','Try another pair.']),delay:()=>{s.open=[];}};
       }
     });
     const view=tiles(n===3?3:n>=9?5:4,s.deck.map((v,i)=>{
@@ -448,19 +514,40 @@ export function grades(answer,guess) {
   return out;
 }
 export function wordDeal(kind,level,rng,lang){
-  const candidates=wordIds.filter(i=>lettersOf(i,lang).length<=Math.min(6,4+Math.floor(level/5)));
+  const min=level>=18?6:level>=10?5:level>=3?4:3;
+  const max=level>=14?6:level>=5?5:4;
+  const candidates=wordIds.filter(i=>{const len=lettersOf(i,lang).length;return len>=min&&len<=max;});
   const id=pick(candidates,rng);
   const word=lettersOf(id,lang);
   const alphabet=lang?'ABCDEFGHIJKLMNOPQRSTUVWXYZ':'آابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی';
   const choices=mix([...alphabet].filter(c=>!word.includes(c)),rng);
-  const deck=kind==='jumble'?mix(word,rng):mix([...new Set(word),...choices.slice(0,kind==='guess'?4:7)],rng);
-  if(kind==='jumble' && deck.join('')===word.join(''))deck.push(deck.shift());
-  const n=Math.max(word.length,5+Number(level>3));
+  const extras=(kind==='guess'?4:7)+Math.min(5,Math.floor(level/4));
+  let deck=kind==='jumble'?mix(word,rng):mix([...new Set(word),...choices.slice(0,extras)],rng);
+  if(kind==='jumble') {
+    const fixed=a=>a.filter((c,j)=>word[j]===c).length;
+    for(let k=0;k<Math.min(10,Math.floor(level/3))&&fixed(deck);k++){
+      const trial=mix(word,rng);
+      if(fixed(trial)<fixed(deck))deck=trial;
+    }
+    if(deck.join('')===word.join(''))deck.push(deck.shift());
+  }
+  const n=Math.max(word.length,level>=14?7:level>3?6:5);
   const across=rng()<.5;
   const step=across?1:n;
   const start=Math.floor(rng()*n)*(across?n:1)+Math.floor(rng()*(n-word.length+1))*step;
-  const grid=range(n*n).map(()=>pick(choices,rng));
-  word.forEach((c,j)=>{grid[start+j*step]=c;});
+  const cells=range(word.length).map(j=>start+j*step);
+  const grid=range(n*n).map(()=>kind==='finder'&&level>=6&&rng()<Math.min(.55,level/42)?pick(word,rng):pick(choices,rng));
+  cells.forEach((i,j)=>{grid[i]=word[j];});
+  if(kind==='finder'&&level>=6) {
+    // Distracting letters are fair only when there is a single answer.
+    for(const by of [1,n])for(let i=0;i<grid.length;i++){
+      if((by===1 && i%n+word.length>n) || (i===start&&by===step))continue;
+      if(word.every((c,j)=>grid[i+j*by]===c)){
+        const outside=range(word.length).map(j=>i+j*by).find(k=>!cells.includes(k));
+        grid[outside]=pick(choices,rng);
+      }
+    }
+  }
   return {id,lang,word,deck,typed:[],hits:[],misses:[],tries:[],grid,n,start,step,selected:null};
 }
 
@@ -484,7 +571,7 @@ function wordGame(ctx,kind) {
           s.selected=start;s.done=true;return {win:true};
         }
         s.selected=null;
-        return {note:t(['حرف اول و آخر را بزنید.','Try the first and last letters.'])};
+        return {assist:'miss',note:t(['حرف اول و آخر را بزنید.','Try the first and last letters.'])};
       });
       const cells=tiles(n,grid.map((c,i)=>key(c,()=>choose(i),s.selected===i?'pl-chosen':
         s.done&&word.some((_,j)=>start+j*step===i)?'pl-ready':'')));
@@ -500,9 +587,9 @@ function wordGame(ctx,kind) {
           return {cue:'good',win:word.every(found)};
         }
         s.misses.push(c);
-        return {note:t(['آن حرف در واژه نیست.','That letter isn’t in the word.'])};
+        return {assist:s.misses.length%4===0?'miss':null,note:t(['آن حرف در واژه نیست.','That letter isn’t in the word.'])};
       });
-      const branch=box('branch',range(7-s.misses.length).map(()=>txt('','pl-leaf')));
+      const branch=box('branch',range(deck.length-new Set(word).size-s.misses.length).map(()=>txt('','pl-leaf')));
       view.append(branch,picture,row(word.map(c=>txt(found(c)?c:'_','pl-letter'))),
         tiles(5,deck.map(c=>key(c,()=>choose(c),'',c,found(c)||s.misses.includes(c)))));
       prompt=t(['حرفی از نام تصویر انتخاب کنید.','Find the letters in the picture’s name.']);
@@ -514,8 +601,13 @@ function wordGame(ctx,kind) {
         if(typed.length===word.length) {
           const trial=typed.map(j=>deck[j]);
           if(trial.join('')===word.join(''))return {win:true};
-          if(!jumble) {s.tries.push(trial);s.typed=[];}
-          return {note:t(['دوباره امتحان کنید.','Try another order.'])};
+          // New guesses are how the player learns this word. Count repeats
+          // and abandoned green letters, not an ordinary search for clues.
+          const mistake=jumble?s.tries.length>0:s.tries.some(guess=>
+            guess.join('')===trial.join('') || guess.some((c,j)=>c===word[j] && c!==trial[j]));
+          if(!jumble || !s.tries.length)s.tries.push(trial);
+          if(!jumble)s.typed=[];
+          return {assist:mistake?'miss':null,note:t(['دوباره امتحان کنید.','Try another order.'])};
         }
       });
       if(jumble)view.append(picture);
@@ -572,16 +664,22 @@ export function portraits(ctx) {
     t(['لباس '+shirts[+(i>=6)][0],shirts[+(i>=6)][1]+' shirt'])].join(' · ');
   return board(ctx,'portraits',()=>{
     const choices=mix(range(12),rng).slice(0,level>6?12:level>2?9:6);
-    return {choices,answer:pick(choices,rng),miss:[]};
+    const answer=pick(choices,rng);
+    const more=level>=18?2:level>=10?1:0;
+    const queue=more?mix(choices.filter(i=>i!==answer),rng).slice(0,more):[];
+    return {choices,answer,miss:[],queue,total:more+1};
   },(s,change)=>{
     function choose(i){
       change(()=>{
-        if(i===s.answer){s.found=true;return {win:true};}
-        s.miss.push(i);return {cue:'turn'};
+        if(i===s.answer){
+          if(s.queue?.length){s.answer=s.queue.shift();s.miss=[];return {cue:'good'};}
+          s.found=true;return {win:true};
+        }
+        s.miss.push(i);return {cue:'turn',assist:'miss'};
       });
     }
     return {view:tiles(s.choices.length>9?4:3,s.choices.map(i=>key(guest(i),()=>choose(i),'pl-guest '+(s.found&&i===s.answer?'pl-chosen':''),who(i),s.miss.includes(i)))),
-      prompt:who(s.answer),hint:()=>choose(s.choices.find(i=>i!==s.answer&&!s.miss.includes(i))??s.answer)};
+      prompt:who(s.answer)+(s.total>1?' · '+ctx.num(s.total-s.queue.length)+' / '+ctx.num(s.total):''),hint:()=>choose(s.choices.find(i=>i!==s.answer&&!s.miss.includes(i))??s.answer)};
   });
 }
 
@@ -607,9 +705,21 @@ export function checkmate({black,white,queen}) {
   const covered=ray(queen,white,-1);
   return covered.includes(black)&&around(black).every(i=>distance(i,white)<=1 || covered.includes(i));
 }
-export function chessDeal(rng) {
+export function chessDeal(rng,level=1) {
   const mirror=rng()<.5, side=rng()<.5;
   const at=(x,y)=>side?square(mirror?7-y:y,x):square(x,mirror?7-y:y);
+  if(level>=6) {
+    // Each template has one mate. First find a back-rank mate by moving
+    // straight, then find longer diagonal approaches from across the board.
+    const boards=level<10?[[1,3,43],[2,4,36],[3,5,37],[3,1,33]]:
+      level<14?[[1,5,29],[2,6,30],[3,7,31],[2,7,39]]:
+      level<18?[[1,4,32],[2,5,33],[3,6,34],[3,7,35]]:
+        [[1,6,41],[2,7,49],[1,7,56],[3,7,42]];
+    const [x,end,start]=pick(boards,rng);
+    const turn=rng()<.5;
+    const map=(a,b)=>at(turn?7-a:a,b);
+    return {black:map(x,0),white:map(x,2),queen:map(col(start),rowOf(start)),target:map(end,0),sel:null};
+  }
   const x=1+Math.floor(rng()*6);
   const black=at(x,0),white=at(x,2),target=at(x,1);
   const starts=ray(target,white,black).filter(i=>!ray(i,white,-1).includes(black));
@@ -623,7 +733,7 @@ function chessPiece(black,queen){
 }
 export function chess(ctx) {
   const {t,num,rng}=ctx;
-  return board(ctx,'chess',()=>chessDeal(rng),(s,change)=>{
+  return board(ctx,'chess',()=>chessDeal(rng,ctx.level),(s,change)=>{
     const moves=chessMoves(s,s.sel);
     function choose(i){
       change(()=>{
@@ -635,7 +745,7 @@ export function chess(ctx) {
         const piece=s.sel===s.queen?'queen':'white';
         if(checkmate({...s,[piece]:i})){s[piece]=i;s.sel=null;return {win:true};}
         s.sel=null;
-        return {note:t(['شاه هنوز راه فرار دارد.','No mate yet. Try another square.'])};
+        return {assist:'miss',note:t(['شاه هنوز راه فرار دارد.','No mate yet. Try another square.'])};
       });
     }
     const view=tiles(8,range(64).map(i=>{
@@ -667,7 +777,7 @@ export function gammon(ctx) {
   const {t,num,rng,level}=ctx;
   function deal(){
     const pieces=[0,0,1,1,1,1];
-    for(let i=0;i<Math.min(4,Math.floor(level/2));i++)pieces[i+2]++;
+    for(let i=0;i<Math.min(8,Math.floor(level/2),3+Math.floor(level/4));i++)pieces[2+i%4]++;
     return {you:pieces,other:pieces.slice(),dice:diceRoll(rng),sel:null,over:false};
   }
   return board(ctx,'gammon',deal,(s,change)=>{
@@ -689,7 +799,7 @@ export function gammon(ctx) {
           }
           s.dice=diceRoll(rng);
           s.over=!s.other.some(Boolean);
-          return {note:s.over?t(['حریف رسید. تاس را دوباره بریزید.','Computer finished. Try another roll.']):
+          return {assist:s.over?'retry':null,note:s.over?t(['حریف رسید. تاس را دوباره بریزید.','Computer finished. Try another roll.']):
             t(['تاس حریف','Computer rolled'])+' '+their.map(num).join(' + '),cue:'turn'};
         });
       }
@@ -702,7 +812,7 @@ export function gammon(ctx) {
         'pl-die '+(s.sel===k?'pl-chosen':''),null,s.over||!moves.some(([index])=>index===k))));
       const view=box('race',t(['حریف','Computer']),track(s.other,true),row('←',t(['خانه','Home'])),track(s.you,false),t(['شما','You']),dice);
       const hint=()=>{const [k,i]=moves.find(([k,i])=>s.dice[k]===i+1)||moves.at(-1);choose(k,i);};
-      return {view,hint:!s.over&&hint,actions:s.over&&key(t(['بازی تازه','New game']),()=>change(()=>{Object.assign(s,deal());}),'pl-action'),prompt:t(s.over?['یک حرکت برگردید.','Undo to try again.']:s.sel==null?
+      return {view,hint:!s.over&&hint,actions:s.over&&key(t(['بازی تازه','New game']),()=>{if(ctx.ease?.())return;change(()=>{Object.assign(s,deal());});},'pl-action'),prompt:t(s.over?['یک حرکت برگردید.','Undo to try again.']:s.sel==null?
         ['تاس را انتخاب کنید.','Choose a die. Move all your pieces off the left end.']:['ستونی را بزنید.','Choose a highlighted stack.'])};
     }
     return turn();

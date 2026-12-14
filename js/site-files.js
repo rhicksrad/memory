@@ -3,7 +3,7 @@ import {songs} from './songs.js';
 import {sample} from './chapters.js';
 
 export const sharedFiles = [
-  'js/bloom.js','css/bloom.css','js/movement.js','css/movement.css',
+  'js/game-difficulty.js','js/bloom.js','css/bloom.css','js/movement.js','css/movement.css',
   'js/game-audio.js','js/music.js','js/flipbook.js','css/flipbook.css',
   'js/songs.js','js/travels.js', ...songs.map(([,file]) => 'assets/music/' + file + '.mp3'),
   'manifest.webmanifest', 'family-album.js', 'family-album.css', 'family-words.js', 'family-words.css',

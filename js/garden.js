@@ -62,8 +62,22 @@ export function gardenLevel(kind, level, rng) {
     cells[n] = (cells[0] + 1) % colours;
     return { ...base, cells, colours };
   }
-  if (kind === 'maze')
-    return { ...base, cells: tree(n, rng, true), path: [0] };
+  if (kind === 'maze') {
+    // Prefer a longer path with real forks at higher settings, without
+    // shrinking any controls or putting a clock on the player.
+    let cells, best = -1;
+    for (let attempt=0;attempt<Math.min(10,1+Math.floor(level/3));attempt++) {
+      const candidate = tree(n,rng,true);
+      const goal = candidate.length-1;
+      const route = walk(goal,i=>connections(candidate,n,i));
+      let score = 0;
+      for (let i=0;i!==goal;i=route.get(i)) {
+        score += connections(candidate,n,i).length>2 ? 3 : 1;
+      }
+      if (score>best) { cells = candidate; best = score; }
+    }
+    return { ...base,cells,path:[0] };
+  }
 
   const target = tree(n, rng, false), cells = target.slice();
   const movable = cells.flatMap((mask, i) => canTurn(mask, i) ? [i] : []);
@@ -264,6 +278,7 @@ function garden(ctx, kind) {
       type: 'button', class: 'garden-hint', disabled: view.done,
       onClick: () => {
         if (help) return play(view.tip);
+        ctx.assist?.('hint');
         help = true;
         render('.garden-hint');
       },

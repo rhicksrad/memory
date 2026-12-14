@@ -9,6 +9,17 @@ const best = (moves, score, rng) => {
   const ranked = moves.map((move) => ({ move, value: score(move) + rng() }));
   return ranked.sort((a, b) => b.value - a.value)[0].move;
 };
+// Pass the score to beat down the tree. A reply that already rules a move
+// out needn't be explored further, even with seeded tie breaks.
+function searchBest(moves, score, rng) {
+  let chosen, high = -Infinity;
+  for (const move of moves) {
+    const tie = rng();
+    const value = score(move, high - tie) + tie;
+    if (value > high) { chosen = move; high = value; }
+  }
+  return chosen;
+}
 
 function lineGame(level) {
   const board = empty(42);
@@ -34,6 +45,43 @@ function lineGame(level) {
     }
     return [];
   }
+  // Count unblocked four-cell windows, looking ahead an extra ply at each
+  // challenge tier. Search centre columns first to prune weaker replies.
+  const windows = [];
+  if (level >= 6) for (let i = 0; i < board.length; i++) {
+    for (const step of [1, 6, 7, 8]) {
+      if (i + 3 * step >= board.length || (step === 6 ? i % 7 < 3 : step !== 7 && i % 7 > 3)) continue;
+      windows.push([i, i + step, i + 2 * step, i + 3 * step]);
+    }
+  }
+  function potential(player) {
+    let value = 0;
+    const weights = [0, 1, 6, 36];
+    for (const cells of windows) {
+      let mine = 0, theirs = 0;
+      for (const at of cells) {
+        if (board[at] === player) mine++;
+        else if (board[at]) theirs++;
+      }
+      if (!theirs) value += weights[mine];
+      if (!mine) value -= weights[theirs];
+    }
+    return value;
+  }
+  function forecast(col, player, depth, alpha, beta) {
+    const i = landing(col);
+    if (line(i, player).length) return 10000 + depth;
+    board[i] = player;
+    let value = -Infinity;
+    if (depth === 0) value = potential(player);
+    else for (const reply of [3, 2, 4, 1, 5, 0, 6]) {
+      if (board[reply]) continue;
+      value = Math.max(value, -forecast(reply, 3 - player, depth - 1, -beta, -Math.max(alpha, value)));
+      if (value >= beta) break;
+    }
+    board[i] = 0;
+    return value === -Infinity ? 0 : value;
+  }
   return {
     board, choices,
     place(col, player) {
@@ -45,6 +93,11 @@ function lineGame(level) {
     },
     pick(rng) {
       const options = choices();
+      if (level >= 6) {
+        const depth = Math.min(5, Math.floor((level - 2) / 4));
+        options.sort((a, b) => Math.abs(a - 3) - Math.abs(b - 3));
+        return searchBest(options, (col, alpha) => forecast(col, 2, depth, alpha, Infinity), rng);
+      }
       if (level === 1 && rng() < 0.78) return options[Math.floor(rng() * options.length)];
       return best(options, (col) => {
         const i = landing(col);
@@ -70,29 +123,80 @@ function discGame(level) {
   board[mid - size] = board[mid - 1] = 1;
   const corners = [0, size - 1, board.length - size, board.length - 1];
 
-  function flips(i, player) {
-    const captured = [];
+  function flips(i, player, test = false) {
+    const captured = test ? null : [];
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
-        const ray = [];
         let x = i % size, y = Math.floor(i / size);
+        let n = 0;
         while (true) {
           x += dx;
           y += dy;
           if (x < 0 || x >= size || y < 0 || y >= size) break;
           const at = y * size + x;
           if (board[at] !== 3 - player) {
-            if (board[at] === player) captured.push(...ray);
+            if (board[at] === player && n) {
+              if (test) return true;
+              for (let step = 1; step <= n; step++) captured.push(i + step * (dy * size + dx));
+            }
             break;
           }
-          ray.push(at);
+          n++;
         }
       }
     }
-    return captured;
+    return test ? false : captured;
   }
-  const choices = (player) => open(board).filter((i) => flips(i, player).length);
+  function choices(player) {
+    const moves = [];
+    for (let i = 0; i < board.length; i++) if (!board[i] && flips(i, player, true)) moves.push(i);
+    return moves;
+  }
+  // Early on, keep access to moves and avoid exposing corners. As the board
+  // fills, a disc lead becomes worth more. Passes keep the same side to play.
+  const risks = corners.map(c => {
+    const dx = c % size ? -1 : 1, dy = c < size ? size : -size;
+    return [c + dx, c + dy, c + dx + dy];
+  });
+  function position(player, free) {
+    const sign = i => !board[i] ? 0 : board[i] === player ? 1 : -1;
+    let score = (count(board, player) - count(board, 3 - player)) * (free <= 10 ? 6 : 1);
+    corners.forEach((c, k) => {
+      const [a, b, x] = risks[k];
+      score += board[c] ? 60 * sign(c) : -12 * (sign(a) + sign(b)) - 25 * sign(x);
+    });
+    return score;
+  }
+  function forecast(i, player, depth, free, alpha, beta) {
+    const captured = flips(i, player);
+    board[i] = player;
+    for (const at of captured) board[at] = player;
+    const replies = choices(3 - player);
+    const mine = !replies.length || !depth ? choices(player) : null;
+    let score;
+    if (!replies.length && !mine.length) {
+      const margin = count(board, player) - count(board, 3 - player);
+      score = Math.sign(margin) * 10000 + margin;
+    } else if (!depth) {
+      score = position(player, free) + 4 * (mine.length - replies.length);
+    } else if (!replies.length) {
+      score = -Infinity;
+      for (const next of mine) {
+        score = Math.max(score, forecast(next, player, depth - 1, free - 1, Math.max(alpha, score), beta));
+        if (score >= beta) break;
+      }
+    } else {
+      score = Infinity;
+      for (const reply of replies) {
+        score = Math.min(score, -forecast(reply, 3 - player, depth - 1, free - 1, -Math.min(score, beta), -alpha));
+        if (score <= alpha) break;
+      }
+    }
+    board[i] = 0;
+    for (const at of captured) board[at] = 3 - player;
+    return score;
+  }
   return {
     size, board, choices, flips,
     place(i, player) {
@@ -107,6 +211,13 @@ function discGame(level) {
     pick(rng) {
       const options = choices(2);
       if (level === 1) return options[Math.floor(rng() * options.length)];
+      if (level >= 6) {
+        const free = count(board, 0);
+        const depth = free <= Math.min(7, Math.floor(level / 3)) ? free - 1 :
+          level >= 22 && options.length <= 7 ? 3 : level >= 14 ? 2 : 1;
+        options.sort((a, b) => Number(corners.includes(b)) - Number(corners.includes(a)));
+        return searchBest(options, (i, alpha) => forecast(i, 2, depth, free - 1, alpha, Infinity), rng);
+      }
       return best(options, (i) => {
         const captures = flips(i, 2);
         if (corners.includes(i)) return 500;
@@ -136,6 +247,43 @@ function boxGame(level) {
   const adjacent = board.map((_, edge) => sides.flatMap((edges, i) => edges.includes(edge) ? [i] : []));
   const filled = (i) => sides[i].filter((edge) => board[edge]).length;
   const choices = () => open(board);
+  // As soon as a side is offered, the opponent can claim the entire chain
+  // on the same turn. Temporarily fill those edges, then roll the trial back.
+  function chain(edge) {
+    const gain = adjacent[edge].filter(i => filled(i) === 3).length;
+    const trial = [edge];
+    let boxes = gain;
+    for (const e of trial) {
+      board[e] = 2;
+      for (const i of adjacent[e]) {
+        if (filled(i) !== 3) continue;
+        const next = sides[i].find(side => !board[side]);
+        if (!trial.includes(next)) trial.push(next);
+        boxes++;
+      }
+    }
+    for (const e of trial) board[e] = 0;
+    return gain ? boxes : -boxes;
+  }
+  // With few edges left solve the endgame exactly. A completed box keeps
+  // the turn, so subtract the next score only when the turn passes across.
+  function closeOut(options, rng) {
+    const memo = new Map([[0, 0]]);
+    function forecast(mask, j) {
+      const edge = options[j];
+      const gain = adjacent[edge].filter(i => filled(i) === 3).length;
+      board[edge] = 2;
+      const left = mask ^ (1 << j);
+      if (!memo.has(left)) {
+        let score = -Infinity;
+        for (let k = 0; k < options.length; k++) if (left & (1 << k)) score = Math.max(score, forecast(left, k));
+        memo.set(left, score);
+      }
+      board[edge] = 0;
+      return gain ? gain + memo.get(left) : -memo.get(left);
+    }
+    return best(options, edge => forecast((1 << options.length) - 1, options.indexOf(edge)), rng);
+  }
   return {
     size, board, choices, owners,
     place(edge, player) {
@@ -151,6 +299,8 @@ function boxGame(level) {
     },
     pick(rng) {
       const options = choices();
+      if (level >= 10 && options.length <= Math.min(12, Math.floor(level / 2))) return closeOut(options, rng);
+      if (level >= 6) return best(options, chain, rng);
       if (level === 1 && rng() < 0.65) return options[Math.floor(rng() * options.length)];
       return best(options, (edge) => adjacent[edge].reduce((score, i) => {
         if (filled(i) === 3) return score + 10;
@@ -276,6 +426,7 @@ function mount(ctx, name, buildBoard) {
   const legend = h('div', { class: 'table-legend' });
   const board = h('div', { class: 'table-board' });
   const replay = h('button', { class: 'table-replay', type: 'button', onClick: () => {
+    if (ctx.ease?.()) return;
     game = newTable(name, level);
     save({ moves: [] });
     focusIndex = 0;
@@ -288,6 +439,7 @@ function mount(ctx, name, buildBoard) {
     const player = game.turn;
     const flips = game.flips?.(i,player);
     if (stopped || !game.play(i)) return;
+    if (game.winner === 2 || game.winner === 0) ctx.assist?.(game.winner === 2 ? 'retry' : 'miss');
     save({ moves: game.moves.slice() });
     sound?.(game.extra || game.winner === 1 ? 'good' : player === 2 ? 'turn' : 'tap');
     draw();

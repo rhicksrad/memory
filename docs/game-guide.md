@@ -2,6 +2,8 @@
 
 Choose **All games** above the pictures to filter by type. The star in a game pins it to the top and makes the Favorites list available. A play symbol means you can continue a saved game. Tap **فارسی** to change the interface, or **How to play** and **Listen in English** to hear the instructions.
 
+Each game adjusts to you as you play. A run of wins brings harder boards, and repeated tries or hints can make the next one easier. Take as much time as you like. **Play again** repeats a board for practice. **Next level** continues from your win.
+
 The music button opens **Calm mix**, a choice of six regions, **Originals** and **All music**. Choose **Next song** to move on, switch off **Shuffle** to repeat a favorite, or tap **Music off** for quiet. Eighteen tracks are installed for offline play. The phone can also keep twelve more as they play.
 
 Moves are silent. A soft two-note phrase marks a win. Chimes and Sound Pairs use notes as clues instead. Sound effects and Persian backgrounds have separate switches in Settings. High contrast automatically hides the patterned backgrounds.

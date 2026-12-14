@@ -180,31 +180,47 @@ function order(p,moves) {
   return moves.sort((a,b)=>importance(b)-importance(a));
 }
 const mate=100000;
-function search(p,depth,alpha,beta) {
-  if (depth===0 && !royalCheck(p)) return evaluation(p);
+// At higher challenge levels finish exchanges on the last capture square.
+// Only examine forcing replies, with a fixed allowance for checking moves
+// and recaptures so complex positions don't stall a phone.
+function search(p,depth,alpha,beta,extend,at=-1) {
+  const checked=depth===0 && royalCheck(p);
+  const extra=depth===0 && extend.plies>0 && extend.left>0;
+  if (!depth && !checked) {
+    const stand=evaluation(p);
+    if (!extra || at<0 || stand>=beta || !attacked(p.board,at,p.turn)) return stand;
+    alpha=Math.max(alpha,stand);
+  }
   const moves=royalMoves(p);
   if (!moves.length) return royalCheck(p)?-mate-depth:0;
   if (p.half>=100 || insufficient(p.board)) return 0;
-  if (depth===0) return evaluation(p)-28;
+  if (!depth && !extra) return evaluation(p)-28;
+  if (extra) { extend.plies--; extend.left--; }
   for (const move of order(p,moves)) {
-    const score=-search(royalStep(p,move),depth-1,-beta,-alpha);
-    if (score>=beta) return score;
+    if (!depth && !checked && move.to!==at) continue;
+    const next=royalStep(p,move);
+    const score=-search(next,Math.max(0,depth-1),-beta,-alpha,extend,
+      p.board[move.to]!=='.' || move.promote ? move.to : -1);
+    if (score>=beta) { alpha=score; break; }
     if (score>alpha) alpha=score;
   }
+  if (extra) extend.plies++;
   return alpha;
 }
 
 // One, two or three plies. The gentle opponent favours activity but sometimes
 // overlooks a capture. All settings take an immediate mate when available.
-export function royalChoice(p,strength,rng,earlier=[]) {
+export function royalChoice(p,strength,rng,earlier=[],challenge=1) {
   const moves=order(p,royalMoves(p));
   let choice=null, best=-Infinity;
+  const variability=[challenge>=3?120:230,challenge>=10?18:32,challenge>=22?3:9][strength];
+  const plies=strength===2 ? Math.min(3,Math.max(0,Math.floor((challenge-14)/4))) : 0;
   for (const m of moves) {
     const next=royalStep(p,m);
     const result=royalResult(next,earlier);
     if (result==='mate') return m;
-    const noise=rng()*[230,32,9][strength];
-    let score=result?0:-search(next,strength,-Infinity,noise-best);
+    const noise=rng()*variability;
+    let score=result?0:-search(next,strength,-Infinity,noise-best,{plies,left:12});
     if (earlier.includes(royalKey(next))) score-=42;
     score+=noise;
     if (score>best) { best=score; choice=m; }
@@ -294,6 +310,7 @@ export function royal(ctx) {
 
   function undo() {
     clearTimeout(timer);
+    ctx.assist?.('undo');
     // During the opponent's pause only the player's move is on the stack.
     do { if (s.positions.length>1) s.positions.pop(); } while (here().turn===black && s.positions.length>1);
     pick(null);
@@ -307,6 +324,7 @@ export function royal(ctx) {
     const p=here(), moves=royalMoves(p), earlier=s.positions.slice(0,-1).map(pos=>royalKey(pos));
     const result=royalResult(p,earlier,moves), checked=royalCheck(p);
     const victory=result==='mate' && p.turn===black;
+    if (animate && result && !victory) ctx.assist?.(result==='mate'?'retry':'miss');
     const waiting=p.turn===black&&!result;
     const previous=s.positions.at(-2);
     const computerMove=previous && p.turn===white && p.last ? notation(previous,p.last,num) : '';
@@ -374,11 +392,13 @@ export function royal(ctx) {
         onChange:e=>{s.strength=Number(e.target.value);save();draw();},
       },strengths.map((label,i)=>h('option',{value:i,selected:s.strength===i},t(label))));
       const hint=button(t(['راهنما','Hint']),()=>{
-        const m=royalChoice(p,2,()=>.5,earlier);
+        const m=royalChoice(p,2,()=>.5,earlier,level);
+        if (!s.hint) ctx.assist?.('hint');
         s.selected=m.from;s.hint=m;
         ctx.sound?.('hint');save();draw();
       },'hint',waiting);
       const again=button(t(['از نو','Play again']),()=>{
+        if (ctx.ease?.()) return;
         s=fresh(s.strength);save();draw();
       },'again');
       actions.append(result?again:hint,button(t(['برگردان','Undo']),undo,'undo',s.positions.length<2),difficulty);
@@ -404,7 +424,7 @@ export function royal(ctx) {
         if (document.hidden || document.querySelector('dialog[open]')) {
           timer=setTimeout(reply,250);return;
         }
-        play(royalChoice(p,s.strength,rng,earlier));
+        play(royalChoice(p,s.strength,rng,earlier,level));
       };
       timer=setTimeout(reply,short()?120:470);
     }

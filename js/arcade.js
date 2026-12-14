@@ -1,3 +1,4 @@
+import { currentRound, recordAssist, easierRound, advanceRound, replayRound } from './game-difficulty.js';
 import { burst } from './flipbook.js';
 import { observeMoves } from './movement.js';
 import { bloom } from './bloom.js';
@@ -128,6 +129,7 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
     const sound = cue => { if (state.effects) audio.play(id,cue); };
     const progress = records.get(id);
     const {level} = progress;
+    let round = currentRound(progress);
     const root = h('div',{class:'game-area'});
     const redraw = () => play(game);
     const favoriteButton = button('', () => {
@@ -150,15 +152,21 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
         ['حذف از برگزیده‌ها','Remove from favorites'] : ['افزودن به برگزیده‌ها','Add to favorites']));
     }
     updateStar();
-    function start(n) {
-      write(id,{level:n});
+    function start(n, adapt) {
+      write(id,adapt ? {level:n,adapt} : {level:n});
       redraw();
+    }
+    function restart(n) {
+      if (n!==level) return start(n);
+      // A confirmed restart of an unfinished board counts as one attempt.
+      const attempt = records.get(id).state ? recordAssist(round,'retry') : round;
+      start(n,easierRound(attempt) || attempt);
     }
     function choose(n) {
       if (records.get(id).state) {
         popup(t(['بازی کنونی از نو شروع شود؟','Replace this saved game?']),
-          button(stage(n), () => start(n), 'primary'),button(['ادامهٔ بازی','Keep playing'],dismiss));
-      } else start(n);
+          button(stage(n), () => restart(n), 'primary'),button(['ادامهٔ بازی','Keep playing'],dismiss));
+      } else restart(n);
     }
     function levels() {
       popup(t(['انتخاب مرحله','Choose a level']),
@@ -190,10 +198,25 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
       }
     }, true);
     const cleanup = players[id]({
-      root,t,num,level,rng:seeded(id,level),state:progress.state || null,sound,
+      root,t,num,stage:level,level:round.challenge,adaptive:!round.legacy,
+      rng:seeded(id,level),state:progress.state || null,sound,
+      assist(kind) {
+        if (finished || !root.isConnected) return;
+        const updated = recordAssist(round,kind);
+        if (updated===round) return;
+        round = updated;
+        write(id,{...records.get(id),adapt:round});
+      },
+      // Only an explicit request for a new board can change a game in progress.
+      ease() {
+        const easier = easierRound(round);
+        if (!easier || finished || !root.isConnected) return false;
+        start(level,easier);
+        return true;
+      },
       burst:(x,y,type)=>burst(root,x,y,type),
       save(data) {
-        if (!finished && root.isConnected) write(id,{level,state:data});
+        if (!finished && root.isConnected) write(id,{level,state:data,adapt:round});
       },
       win() {
         if (finished || !root.isConnected) return;
@@ -204,7 +227,7 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
         burst(root,rect.x + rect.width/2,rect.y + rect.height/2,id === 'nonogram' ? 'paper' : 'star');
         root.inert = true;
         toolbar.inert = true;
-        write(id,{level:level+1});
+        write(id,{level:level+1,adapt:advanceRound(round)});
         timeout = setTimeout(() => {
           if (!root.isConnected) return;
           const painting = h('div',{class:'miniature','aria-hidden':'true'});
@@ -213,7 +236,7 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
           popup(t(['آفرین!', 'Well done!']),
             state.art && !state.contrast && painting,h('p',{},t(game.title) + ' · ' + stage(level) + ' ✓'),
             button(['مرحلهٔ بعد','Next level'],redraw,'primary'),
-            button(['دوباره بازی کنید','Play again'], () => start(level)),
+            button(['دوباره بازی کنید','Play again'], () => start(level,replayRound(round))),
             button(['همهٔ بازی‌ها','All games'],home));
           bloom(painting);
           modal.oncancel = () => home();

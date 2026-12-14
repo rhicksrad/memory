@@ -390,13 +390,17 @@ function play(ctx, id) {
   const tray = h('div', { class: 'paths-tray', dir: 'ltr' });
   if (game.n) board.style.setProperty('--paths-n', game.n);
   const tell = (pair, extra = '') => status.replaceChildren(t(pair), extra && h('bdi', { dir: 'ltr' }, extra));
-  const hint = button('hint paths-first', t(['راهنما', 'Hint']), () => act(game.hint(current())));
+  const hint = button('hint paths-first', t(['راهنما', 'Hint']), () => act(game.hint(current()), true));
   const undo = button('undo', t(['برگردان', 'Undo']), () => {
     if (!steps.length) return;
+    ctx.assist?.('undo');
+    reverse();
+  });
+  function reverse() {
     history.pop();
     steps.pop();
     update();
-  });
+  }
   const panel = h('section', { class: 'paths-game', 'data-game': id },
     status, board, tray, h('div', { class: 'paths-controls' }, undo, hint));
   root.append(panel);
@@ -425,11 +429,13 @@ function play(ctx, id) {
     ctx.sound?.(won ? 'good' : 'tap');
     if (won) ctx.win();
   }
-  function act(a) {
+  function act(a, helped = false) {
     if (game.solved(current())) return;
-    if (a === 'undo') return undo.click();
+    if (helped) ctx.assist?.('hint');
+    if (a === 'undo') return reverse();
     const before = current();
     if (!add(a)) {
+      if (!helped) ctx.assist?.('miss');
       if (id === 'pointers') {
         const blocker = game.blocker(current(), a);
         board.querySelectorAll('.paths-obstacle').forEach(el => el.classList.remove('paths-obstacle'));

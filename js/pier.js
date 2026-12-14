@@ -41,12 +41,20 @@ function spark(ctx, node, x = .5, y = .5) {
 
 // In the harbor each count is the number of undiscovered boats on that line.
 // Searching empty water leaves a current pointing toward a remaining boat.
-export function harborRound(level, rng) {
+export function harborRound(level, rng, adaptive = true) {
   const n = Math.min(7, 4 + Math.floor(level / 4));
   const cells = range(n * n);
   const fleet = [];
-  const count = Math.min(n + 3, 2 + Math.ceil(level / 2));
-  for (let i = 0; i < count; i++) fleet.push(cells.splice(Math.floor(rng() * cells.length), 1)[0]);
+  // Keep cells large enough to tap. Later boards spread the fleet across
+  // the map so fewer empty rows give the answer away at the start.
+  const count = Math.min(n + (adaptive ? 6 : 3), 2 + Math.ceil(level / 2));
+  for (let i = 0; i < count; i++) {
+    const pool = adaptive && level >= 18 && i < n ? cells.filter(cell => !fleet.some(other =>
+      Math.floor(other / n) === Math.floor(cell / n) || other % n === cell % n)) : cells;
+    const chosen = pool[Math.floor(rng() * pool.length)];
+    fleet.push(chosen);
+    cells.splice(cells.indexOf(chosen), 1);
+  }
   return { id: 'harbor', level, n, fleet, searched: [] };
 }
 
@@ -82,13 +90,15 @@ const waves = () => svg('svg', { viewBox: '0 0 50 50', 'aria-hidden': 'true' },
 
 export function harbor(ctx) {
   const { state, level, rng, t, num, save, sound, win } = ctx;
-  const s = state?.id === 'harbor' && state.level === level ? structuredClone(state) : harborRound(level, rng);
+  const s = state?.id === 'harbor' && state.level === level ? structuredClone(state) : harborRound(level, rng, ctx.adaptive);
   const { stage, controls, message, progress } = mount(ctx, 'harbor');
   const { n } = s;
   let hint, closed = false;
   const board = h('div', { class: 'pier-sea', dir: 'ltr', style: '--pier-size:' + n });
   const show = btn(t(['یک قایق را نشان بده', 'Show one boat']), () => {
+    if (closed || hint != null) return;
     hint = harborClues(s).hidden[0];
+    ctx.assist?.('hint');
     sound?.('hint');
     draw();
     board.querySelector('[data-hint]')?.focus({ preventScroll: true });
@@ -208,10 +218,11 @@ export function footballHint(s) {
   return best?.angle;
 }
 
-export function footballRound(level, rng) {
-  const count = Math.min(6, 1 + Math.floor(level / 2));
+export function footballRound(level, rng, adaptive = true) {
+  const count = Math.min(adaptive ? 7 : 6, 1 + Math.floor(level / 2));
   const start = { x: 125 + Math.round(rng() * 70), y: 268 };
-  const goal = { x: 104 + Math.round(rng() * 112), width: Math.max(66, 104 - level * 3) };
+  const width = adaptive && level > 12 ? Math.max(52, 78 - level) : Math.max(66, 104 - level * 3);
+  const goal = { x: 104 + Math.round(rng() * 112), width };
   const s = { id: 'football', level, start, goal, bumpers: [], angle: 0, shots: 0, traveled: null };
   const block = { x: (start.x + goal.x) / 2, y: 152, r: 21 };
   // Later boards block the direct run. Keep only layouts with a confirmed
@@ -283,7 +294,7 @@ function footballSprite() {
 
 export function football(ctx) {
   const { state, t, num, level, rng, sound, save, win } = ctx;
-  const s = state?.id === 'football' && state.level === level ? structuredClone(state) : footballRound(level, rng);
+  const s = state?.id === 'football' && state.level === level ? structuredClone(state) : footballRound(level, rng, ctx.adaptive);
   const { stage, message, progress, controls } = mount(ctx, 'football');
   const field = pitch(s, t(['زمین فوتبال و دروازهٔ بالا', 'Pitch with the goal at the top']));
   const trace = svg('polyline', { fill: 'none', stroke: '#fff4a4', 'stroke-width': 3.1, 'stroke-linecap': 'round', 'stroke-dasharray': '3 7' });
@@ -294,6 +305,8 @@ export function football(ctx) {
   const persist = () => save(structuredClone(s));
   const shot = btn('', kick, 'pier-main pier-first');
   const help = btn(t(hintLabel), () => {
+    if (completed || running || s.hint) return;
+    ctx.assist?.('hint');
     s.angle = footballHint(s);
     s.hint = true;
     sound?.('hint');
@@ -320,6 +333,7 @@ export function football(ctx) {
         win();
       } else {
         s.missed = true;
+        ctx.assist?.('retry');
         sound?.('wall');
         persist();
         draw();
@@ -401,9 +415,9 @@ export function football(ctx) {
   return () => { completed = true; flight.stop(); };
 }
 
-export function spotRound(level, rng) {
-  const radius = Math.max(44, 67 - level);
-  return { id: 'bullseye', level, radius, score: 0, goal: Math.min(22, 6 + 2 * Math.floor(level / 2)), turns: 0,
+export function spotRound(level, rng, adaptive = true) {
+  const radius = Math.max(adaptive ? 41 : 44, 67 - level);
+  return { id: 'bullseye', level, radius, score: 0, goal: Math.min(adaptive ? 25 : 22, 6 + 2 * Math.floor(level / 2)), turns: 0,
     phase: -Math.PI / 2, direction: rng() < .5 ? 1 : -1, pace: Math.min(2.3, 1.15 + level * .07),
     lift: Math.min(54, (level - 1) * 6), mode: 'ready', manual: false };
 }
@@ -438,7 +452,7 @@ function spotScene(t) {
 
 export function bullseye(ctx) {
   const { state, t, num, level, rng, sound, save, win } = ctx;
-  const s = state?.id === 'bullseye' && state.level === level ? structuredClone(state) : spotRound(level, rng);
+  const s = state?.id === 'bullseye' && state.level === level ? structuredClone(state) : spotRound(level, rng, ctx.adaptive);
   if (!state) s.manual = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (s.mode === 'moving' && !s.manual) s.mode = 'paused';
   const { stage, message, progress, controls } = mount(ctx, 'bullseye');
@@ -499,6 +513,7 @@ export function bullseye(ctx) {
       clock.stop();
       finished = markSpot(s);
       if (s.last) spark(ctx, field, .5, 151 / 320);
+      else ctx.assist?.('miss');
       sound?.(s.last ? 'good' : 'tap');
     } else {
       if (s.mode === 'marked') {

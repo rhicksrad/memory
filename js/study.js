@@ -52,11 +52,11 @@ function slide(values, n, dir) {
   return out;
 }
 
-function doubleBoard(level, rng) {
+function doubleBoard(level, rng, adaptive) {
   const n = level < 5 ? 3 : 4;
   const goal = 2 ** Math.min(7, 3 + Math.floor((level + 1) / 3));
   const tiles = [goal];
-  while (tiles.length < Math.min(goal / 2, level + 3, 9)) {
+  while (tiles.length < Math.min(goal / 2, level + 3, adaptive && level >= 18 ? 11 : 9)) {
     const i = pick(seq(tiles.length).filter(j => tiles[j] > 2), rng);
     tiles.splice(i, 1, tiles[i] / 2, tiles[i] / 2);
   }
@@ -98,8 +98,9 @@ function doubleBoard(level, rng) {
   };
 }
 
-function chainBoard(level, rng) {
-  const n = Math.min(6, 4 + Math.floor(level / 6)), goal = Math.min(10, 3 + Math.floor(level / 2));
+function chainBoard(level, rng, adaptive) {
+  const n = Math.min(adaptive ? 7 : 6, 4 + Math.floor(level / 6));
+  const goal = Math.min(adaptive ? 13 : 10, 3 + Math.floor(level / 2));
   const route = ribbon(n, rng).slice(0, goal);
   const values = square(n, () => 1 + Math.floor(rng() * 4));
   for (const i of route) values[i] = values[route[0]];
@@ -125,10 +126,10 @@ function chainBoard(level, rng) {
 
 const around = (i, n) => seq(n * n).filter(j => i !== j && Math.abs(i % n - j % n) <= 1 && Math.abs(row(i, n) - row(j, n)) <= 1);
 
-function safeBoard(level, rng) {
+function safeBoard(level, rng, adaptive) {
   const n = Math.min(7, 5 + Math.floor(level / 7));
   const cells = seq(n * n), adjacent = cells.map(i => around(i, n));
-  const rocks = shuffled(cells, rng).slice(0, Math.min(10, 3 + Math.floor(level / 2)));
+  const rocks = shuffled(cells, rng).slice(0, Math.min(adaptive ? 12 : 10, 3 + Math.floor(level / 2)));
   const clues = adjacent.map(links => links.filter(i => rocks.includes(i)).length);
   const solved = s => cells.every(i => rocks.includes(i) || s.tiles[i] === 1);
   function open(tiles, i) {
@@ -181,10 +182,10 @@ function rectangle(a, b, n) {
   return seq(n * n).filter(i => inside(i % n, a % n, b % n) && inside(row(i, n), row(a, n), row(b, n)));
 }
 
-function rectangles(level, rng) {
-  const n = Math.min(6, 4 + Math.floor(level / 6));
+function rectangles(level, rng, adaptive) {
+  const n = Math.min(adaptive ? 7 : 6, 4 + Math.floor(level / 6));
   const groups = [seq(n * n)];
-  while (groups.length < n + Math.min(5, Math.floor(level / 3))) {
+  while (groups.length < Math.min(11, n + Math.min(5, Math.floor(level / 3)))) {
     const region = groups.sort((a, b) => b.length - a.length)[0];
     const cuts = [];
     for (let k = 1; k < n; k++) {
@@ -348,7 +349,7 @@ function connected(links, nodes) {
   return nodes.every(v => seen.has(v));
 }
 
-function bridgeBoard(level, rng) {
+function bridgeBoard(level, rng, adaptive) {
   const n = level < 7 ? 5 : 7;
   const spots = seq(n * n).filter(i => !(row(i, n) % 2 || i % 2));
   const interior = spots.filter(i => i % n && row(i, n) && i % n < n - 1 && row(i, n) < n - 1);
@@ -376,7 +377,7 @@ function bridgeBoard(level, rng) {
   }
   for (const i of order) {
     if (!answer[i] && rng() < .3 && !answer.some((v, j) => v && crosses(i, j))) answer[i] = 1;
-    if (answer[i] && rng() < Math.min(.5, level / 13)) answer[i] = 2;
+    if (answer[i] && rng() < Math.min(adaptive && level >= 14 ? .7 : .5, level / 13)) answer[i] = 2;
   }
   const degree = (links, k) => sum(edges.map((e, i) => e.includes(k) ? links[i] : 0));
   const goals = islands.map(k => degree(answer, k));
@@ -404,10 +405,10 @@ function bridgeBoard(level, rng) {
   };
 }
 
-function wireBoard(level, rng) {
-  const n = Math.min(6, 4 + Math.floor(level / 6));
+function wireBoard(level, rng, adaptive) {
+  const n = Math.min(adaptive ? 7 : 6, 4 + Math.floor(level / 6));
   const route = ribbon(n, rng), paths = [];
-  const count = level < 3 ? 3 : n;
+  const count = level < 3 ? 3 : Math.min(n, 6);
   for (let j = count; j > 0; j--) {
     const allowance = route.length - 3 * (j - 1);
     const size = j === 1 ? route.length : Math.min(allowance, Math.max(3, Math.floor(route.length / j + rng() * 4 - 2)));
@@ -562,9 +563,9 @@ function feedback(secret, guess) {
   const exact = guess.filter((v, i) => v === secret[i]).length;
   return [exact, guess.filter(v => secret.includes(v)).length - exact];
 }
-function lockBoard(level, rng) {
+function lockBoard(level, rng, adaptive) {
   const n = Math.min(5, 3 + Math.floor(level / 7));
-  const digits = seq(n + (level < 4 ? 2 : 3)).map(v => v + 1);
+  const digits = seq(n + (level < 4 ? 2 : adaptive && level >= 22 ? 4 : 3)).map(v => v + 1);
   const secret = shuffled(digits, rng).slice(0, n);
   const candidates = permutations(digits, n);
   const solved = s => s.guesses.at(-1)?.exact === n;
@@ -594,8 +595,8 @@ function lockBoard(level, rng) {
 
 const factories = { doubles: doubleBoard, chain: chainBoard, safe: safeBoard, regions: rectangles,
   bridges: bridgeBoard, wires: wireBoard, loops: loopBoard, stars: starBoard, locks: lockBoard };
-export function studyRound(id, level, rng) {
-  const game = factories[id] ? factories[id](level, rng) :
+export function studyRound(id, level, rng, adaptive = true) {
+  const game = factories[id] ? factories[id](level, rng, adaptive) :
     ['matchnum', 'balance'].includes(id) ? pairBoard(id, level, rng) : numberBoard(id, level, rng);
   return { ...game, id };
 }
@@ -840,7 +841,7 @@ function drawGrid(game, s, ui) {
 
 function play(ctx, id) {
   const { root, t, num, level, rng, state } = ctx;
-  const game = studyRound(id, level, rng);
+  const game = studyRound(id, level, rng, ctx.adaptive);
   const log = [], history = [game.start];
   const current = () => history.at(-1);
   function record(action) {
@@ -864,6 +865,7 @@ function play(ctx, id) {
   const tray = h('div', { class: 'study-tray', dir: 'ltr' });
   const undo = button(t(['برگردان', 'Undo']), 'undo', () => {
     if (!log.length) return;
+    ctx.assist?.('undo');
     log.pop();
     history.pop();
     update();
@@ -914,17 +916,24 @@ function play(ctx, id) {
   }
   function dispatch(action, helped = false) {
     const before = current();
+    if (game.solved(before)) return;
+    if (helped) ctx.assist?.('hint');
     const focused = document.activeElement?.dataset;
     const last = focused?.index != null ? '[data-index="' + focused.index + '"]'
       : focused?.key != null ? '[data-key="' + focused.key + '"]' : null;
     if (!record(action)) {
+      if (!helped) ctx.assist?.('miss');
       tell(game.invalid || ['دوباره امتحان کنید.', 'Try another move.']);
       return;
     }
     const after = current();
+    const rock = id === 'safe' && !helped && !before.flag && !before.tiles[action] && after.tiles[action] === 2;
+    // Cycling a binary tile and testing a new lock combination are ordinary moves.
+    const conflict = game.given && id !== 'binary' && action.value && game.legal(before) && !game.legal(after);
+    if (!helped && (rock || conflict)) ctx.assist?.('miss');
     update(last);
     if (game.solved(after)) return;
-    if (id === 'safe' && !helped && !before.flag && !before.tiles[action] && after.tiles[action] === 2) {
+    if (rock) {
       tell(['سنگ پیدا شد و برایتان پرچم گذاشتیم.', 'A rock! It’s flagged for you.']);
     }
     const paired = after.gone && after.gone.length > before.gone.length;
