@@ -4,15 +4,32 @@ const release = prefix + '__VERSION__';
 // Pages redirects /index.html to /. A redirected response cannot fulfill
 // a WebKit navigation through respondWith, even when its body is cached.
 const assets = __FILES__.map((path) => (path === 'index.html' ? './' : path));
+// During a Pages rollout, an edge on the previous build can return the
+// old HTML landing page with a 200 for a new asset. Never activate it.
+async function installFile(cache, path) {
+  const url = new URL(path, self.registration.scope);
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const source = new URL(url);
+      if (attempt) source.searchParams.set('revision', release + '-' + attempt);
+      const response = await fetch(source, {cache:'reload'});
+      const html = /^text\/html\b/i.test(response.headers.get('Content-Type') || '');
+      if (!response.ok || (path !== './' && html)) throw Error('Incomplete release file ' + path);
+      await cache.put(url, response);
+      return;
+    } catch (error) {
+      if (attempt >= 3) throw error;
+      await new Promise(resolve => setTimeout(resolve, 750 * 2 ** attempt));
+    }
+  }
+}
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(release)
       .then(async (cache) => {
         for (let i = 0; i < assets.length; i += 32) {
-          await cache.addAll(assets.slice(i, i + 32).map(
-            path => new Request(new URL(path, self.registration.scope), {cache: 'reload'}),
-          ));
+          await Promise.all(assets.slice(i, i + 32).map(path => installFile(cache, path)));
         }
       })
       .then(() => self.skipWaiting()),

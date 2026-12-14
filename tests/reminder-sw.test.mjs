@@ -280,3 +280,44 @@ test('activation finishes even when navigation waits for the new worker', { time
   const activate = upgrade({ failure: 'pending' });
   assert.deepEqual(await activate(), ['navigate ' + scope]);
 });
+
+function simulateInstall(staleRequests) {
+  const saved = new Map(), requests = [];
+  let install, active = false;
+  runInNewContext(source.replace('["index.html"]','["index.html","js/game.js"]'), {
+    URL, setTimeout:resolve=>resolve(),
+    self: {
+      registration:{scope},
+      addEventListener(type,fn){if(type==='install')install=fn;},
+      skipWaiting(){active=true;},
+    },
+    fetch:async url=>{
+      const home=url.pathname==='/book/';
+      if(!home)requests.push(url.href);
+      return home || requests.length<=staleRequests ? new Response('old home',{headers:{'Content-Type':'text/html; charset=utf-8'}}) :
+        new Response('actual game',{headers:{'Content-Type':'text/javascript'}});
+    },
+    caches:{async open(){return {async put(url,res){saved.set(url.href,await res.text());}};}},
+  });
+  let done;
+  install({waitUntil(task){done=task;}});
+  return {done,requests,saved,active:()=>active};
+}
+
+test('An edge returning the home page for game code is retried before activation',async()=>{
+  const run=simulateInstall(1);
+  await run.done;
+  assert.equal(run.requests.length,2);
+  assert.ok(run.requests[1].includes('revision='));
+  assert.equal(run.saved.get(scope+'js/game.js'),'actual game');
+  assert.equal(run.saved.get(scope),'old home');
+  assert.equal(run.active(),true);
+});
+
+test('Persistent HTML fallbacks leave the working offline release active',async()=>{
+  const run=simulateInstall(Infinity);
+  await assert.rejects(run.done,/Incomplete release file/);
+  assert.equal(run.requests.length,4);
+  assert.equal(run.saved.has(scope+'js/game.js'),false);
+  assert.equal(run.active(),false);
+});

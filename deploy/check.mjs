@@ -113,7 +113,7 @@ for (const engine of process.argv.includes('--chromium-only') ? [chromium] : [ch
       const request = window.fetch;
       window.fetch = async (...args) => {
         const response = await request(...args);
-        if (response.ok && response.url.includes('/assets/george/')) audio.packed.push(response.url.split('/').pop());
+        if (response.ok && response.url.includes('/assets/george/')) audio.packed.push(new URL(response.url).pathname.split('/').pop());
         return response;
       };
       const original = HTMLMediaElement.prototype.play;
