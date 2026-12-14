@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { chromium, webkit } from 'playwright';
-import { games } from '../js/game-list.js';
+import { games,shelves } from '../js/game-list.js';
 import { serve } from '../tools/serve.mjs';
 import { buildSite } from '../tools/site.mjs';
 
@@ -17,7 +17,15 @@ import { parlorGames } from '../js/parlor-list.js';
 import { fairGames } from '../js/fair-list.js';
 import { clubGames } from '../js/club-list.js';
 import { studyGames } from '../js/study-list.js';
+import { catsGames } from '../js/cats-list.js';
+import { pathsGames } from '../js/paths-list.js';
+import { royalGames } from '../js/royal-list.js';
+import { pierGames } from '../js/pier-list.js';
 const firstMoves = {
+  ...Object.fromEntries(catsGames.map(([id])=>[id,'.cats-first'])),
+  ...Object.fromEntries(pathsGames.map(([id])=>[id,'.paths-first'])),
+  ...Object.fromEntries(royalGames.map(([id])=>[id,'.royal-first'])),
+  ...Object.fromEntries(pierGames.map(([id])=>[id,'.pier-first'])),
   ...Object.fromEntries(parlorGames.map(([id])=>[id,'.pl-first'])),
   ...Object.fromEntries(fairGames.map(([id])=>[id,'.fair-first'])),
   ...Object.fromEntries(clubGames.map(([id])=>[id,'.club-first'])),
@@ -63,10 +71,16 @@ async function check(engine, server) {
     });
     await page.goto(base + '#/session');
     await $('.hero').waitFor();
-    assert.equal(await $('.tile').count(), 72);
+    assert.equal(await $('.tile').count(), 80);
     assert.equal(await $('.welcome .library, .welcome .pillbox-link, .daily').count(),0);
     await page.getByText('Choose a game').waitFor();
     await inspect('home', true);
+    for (const shelf of shelves) {
+      await $('.shelves').selectOption(shelf.id);
+      const ids=await $('.tile').evaluateAll(nodes=>nodes.map(n=>n.dataset.game).sort());
+      assert.deepEqual(ids,shelf.items.slice().sort());
+    }
+    await $('.shelves').selectOption('all');
     await page.evaluate(async() => {
       await navigator.serviceWorker.register('./sw.js',{type:'module'});
       await navigator.serviceWorker.ready;
@@ -121,6 +135,11 @@ async function check(engine, server) {
       await $('header .language').click();
       await home();
       assert.equal(await $('.tile').first().getAttribute('data-game'),id);
+      if (id === 'bounce') {
+        await $('.shelves').selectOption('stars');
+        assert.equal(await $('.tile').count(),1);
+        await $('.shelves').selectOption('all');
+      }
       await page.reload();
       await enter(id);
       assert.equal(await $('.favorite').getAttribute('aria-pressed'),'true');
@@ -156,6 +175,10 @@ async function check(engine, server) {
     await inspect('wide home');
     await $('header .icon').click();
     await inspect('preferences',true);
+    await $('[data-preference="art"]').click();
+    assert.equal(await $('html.illuminated').count(),0);
+    await $('[data-preference="art"]').click();
+    assert.equal(await $('html.illuminated').count(),1);
     for (const setting of ['dark','large','contrast','effects']) await $('[data-preference="'+setting+'"]').click();
     await home();
     await page.setViewportSize({width:320,height:568});
@@ -163,7 +186,7 @@ async function check(engine, server) {
     await enter('nonogram');
     await inspect('large game');
     assert.deepEqual(errors, []);
-    console.log(engine.name(),'72 games, offline music and saves, language, help, favorite, level, replay and navigation passed');
+    console.log(engine.name(),'80 games, offline music and saves, language, help, favorite, level, replay and navigation passed');
   } catch (err) {
     console.error(engine.name(),await $('h1').first().textContent({timeout:250}).catch(()=>''),errors.slice(0,5));
     throw err;
@@ -173,7 +196,8 @@ try {
   buildSite(site);
   for (const retired of ['js/parlour.js','js/classics.js','js/screens/session.js','assets/art/games','js/puzzles.js'])
     assert(!existsSync(join(site,retired)),retired);
-  for (const engine of process.env.WEBKIT === '1' ? [chromium,webkit] : [chromium]) {
+  const engines = process.env.WEBKIT === 'only' ? [webkit] : process.env.WEBKIT === '1' ? [chromium,webkit] : [chromium];
+  for (const engine of engines) {
     const server = await serve(0,site);
     try { await check(engine,server); }
     finally { if (server.listening) server.close(); }

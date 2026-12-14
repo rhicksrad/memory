@@ -1,0 +1,22 @@
+.cat-garden { display:grid; gap:12px; text-align:center; }
+.cat-garden p { display:grid; align-items:center; min-height:2.75em; text-wrap:balance; }
+.cat-grid {
+  display:grid; gap:3px; background:#155046; padding:6px 7px 8px 2px;
+  border-radius:16px; box-shadow:0 3px 0 #0a3531;
+}
+.cat-grid span { display:grid; place-items:center; font-weight:700; color:#fffdeb; }
+.cat-grid .met { color:#ffe18d; text-decoration:underline double; text-underline-offset:2px; }
+.cat-grid button {
+  display:grid; place-items:center; aspect-ratio:1; min-width:0; min-height:0;
+  padding:0; border:0; border-radius:15%; background:#c8e9bd; opacity:1;
+}
+.cat-grid .grass { background:radial-gradient(circle,#80b98c 7%,#c8e9bd 8%); }
+.cat-grid .kitten { background:#fff7d7; }
+.cat-grid svg { width:97%; height:97%; }
+.cat-controls { display:flex; gap:8px; }
+.cat-controls button { flex:1; min-height:48px; padding:5px; }
+@media (max-height:640px) {
+  .cat-garden { gap:8px; }
+  .cat-garden p { font-weight:700; font-size:.88rem; line-height:1.2; min-height:2.4em; }
+  .cat-grid { width:min(100%,max(278px,48dvh)); margin:auto; }
+}

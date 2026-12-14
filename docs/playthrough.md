@@ -1,6 +1,6 @@
 # Playthrough checks
 
-Run `npm test` and `npm run test:e2e`. Add `WEBKIT=1` to run the browser tours in both Chromium and WebKit. Tests use fresh, disposable synthetic data.
+Run `npm test`, `npm run test:rounds` and `npm run test:e2e`. Add `WEBKIT=1` to run the browser tours in both Chromium and WebKit. Tests use fresh, disposable synthetic data.
 
 | Area | Coverage |
 | --- | --- |

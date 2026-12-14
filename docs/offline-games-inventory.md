@@ -33,7 +33,7 @@ I found **62 named activities** across releases. This is a historical inventory.
 
 ## What is playable in Memory
 
-The [72 games in Memory](game-guide.md) use their own boards, artwork, sound, scoring and levels. Related names in the inventory often share one concept. Shape Garden covers block placement and line clearing, for example, and Spider uses a shorter one-suit deal. Games with opponents are designed for one player on one phone.
+The [80 games in Memory](game-guide.md) use their own boards, artwork, sound, scoring and levels. Related names in the inventory often share one concept. Shape Garden covers block placement and line clearing, for example, and Spider uses a shorter one-suit deal. Games with opponents are designed for one player on one phone.
 
 Ten additions beyond the historical themes are Flower Garden, Lanterns, Bridges, Zeros and Ones, One Loop, Star Garden, Queens, Three Men’s Mill, Frog Crossing and Table Curling. Favorites and saves are local. All games are available immediately without ads, tickets, paid retries, account setup or daily assignments. Scores from other apps are not imported.
 

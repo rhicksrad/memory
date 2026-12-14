@@ -1,0 +1,414 @@
+import { h } from './ui.js';
+
+// A8 is 0, H1 is 63. A position is a compact JSON value, independent of
+// the UI. White is +1 (uppercase), Black is -1 (lowercase).
+const white = 1, black = -1;
+const file = i => i % 8;
+const row = i => Math.floor(i / 8);
+const square = (x,y) => x>=0 && x<8 && y>=0 && y<8 ? 8*y+x : -1;
+const side = piece => !piece || piece==='.' ? 0 : piece<='Z' ? white : black;
+const own = (letter,color) => color===white ? letter : letter.toLowerCase();
+const straight = [[1,0],[-1,0],[0,1],[0,-1]];
+const diagonal = [[1,1],[-1,1],[1,-1],[-1,-1]];
+const all = [...straight,...diagonal];
+const knight = [[1,2],[2,1],[1,-2],[2,-1],[-1,2],[-2,1],[-1,-2],[-2,-1]];
+const rays = { Q:all, R:straight, B:diagonal, K:all, N:knight };
+const homeRooks = {0:'q',7:'k',56:'Q',63:'K'};
+const promotions = ['Q','R','B','N'];
+
+export function royalStart() {
+  return {
+    board: 'rnbqkbnrpppppppp'+'.'.repeat(32)+'PPPPPPPPRNBQKBNR',
+    turn:white, rights:'KQkq', ep:-1, half:0,
+  };
+}
+
+function attacked(board,at,by) {
+  const x=file(at), y=row(at);
+  for (const dx of [-1,1])
+    if (board[square(x+dx,y+by)]===own('P',by)) return true;
+  for (const [dx,dy] of knight)
+    if (board[square(x+dx,y+dy)]===own('N',by)) return true;
+  for (const [dx,dy] of all) {
+    for (let d=1; d<8; d++) {
+      const pos=square(x+d*dx,y+d*dy);
+      if (pos<0) break;
+      const piece=board[pos];
+      if (piece==='.') continue;
+      if (side(piece)===by) {
+        const kind=piece.toUpperCase();
+        if (kind==='Q' || (kind==='K' && d===1) || kind===(dx&&dy?'B':'R')) return true;
+      }
+      break;
+    }
+  }
+  return false;
+}
+
+export function royalCheck(p) {
+  return attacked(p.board,p.board.indexOf(own('K',p.turn)),-p.turn);
+}
+
+// Apply a generated move. En passant removes a pawn beside the starting
+// square. Castling carries the rook. A corner capture also revokes rights.
+export function royalStep(p,move) {
+  const {from,to,promote}=move;
+  const cells=p.board.split('');
+  const piece=cells[from], kind=piece.toUpperCase();
+  const pawn=kind==='P', capture=cells[to]!=='.';
+  let rights=p.rights, ep=-1;
+  if (pawn) {
+    if (to===p.ep) cells[to+p.turn*8]='.';
+    if (Math.abs(to-from)===16) ep=(to+from)/2;
+  }
+  if (kind==='K') {
+    rights=rights.replace(own('K',p.turn),'').replace(own('Q',p.turn),'');
+    if (Math.abs(to-from)===2) {
+      const corner=to>from ? from+3 : from-4;
+      cells[(from+to)/2]=cells[corner];
+      cells[corner]='.';
+    }
+  }
+  if (homeRooks[from]) rights=rights.replace(homeRooks[from],'');
+  if (homeRooks[to]) rights=rights.replace(homeRooks[to],'');
+  cells[from]='.';
+  cells[to]=promote ? own(promote,p.turn) : piece;
+  return {board:cells.join(''),turn:-p.turn,rights,ep,half:pawn||capture?0:p.half+1};
+}
+
+export function royalMoves(p) {
+  const {board,turn,rights}=p, king=board.indexOf(own('K',turn));
+  const moves=[];
+  for (let from=0;from<64;from++) {
+    if (side(board[from])!==turn) continue;
+    const kind=board[from].toUpperCase(), x=file(from), y=row(from);
+    function add(to) {
+      if (to<0 || side(board[to])===turn || board[to]===own('K',-turn)) return;
+      const move={from,to};
+      // Testing the resulting position also handles pins, discovered checks
+      // and the special case where both pawns leave a rank on en passant.
+      const next=royalStep(p,move);
+      if (attacked(next.board,kind==='K'?to:king,-turn)) return;
+      if (kind==='P' && (row(to)===0 || row(to)===7))
+        for (const promote of promotions) moves.push({from,to,promote});
+      else moves.push(move);
+    }
+    if (kind==='P') {
+      const front=from-turn*8;
+      if (board[front]==='.') {
+        add(front);
+        if (y===(turn===white?6:1) && board[front-turn*8]==='.') add(front-turn*8);
+      }
+      for (const dx of [-1,1]) {
+        const to=square(x+dx,y-turn);
+        if (to>=0 && (side(board[to])===-turn ||
+            (to===p.ep && board[to+turn*8]===own('P',-turn)))) add(to);
+      }
+      continue;
+    }
+    for (const [dx,dy] of rays[kind]) {
+      for (let d=1;d<8;d++) {
+        const to=square(x+d*dx,y+d*dy);
+        if (to<0) break;
+        add(to);
+        if (board[to]!=='.' || kind==='K' || kind==='N') break;
+      }
+    }
+    if (kind==='K' && from===(turn===white?60:4) && !attacked(board,from,-turn)) {
+      for (const d of [-1,1]) {
+        if (!rights.includes(own(d>0?'K':'Q',turn)) ||
+            board[from+(d>0?3:-4)]!==own('R',turn)) continue;
+        if (board[from+d]!=='.' || board[from+d*2]!=='.' ||
+            (d<0 && board[from-3]!=='.') || attacked(board,from+d,-turn)) continue;
+        add(from+2*d);
+      }
+    }
+  }
+  return moves;
+}
+
+// An en passant square only distinguishes positions when a legal capture
+// is available. Clocks and move numbers have no bearing on repetition.
+export function royalKey(p,moves) {
+  const ep=p.ep>=0 && (moves??royalMoves(p)).some(m=>m.to===p.ep && p.board[m.from].toUpperCase()==='P');
+  return p.board+' '+p.turn+' '+p.rights+' '+(ep?p.ep:'-');
+}
+
+function insufficient(board) {
+  let minor=0, knights=0, bishops=0;
+  for (let i=0;i<64;i++) {
+    const piece=board[i].toUpperCase();
+    if (piece==='.' || piece==='K') continue;
+    if (piece==='B') bishops|=1<<((row(i)+file(i))%2);
+    else if (piece==='N') knights++;
+    else return false;
+    minor++;
+  }
+  return minor<2 || (!knights && bishops!==3);
+}
+
+// Claim draw conditions automatically in a solo game.
+export function royalResult(p,earlier=[],moves=royalMoves(p)) {
+  if (!moves.length) return royalCheck(p)?'mate':'stalemate';
+  if (insufficient(p.board)) return 'material';
+  if (p.half>=100) return 'fifty';
+  const key=royalKey(p,moves);
+  if (earlier.filter(k=>k===key).length>=2) return 'repeat';
+  return null;
+}
+
+const worth = {P:100,N:320,B:330,R:500,Q:900,K:0,'.':0};
+const value = piece => worth[piece.toUpperCase()];
+function evaluation(p) {
+  let balance=0;
+  for (let i=0;i<64;i++) {
+    const piece=p.board[i];
+    if (piece==='.') continue;
+    const team=side(piece), kind=piece.toUpperCase();
+    const centre=7-Math.abs(file(i)-3.5)-Math.abs(row(i)-3.5);
+    const step=team===white?6-row(i):row(i)-1;
+    let bonus=centre;
+    if (kind==='P') bonus=centre*4+Math.max(0,step)**2*3;
+    if (kind==='N'||kind==='B') bonus=centre*6;
+    if (kind==='K') bonus=-centre*4+([2,6].includes(file(i))?20:0);
+    balance+=team*(worth[kind]+bonus);
+  }
+  return balance*p.turn;
+}
+function order(p,moves) {
+  const importance=m=>value(p.board[m.to])*10+(m.promote?value(m.promote):0)-value(p.board[m.from]);
+  return moves.sort((a,b)=>importance(b)-importance(a));
+}
+const mate=100000;
+function search(p,depth,alpha,beta) {
+  if (depth===0 && !royalCheck(p)) return evaluation(p);
+  const moves=royalMoves(p);
+  if (!moves.length) return royalCheck(p)?-mate-depth:0;
+  if (p.half>=100 || insufficient(p.board)) return 0;
+  if (depth===0) return evaluation(p)-28;
+  for (const move of order(p,moves)) {
+    const score=-search(royalStep(p,move),depth-1,-beta,-alpha);
+    if (score>=beta) return score;
+    if (score>alpha) alpha=score;
+  }
+  return alpha;
+}
+
+// One, two or three plies. The gentle opponent favours activity but sometimes
+// overlooks a capture. All settings take an immediate mate when available.
+export function royalChoice(p,strength,rng,earlier=[]) {
+  const moves=order(p,royalMoves(p));
+  let choice=null, best=-Infinity;
+  for (const m of moves) {
+    const next=royalStep(p,m);
+    const result=royalResult(next,earlier);
+    if (result==='mate') return m;
+    const noise=rng()*[230,32,9][strength];
+    let score=result?0:-search(next,strength,-Infinity,noise-best);
+    if (earlier.includes(royalKey(next))) score-=42;
+    score+=noise;
+    if (score>best) { best=score; choice=m; }
+  }
+  return choice;
+}
+
+const names={
+  K:['شاه','King'], Q:['وزیر','Queen'], R:['رخ','Rook'],
+  B:['فیل','Bishop'], N:['اسب','Knight'], P:['پیاده','Pawn'],
+};
+const outcomes={
+  mate:['مات شدید. حرکت را برگردانید یا دوباره بازی کنید.','Checkmate. Undo or play again.'],
+  stalemate:['مساوی، پات شد.','Draw by stalemate.'],
+  material:['مساوی، مهرهٔ کافی برای مات نیست.','Draw. Neither side can checkmate.'],
+  repeat:['مساوی، وضعیت سه بار تکرار شد.','Draw. The position repeated three times.'],
+  fifty:['مساوی طبق قانون پنجاه حرکت.','Draw by the fifty-move rule.'],
+};
+const strengths=[['آسان','Gentle'],['متوسط','Steady'],['سخت','Strong']];
+
+// Hand-drawn silhouettes. The same set of figures appears in the promotion
+// tray and on the board, regardless of the user's available system fonts.
+const woodcuts={
+  K:'<path d="M28 20V14H22V8H28V3H36V8H42V14H36V20"/>'+
+    '<path d="M18 50L21 37C3 23 15 10 32 22C49 10 61 23 43 37L46 50Z"/>'+
+    '<path class="royal-line" d="M22 37Q32 34 42 37M32 22V31"/>',
+  Q:'<path d="M17 50L20 38L9 16L23 28L32 10L41 28L55 16L44 38L47 50Z"/>'+
+    '<circle cx="9" cy="15" r="4"/><circle cx="32" cy="9" r="4"/><circle cx="55" cy="15" r="4"/>'+
+    '<path class="royal-line" d="M21 37Q32 33 43 37M24 43H40"/>',
+  R:'<path d="M15 50L20 41V27L13 21V8H22V15H28V8H36V15H42V8H51V21L44 27V41L49 50Z"/>'+
+    '<path class="royal-line" d="M20 27H44M21 41H43M29 27V34H35V41"/>',
+  B:'<circle cx="32" cy="8" r="5"/><path d="M16 50Q24 43 22 36Q9 24 32 11Q55 24 42 36Q40 43 48 50Z"/>'+
+    '<path class="royal-line" d="M40 17L30 28M24 36H40M25 41H39"/>',
+  N:'<path d="M14 50C14 40 30 37 29 27L16 36L9 30L21 12L24 5L31 11L39 5L40 13Q53 20 49 50Z"/>'+
+    '<path class="royal-line" d="M38 17Q47 23 43 41M15 29L17 28"/><circle cx="25" cy="20" r="2.8" class="royal-eye"/>',
+  P:'<path d="M16 50Q24 43 26 31C12 22 20 8 32 8C44 8 52 22 38 31Q40 43 48 50Z"/>'+
+    '<path class="royal-line" d="M24 33H40"/>',
+};
+function figure(piece) {
+  const el=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  el.setAttribute('viewBox','0 0 64 64');
+  el.setAttribute('aria-hidden','true');
+  el.setAttribute('class',side(piece)===white?'royal-white':'royal-black');
+  el.innerHTML=woodcuts[piece.toUpperCase()]+'<path d="M16 49H48L53 55V59H11V55Z"/>'+
+    '<path class="royal-line" d="M19 54H45"/>';
+  return el;
+}
+
+function coordinate(i,num) { return 'ABCDEFGH'[file(i)]+num(8-row(i)); }
+function notation(p,move,num) {
+  if (p.board[move.from].toUpperCase()==='K' && Math.abs(move.from-move.to)===2)
+    return move.to>move.from?'O-O':'O-O-O';
+  const mark=p.board[move.to]!=='.' || move.to===p.ep && p.board[move.from].toUpperCase()==='P'?' × ':' → ';
+  return coordinate(move.from,num)+mark+coordinate(move.to,num)+(move.promote?' = '+move.promote:'');
+}
+
+export function royal(ctx) {
+  const {root,level,t,num}=ctx;
+  const seed=Math.floor(ctx.rng()*4294967296);
+  const fresh=strength=>({id:'royal',strength,positions:[royalStart()],selected:null});
+  let s=ctx.state?.id==='royal' ? structuredClone(ctx.state) : fresh(level<5?0:level<12?1:2);
+  let timer, finished=false;
+  const here=()=>s.positions.at(-1);
+  const save=()=>ctx.save(structuredClone(s));
+  const button=(text,action,cls,disabled=false)=>h('button',{type:'button',class:'royal-'+cls,disabled,onClick:action},text);
+  const short=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pick=choice=>{
+    s.selected=choice;
+    s.promotion=null;
+    s.hint=null;
+  };
+
+  function play(move) {
+    if (finished) return;
+    const p=here();
+    const capture=p.board[move.to]!=='.' || (move.to===p.ep && p.board[move.from].toUpperCase()==='P');
+    s.positions.push({...royalStep(p,move),last:move});
+    pick(null);
+    ctx.sound?.(capture?'good':p.turn===white?'tap':'turn');
+    save();
+    draw(true);
+    if (capture && !short() && !finished) {
+      const rect=root.querySelector('[data-square="'+move.to+'"]').getBoundingClientRect();
+      ctx.burst?.(rect.x+rect.width/2,rect.y+rect.height/2,'spark');
+    }
+  }
+
+  function undo() {
+    clearTimeout(timer);
+    // During the opponent's pause only the player's move is on the stack.
+    do { if (s.positions.length>1) s.positions.pop(); } while (here().turn===black && s.positions.length>1);
+    pick(null);
+    ctx.sound?.('undo');
+    save();draw();
+  }
+
+  function draw(animate=false) {
+    clearTimeout(timer);
+    const keyboard=root.contains(document.activeElement) && document.activeElement.matches(':focus-visible');
+    const p=here(), moves=royalMoves(p), earlier=s.positions.slice(0,-1).map(pos=>royalKey(pos));
+    const result=royalResult(p,earlier,moves), checked=royalCheck(p);
+    const victory=result==='mate' && p.turn===black;
+    const waiting=p.turn===black&&!result;
+    const previous=s.positions.at(-2);
+    const computerMove=previous && p.turn===white && p.last ? notation(previous,p.last,num) : '';
+    const selected=moves.filter(m=>m.from===s.selected);
+    const message=victory?t(['مات کردید!','Checkmate!']):
+      result?t(outcomes[result]):
+      waiting?t(['نوبت سیاه است…','Black is thinking…']):
+      s.promotion?t(['مهرهٔ جدید را انتخاب کنید.','Promote your pawn.']):
+      s.hint?t(['حرکت پیشنهادی','Try this move']):
+      s.selected!=null?t(['یک خانهٔ مشخص را بزنید.','Tap a marked square.']):
+      checked?t(['کیش هستید. شاه را نجات دهید.','In check. Protect your king.']):
+      computerMove?t(['حرکت سیاه','Black played']):
+      t(['سفید بازی می‌کنید. مهره‌ای را بزنید.','You play White. Pick a piece.']);
+    const notationText=!waiting&&!result&&!s.promotion &&
+      (s.hint?notation(p,s.hint,num):s.selected==null&&!checked?computerMove:'');
+    const status=h('p',{class:'royal-status',role:'status'},message,
+      notationText&&h('b',{dir:'ltr'},notationText));
+    const stage=h('div',{class:'royal-board',dir:'ltr'});
+    function select(i) {
+      if (finished||waiting||result) return;
+      if (side(p.board[i])===white) {
+        pick(s.selected===i?null:i);
+      } else {
+        const options=selected.filter(m=>m.to===i);
+        if (!options.length) return;
+        if (options.length===1) return play(options[0]);
+        s.promotion=options;
+      }
+      ctx.sound?.('tap');save();draw();
+    }
+    for (let i=0;i<64;i++) {
+      const piece=p.board[i], empty=piece==='.';
+      const target=selected.some(m=>m.to===i);
+      const legal=moves.some(m=>m.from===i);
+      const danger=checked && piece===own('K',p.turn);
+      const position=coordinate(i,num);
+      const classes=['royal-cell',(file(i)+row(i))%2?'royal-dark':'royal-light'];
+      if (i===s.selected) classes.push('royal-selected');
+      if (p.last && (i===p.last.from || i===p.last.to)) classes.push('royal-last');
+      if (danger) classes.push('royal-check');
+      if (target) classes.push(empty?'royal-dot':'royal-capture');
+      if (s.hint?.to===i) classes.push('royal-tip');
+      if (animate && p.last?.to===i) classes.push('royal-land');
+      const color=side(piece)===white?['سفید','White']:['سیاه','Black'];
+      const type=names[piece.toUpperCase()];
+      const name=empty?t(['خانه','Square']):t([type[0]+' '+color[0],color[1]+' '+type[1]]);
+      stage.append(h('button',{
+        type:'button',class:classes.join(' '),'data-square':i,'data-coord':coordinate(i,String),
+        'aria-label':name+' '+position+(target?t(['، مقصد',', destination']):''),
+        'aria-pressed':String(s.selected===i),disabled:!!result||waiting||!!s.promotion||(!target&&!legal),
+        onClick:()=>select(i),
+      },!empty&&figure(piece)));
+    }
+    const actions=h('div',{class:'royal-actions'});
+    if (s.promotion) {
+      for (const move of s.promotion) {
+        const choice=button(figure(move.promote),()=>play(move),'promote');
+        choice.setAttribute('aria-label',t(names[move.promote]));
+        actions.append(choice);
+      }
+      actions.append(button(t(['لغو','Cancel']),()=>{pick(null);save();draw();},'cancel'));
+    } else {
+      const difficulty=h('select',{
+        class:'royal-strength','aria-label':t(['سختی حریف','Opponent strength']),
+        onChange:e=>{s.strength=Number(e.target.value);save();draw();},
+      },strengths.map((label,i)=>h('option',{value:i,selected:s.strength===i},t(label))));
+      const hint=button(t(['راهنما','Hint']),()=>{
+        const m=royalChoice(p,2,()=>.5,earlier);
+        s.selected=m.from;s.hint=m;
+        ctx.sound?.('hint');save();draw();
+      },'hint',waiting);
+      const again=button(t(['از نو','Play again']),()=>{
+        s=fresh(s.strength);save();draw();
+      },'again');
+      actions.append(result?again:hint,button(t(['برگردان','Undo']),undo,'undo',s.positions.length<2),difficulty);
+    }
+    const axis=(name,labels)=>h('div',{class:'royal-'+name,'aria-hidden':'true'},
+      labels.map(text=>h('span',{},text)));
+    const frame=h('div',{class:'royal-frame',dir:'ltr'},
+      axis('ranks',[8,7,6,5,4,3,2,1].map(n=>num(n))),stage,axis('files',[...'ABCDEFGH']));
+    root.replaceChildren(h('div',{class:'royal-game'},status,frame,actions));
+    const first=root.querySelector('[data-coord="E2"]:enabled') || root.querySelector('button:enabled');
+    first?.classList.add('royal-first');
+    if (keyboard && !victory) {
+      const next=root.querySelector('.royal-tip:enabled') ||
+        root.querySelector('.royal-dot:enabled,.royal-capture:enabled') || first;
+      next?.focus({preventScroll:true});
+    }
+    if (victory) { finished=true;ctx.win(); }
+    else if (waiting) {
+      let x=seed ^ Math.imul(s.positions.length,2654435761);
+      const rng=()=>((x=Math.imul(x,1664525)+1013904223)>>>0)/4294967296;
+      const reply=()=>{
+        if (finished || !root.isConnected) return;
+        if (document.hidden || document.querySelector('dialog[open]')) {
+          timer=setTimeout(reply,250);return;
+        }
+        play(royalChoice(p,s.strength,rng,earlier));
+      };
+      timer=setTimeout(reply,short()?120:470);
+    }
+  }
+  draw();
+  return ()=>{finished=true;clearTimeout(timer);};
+}

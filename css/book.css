@@ -9,6 +9,10 @@
 @import 'fair.css';
 @import 'club.css';
 @import 'study.css';
+@import 'cats.css';
+@import 'paths.css';
+@import 'royal.css';
+@import 'pier.css';
 @font-face {
   font-family: 'Fraunces';
   src: url('../assets/fonts/fraunces-var.woff2') format('woff2');
@@ -276,7 +280,12 @@ h1:focus,main:focus { outline:none; }
 .prefs .with-icon { flex-direction:column; }
 
 /* The same Persian endpapers as the Farsi books. Keep the boards opaque. */
-.shelf-head { display:flex; align-items:center; justify-content:space-between; gap:6px; margin:12px 0; }
+.shelf-head {
+  display:flex; align-items:center; justify-content:space-between; gap:6px;
+  margin:6px 0; padding-block:6px; background:var(--sand);
+  position:sticky; top:env(safe-area-inset-top,0); z-index:2;
+}
+.tile { scroll-margin-block-start:80px; }
 .shelf-head h2 { margin:0; font-size:clamp(1rem,4.7vw,1.38rem); }
 .shelf-head h2::after { display:none; }
 .shelves {

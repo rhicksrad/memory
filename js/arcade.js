@@ -14,7 +14,12 @@ import * as fair from './fair.js';
 import * as club from './club.js';
 import * as study from './study.js';
 
-const players = { ...parlor, ...fair, ...club, ...study, bounce, slide, pour, nonogram, sudoku, lanterns, four, reversi, boxes, streams, maze, flood };
+import * as cats from './cats.js';
+import * as paths from './paths.js';
+import * as royal from './royal.js';
+import * as pier from './pier.js';
+
+const players = { ...cats, ...paths, ...royal, ...pier, ...parlor, ...fair, ...club, ...study, bounce, slide, pour, nonogram, sudoku, lanterns, four, reversi, boxes, streams, maze, flood };
 
 // Stable boards across reloads, language changes and replays.
 function seeded(id, level) {
@@ -67,7 +72,7 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
     if (list.some(favorite)) options.push({id:'stars',name:['برگزیده‌ها','Favorites']});
     else if (category === 'stars') category = 'all';
     const select = h('select',{class:'shelves','aria-label':t(['گروه بازی‌ها','Game category']),
-      onChange:()=>{category=select.value; showShelf();}},
+      onChange:()=>{category=select.value; showShelf(); scrollTo(0,0);}},
       [...options,...shelves].map(({id,name})=>h('option',{value:id,selected:category===id},t(name))));
     function showShelf() {
       const shelf = shelves.find(s=>s.id === category);
@@ -178,7 +183,7 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
           const index = (games.indexOf(game)*17 + level - 1) % 120;
           for (const [k,v] of Object.entries(sceneProperties(index,new URL('../assets/art/ketab/',import.meta.url).href))) painting.style.setProperty(k,v);
           popup(t(['آفرین!', 'Well done!']),
-            painting,h('p',{},t(game.title) + ' · ' + stage(level) + ' ✓'),
+            state.art && !state.contrast && painting,h('p',{},t(game.title) + ' · ' + stage(level) + ' ✓'),
             button(['مرحلهٔ بعد','Next level'],redraw,'primary'),
             button(['دوباره بازی کنید','Play again'], () => start(level)),
             button(['همهٔ بازی‌ها','All games'],home));

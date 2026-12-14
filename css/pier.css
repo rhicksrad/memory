@@ -1,0 +1,120 @@
+.pier-game {
+  width: min(100%, 402px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 8px;
+  color: var(--ink);
+  text-align: center;
+  font: 700 clamp(17px, 4.8vw, 21px)/1.28 'Atkinson Hyperlegible', Vazirmatn, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+.pier-prompt, .pier-count { margin: 0; }
+.pier-prompt { min-height: 2.56em; display: grid; align-items: center; }
+.pier-count {
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  font-size: .93em;
+  padding: 5px 14px;
+}
+.pier-stage { width: min(100%, 330px); }
+.pier-scene, .pier-sea {
+  display: block;
+  aspect-ratio: 1;
+  width: 100%;
+  border-radius: 20px;
+  box-shadow: 0 4px 0 #22473a33, 0 9px 17px #27393214;
+}
+.pier-controls { width: 100%; margin-top: 4px; display: grid; gap: 8px; }
+.pier-actions, .pier-range { display: flex; justify-content: center; align-items: center; gap: 8px; }
+.pier-game .pier-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  flex: 1;
+  padding: .4em .55em;
+  font: inherit;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: .84em;
+  box-shadow: 0 3px 0 var(--shade);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pier-game .pier-main { background: #08645f; color: white; border-color: #064c47; }
+.pier-game .pier-button:disabled { cursor: default; opacity: .67; }
+.pier-game .pier-button:focus-visible {
+  outline: 3px solid #783600;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px #ffeb9d;
+  z-index: 2;
+}
+.pier-game .pier-button:active:enabled { transform: translateY(2px); }
+.pier-football .pier-scene { cursor: crosshair; touch-action: none; }
+.pier-range { display: grid; grid-template-columns: 3.3em minmax(0, 1fr) 3.3em; }
+.pier-range input { width: 100%; height: 36px; margin: 0; accent-color: #117268; }
+.pier-harbor .pier-stage { width: min(100%, 370px); }
+.pier-sea {
+  display: grid;
+  grid-template-columns: .85fr repeat(var(--pier-size), minmax(0, 1fr));
+  grid-template-rows: .85fr repeat(var(--pier-size), minmax(0, 1fr));
+  gap: 3px;
+  background: #154b55;
+  border: 5px solid #154b55;
+  padding: 2px;
+}
+.pier-sea > span {
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+  place-items: center;
+  background: #ffe6a8;
+  color: #493119;
+  border-radius: 10px;
+  font-size: 1.12em;
+}
+.pier-sea .pier-clue[data-clear] { color: #d3efed; background: #266066; }
+.pier-sea .pier-button {
+  border: 0;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border-radius: 9px;
+  line-height: 1;
+  background: linear-gradient(145deg, #4eaaba, #11748d);
+  box-shadow: inset 0 2px 0 #cbfff955, inset 0 -3px #144e6b50;
+}
+.pier-sea svg { width: 89%; aspect-ratio: 1; pointer-events: none; }
+.pier-sea .pier-water:disabled { background: #c4e5de; box-shadow: none; color: #537d76; opacity: 1; }
+.pier-sea .pier-water[data-current] { background: #ffedc4; color: #663815; font-size: 1.45em; }
+.pier-sea .pier-water[data-boat] { background: #e1f5ff; }
+.pier-sea .pier-water[data-last] { outline: 3px solid #fab044; outline-offset: -3px; }
+.pier-sea .pier-water[data-hint] { background: #ffcd51; box-shadow: inset 0 0 0 3px #a96912; }
+.pier-sea .pier-water[data-hint] path { stroke: #75440d; }
+.pier-game .pier-step[aria-pressed=true] { background: #ffdc79; border-color: #8b5619; color: #382509; }
+.pier-game .pier-step[aria-pressed=true]::before { content: '✓'; position: absolute; inset-inline-start: 1.1em; }
+.pier-game .pier-main[data-points="5"] { color: #263e37; background: #ffda6c; }
+@media (hover: hover) {
+  .pier-button:enabled:hover { outline: 3px solid #b45715; outline-offset: -3px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pier-water[data-boat][data-last] svg { animation: pier-arrive .4s ease-out; }
+  @keyframes pier-arrive {
+    from { transform: translateY(9%) rotate(-9deg); }
+    62% { transform: translateY(-4%) rotate(4deg); }
+    to { transform: none; }
+  }
+}
+@media (max-width: 380px) {
+  .pier-game { gap: 7px; }
+  .pier-stage { width: min(100%, 277px); }
+  .pier-sea { gap: 2px; border-width: 4px; }
+}

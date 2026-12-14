@@ -239,12 +239,24 @@ function perform(id, cue, step, instruments) {
       brush(0,2250,670,.115,.12);
       wood(.048,f*.71,.095);
       break;
-    case 'chess': case 'gammon': case 'mill': case 'draughts': case 'knights':
+    case 'escape': case 'royal': case 'chess': case 'gammon': case 'mill': case 'draughts': case 'knights':
     case 'sow': case 'pegs': case 'queens': case 'bones':
       wood(0,f*1.14,.144);
       wood(.032,f*.78,.072);
       break;
-    case 'flutter': case 'clouds': case 'orbit': case 'balloons': case 'fruit':
+    case 'spools':
+      wood(0,f*1.33,.14);
+      wood(.066,f*1.84,.07);
+      break;
+    case 'pointers':
+      brush(0,750,2300,.08,.145);
+      glass(.045,f*2,.06);
+      break;
+    case 'football': case 'bullseye':
+      wood(0,f*.57,.14);
+      brush(0,820,320,.1,.068);
+      break;
+    case 'harbor': case 'flutter': case 'clouds': case 'orbit': case 'balloons': case 'fruit':
       drop(0,f*1.84,.12);
       break;
     case 'finder': case 'guess': case 'letters': case 'jumble': case 'portraits':

@@ -19,5 +19,7 @@ jobs:
         run: npm test
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Play complete card, puzzle and board game rounds
+        run: npm run test:rounds
       - name: End-to-end and accessibility check
         run: npm run test:e2e

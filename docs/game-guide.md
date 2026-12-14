@@ -38,6 +38,8 @@ For a quieter room, the music menu has an Off button. Sound effects and Persian 
 | Paddle Rally | پینگ‌پنگ | Serve to start. Slide the bottom paddle with your finger or the arrow keys. Get the ball past the other paddle and be first to three points. |
 | Pocket Pool | بیلیارد | Tap the table to aim the white ball. Adjust the power and take your shot. Sink all the colored balls into the pockets. |
 | Table Curling | کرلینگ | Choose a direction and power, then slide your stone toward the rings. Each side gets three stones. Closest to the center wins. |
+| Table Football | فوتبال رومیزی | Tap the pitch to aim or adjust the angle. Kick the ball past the bumpers into the goal at the top. You can bounce it off the walls. |
+| Center Spot | وسط خال | Tap the button when the moving rings line up with the fixed dot. The closer you are to the center, the more you score. Take as many turns as you like. |
 
 ## Puzzles · معما
 
@@ -61,6 +63,11 @@ For a quieter room, the music menu has an Off button. Sound effects and Persian 
 | Code Breaker | رمز قفل | Try a code with different digits. After each guess, check how many digits are in the right place and how many belong elsewhere. |
 | Peg Solitaire | تک‌مهره | Choose a peg and jump over a neighbor into an empty hole. Jump across or up and down. Leave just one peg on the board. |
 | Frog Crossing | جابه‌جایی قورباغه‌ها | Swap the two teams of frogs. Each frog moves only forward. Step onto the empty pad or jump over one frog to reach it. |
+| Clear the Exit | راه خروج | Choose a block and slide it along its length with the arrows. Guide the red block to the exit. |
+| Arrow Paths | پیکان‌ها | Tap an arrow with a clear path to the edge. Free the other arrows until the board is empty. |
+| Thread Spools | قرقره‌ها | Choose a spindle, then a destination. Move the top spool onto an empty spindle or a matching color. Gather each color on its own spindle. |
+| Hidden Boats | قایق‌های پنهان | Tap the water to find the boats. The numbers along the edges tell you how many boats are still hidden in each row and column. |
+| Garden Cats | گربه‌های باغ | Put a cat beside each house. Each cat needs exactly one house next to it. Cats cannot touch, even at the corners. The numbers count cats in each row and column. |
 
 ## Numbers · عددها
 
@@ -95,6 +102,7 @@ For a quieter room, the music menu has an Off button. Sound effects and Persian 
 | Knight’s Tour | گردش اسب | Move the knight two squares in one direction and one square sideways. Visit every light square exactly once. |
 | Queens | وزیرها | Put one queen in each row and column. No two queens can share a diagonal. Tap a queen again to remove it. |
 | Three Men’s Mill | دوز حرکتی | Place your three counters on the dots. Then slide one counter along a line to a neighboring empty dot. Make a straight line of three. |
+| Chess | شطرنج | You play White. Pick a piece, then tap a marked square. Checkmate the other king to win. Ask for a hint, take back a move or change the difficulty anytime. |
 
 ## Words · واژه‌ها
 

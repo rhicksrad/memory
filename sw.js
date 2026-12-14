@@ -1,7 +1,7 @@
 import { audioFile } from './js/voice-files.js';
 import clips from './js/george-index.js?packed';
 import { publicFiles } from './js/site-files.js';
-const VERSION = 'kim-v33';
+const VERSION = 'kim-v34';
 const SHELL = ['./', ...publicFiles, 'js/george-index.js'];
 
 // A transient error should retry only that file and leave the previous

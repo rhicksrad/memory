@@ -1,6 +1,6 @@
 # Keep in Mind
 
-A phone-friendly collection of 72 original games, a searchable English and Farsi picture dictionary and a family album. English is the initial language. The app remembers the language, contrast, theme, text size, sound settings, favorite games and in-progress boards on this device.
+A phone-friendly collection of 80 original games, a searchable English and Farsi picture dictionary and a family album. English is the initial language. The app remembers the language, contrast, theme, text size, sound settings, favorite games and in-progress boards on this device.
 
 ## Play
 

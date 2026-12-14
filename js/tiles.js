@@ -178,6 +178,15 @@ const pin=(x,y,c)=>disk(x,y,12,navy)+chip(x,y,10,c);
 const target=(x,y,c)=>disk(x,y,9,cream)+disk(x,y,5,c);
 const board=(c=teal)=>rotate(-4,slab(28,12,104,72,9,c,navy));
 Object.assign(drawings,scenes,{
+  escape:()=>board(navy)+slab(36,17,43,18,4,sky,dark)+slab(83,11,18,26,4,yellow,dark)+slab(49,40,55,19,4,red,dark)+line('M76 50H126L118 44M126 50L118 56',cream,4)+slab(72,63,39,15,4,teal,dark)+slab(30,41,15,35,4,yellow,dark),
+  pointers:()=>rotate(-5,panel(navy)+line('M54 77V23H103L95 15M103 23L95 31',yellow,6)+line('M108 42V72H76L86 63M76 72L86 81',cream,6)+line('M70 56V42H91L86 37M91 42L86 47',red,5)),
+  spools:()=>slab(27,77,106,8,3,'#804536',dark)+times(3,i=>rect(44+i*33,14,7,65,3,cream)+times(3-i%2,j=>slab(33+i*33,58-17*j,29,15,5,colors[(j+i)%3],dark))),
+  harbor:()=>board('#187baf')+times(3,i=>line('M40 '+(31+i*19)+'q10 6 20 0t20 0t20 0t20 0','#a0dcfa',3))+move(75,42,1,path('M-28 9H35L20 23H-14Z',red)+path('M-2 -21V6H-25Z',cream)+path('M2 -15V6H23Z',yellow))+shine(108,20),
+  football:()=>board('#228c5d')+line('M32 48H127M59 17V28H101V14M60 82V69H100V79',cream,3)+chip(76,50,23,cream)+path('M76 39L87 47L82 59H70L65 47Z',navy)+times(5,i=>rotate(i*72,disk(76,31,4,navy),76,50)),
+  bullseye:()=>clockFace(78,48,38,red)+disk(78,48,23,cream)+disk(78,48,15,sky)+chip(78,48,9,yellow)+line('M26 48H53M103 48H130M78 5V23M78 73V93',navy,3),
+  royal:()=>rotate(-4,grid4('#7a4f41','#f2cb89'))+move(81,43,1.2,path('M-18 27L-12 -1Q-26 -21 0 -13Q26 -21 12 -1L18 27Z',cream,navy,3)+rect(-20,22,40,9,3,navy)+line('M0 -26V-10M-7 -20H7M-12 0H12',navy,5)),
+  cats:()=>path('M44 40L44 9L66 25Q80 22 94 25L116 9V40C132 105 28 105 44 40Z',yellow,'#783833',3)+times(2,i=>chip(62+36*i,48,5,navy))+disk(80,66,15,cream)+path('M74 59H86L80 65Z',red)+line('M69 68Q74 76 80 65Q86 76 91 68M31 57L52 61M35 69L53 66M108 61L129 57M107 66L125 69',navy,3),
+
   doubles:()=>rotate(-10,marker(30,34,2,cream,navy,35))+rotate(6,marker(94,30,4,yellow,navy,40))+words(79,59,'+',24,cream),
   chain:()=>line('M44 69L78 30L114 66',cream,9)+[0,1,2].map(i=>marker(28+i*35,i===1?13:51,i+1,colors[i],i===1?navy:cream,31)).join(''),
   safe:()=>matrix('11.2.12.1',[0,1,3],6)+line('M83 57V24',navy,4)+path('M84 22L113 31L84 42Z',red),
