@@ -231,3 +231,20 @@ test('expired endpoints are removed and cannot send again', async (t) => {
   await post('test', sub, 410);
   assert.deepEqual(await post('status', { device }), { times: [] });
 });
+
+test('Vancouver 9 AM and 7 PM registration after the morning slot skips backfill and survives duplicate ticks',async t=>{
+  const {post,tick,calls}=setup(t);
+  await tick('2026-12-14T16:00:00Z');
+  await tick('2026-12-14T19:22:00Z');
+  await post('save',{...sub,times:['09:00','19:00']});
+  await tick('2026-12-14T19:23:00Z');
+  await tick('2026-12-15T01:59:00Z');
+  assert.equal(calls.length,0);
+  for (const slot of ['2026-12-15T02:00:00Z','2026-12-15T16:00:00Z']) {
+    const before=calls.length;
+    await Promise.all([tick(slot,worker),tick(slot,second)]);
+    await tick(slot,worker,59000);
+    assert.equal(calls.length,before+1);
+  }
+  assert.deepEqual(await post('status',sub),{times:['09:00','19:00'],current:true});
+});

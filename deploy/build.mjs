@@ -1,3 +1,4 @@
+import { buildPrivateWorker } from './worker-build.mjs';
 import { sharedFiles } from '../js/site-files.js';
 import { packVoices } from '../tools/site.mjs';
 import clips from '../js/george-index.js';
@@ -8,13 +9,12 @@ import {
   writeFileSync as write,
   mkdirSync,
   cpSync,
-  readdirSync,
   existsSync,
   realpathSync,
 } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname, sep } from 'node:path';
-import { randomBytes, createCipheriv, createHash } from 'node:crypto';
+import { randomBytes, createCipheriv } from 'node:crypto';
 import { validate } from '../js/chapters.js';
 const [source, keyPath, output] = process.argv.slice(2).map((p) => resolve(p));
 const root = realpathSync(fileURLToPath(new URL('..', import.meta.url)));
@@ -83,6 +83,7 @@ out(
   'index.html',
   text('index.html')
     .replace('js/entry.js', 'lock.js')
+    .replace('<script id="edition" type="application/json">null</script>', '')
     .replace('<div id="app">', '<div id="app">' + text('deploy/form.html'))
     .replace('<a href="about.html">About Keep in Mind</a>', ''),
 );
@@ -98,21 +99,4 @@ out(
   Cache-Control: no-cache
 `,
 );
-const files = readdirSync(output, { recursive: true, withFileTypes: true })
-  .filter((f) => f.isFile() && f.name !== '_headers')
-  .map((f) =>
-    resolve(f.parentPath, f.name)
-      .slice(output.length + 1)
-      .split(sep)
-      .join('/'),
-  )
-  .sort();
-const worker = text('deploy/private-sw.js').replace('__REMINDER_UPGRADES__', upgrades.join(','));
-const hash = createHash('sha256').update(worker);
-for (const f of files) hash.update(f).update(read(resolve(output, f)));
-const revision = hash.digest('hex').slice(0, 16);
-out(
-  'sw.js',
-  worker.replace('__VERSION__', revision).replace('__FILES__', JSON.stringify(files)),
-);
-console.log('Built encrypted release', revision);
+console.log('Built encrypted release', buildPrivateWorker(output,upgrades));

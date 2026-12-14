@@ -36,8 +36,20 @@ export function packVoices(output) {
 
 export function buildSite(output) {
   mkdirSync(output);
-  for (const path of [...publicFiles,'sw.js']) cpSync(join(root, path), join(output, path));
+  for (const path of publicFiles) cpSync(join(root, path), join(output, path));
   packVoices(output);
+  // An atomic cache needs a distinct name even for a CSS-only change.
+  const worker = readFileSync(join(root,'sw.js'),'utf8');
+  const digest = createHash('sha256').update(worker);
+  const checks = {};
+  for (const path of [...publicFiles,'js/george-index.js']) {
+    const data = readFileSync(join(output,path));
+    digest.update(path).update(data);
+    if (!path.startsWith('assets/')) checks[path] = createHash('sha256').update(data).digest('hex');
+  }
+  const revision = digest.digest('hex').slice(0,16);
+  writeFileSync(join(output,'sw.js'),worker.replace(/kim-v[0-9]+/, 'kim-'+revision)
+    .replace('/* SHA256 */ {}', JSON.stringify(checks)));
   writeFileSync(join(output, '.nojekyll'), '');
 }
 

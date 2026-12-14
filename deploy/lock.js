@@ -48,16 +48,14 @@ async function unlock(invite) {
   } catch {
     return show('دوباره وصل شوید. · Reconnect and open the book again.');
   }
-  let reminders;
+  let edition;
   try {
     const plain = await crypto.subtle.decrypt(
       { name: 'AES-GCM', iv: bytes.subarray(0, 12) },
       key,
       bytes.subarray(12),
     );
-    const data = new TextDecoder().decode(plain);
-    reminders = validate(JSON.parse(data)).reminders;
-    document.querySelector('#edition').textContent = data;
+    edition = validate(JSON.parse(new TextDecoder().decode(plain)));
   } catch {
     return show('پیوند را بررسی کنید. · This device needs the current family link.');
   }
@@ -72,13 +70,18 @@ async function unlock(invite) {
   input.value = '';
   form.remove();
   try {
-    const { installCompanion } = await import('./js/book.js');
-    if (reminders) {
-      const { mountReminders } = await import('./reminders.js');
-      companion = mountReminders(reminders);
-      installCompanion(companion);
-      if (pending) companion.open();
+    // Parse the book once. Never copy the decrypted document into the DOM.
+    const { reminders } = edition;
+    const [{ openPrivate }, service] = await Promise.all([
+      import('./js/book.js'), reminders && import('./reminders.js').catch(() => null),
+    ]);
+    if (service) {
+      const { mountReminders } = service;
+      try { companion = mountReminders(reminders); } catch { /* The book can still open. */ }
     }
+    openPrivate(edition, companion);
+    if (reminders && !companion) throw Error('Reminders unavailable');
+    if (pending) companion?.open();
   } catch {
     const app = document.querySelector('#app');
     if (!app.querySelector('.hero')) app.textContent = 'دوباره باز کنید. · Please reopen the app.';

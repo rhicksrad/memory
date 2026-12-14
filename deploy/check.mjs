@@ -84,6 +84,7 @@ for (const engine of process.argv.includes('--chromium-only') ? [chromium] : [ch
     // offline launches and visits to other parts of the book.
     await game('lanterns');
     const lanternState = () => $('.logic-cell').evaluateAll(cells => cells.map(c => c.getAttribute('aria-pressed')));
+    assert.equal(await $('#edition').count(),0,'The private book must not be serialized into the DOM');
     const before = await lanternState();
     assert.equal(before.length, 9);
     await $('.logic-cell[data-index="0"]').click();

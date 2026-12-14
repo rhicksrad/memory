@@ -1,4 +1,5 @@
 import { h } from './ui.js';
+import { actionClock } from './leisure.js';
 
 // A position is plain JSON, including its own dice stream. A reload during
 // the computer's turn therefore picks up the same board and the same roll.
@@ -139,6 +140,24 @@ function diceValues(dice) {
 function roll(s) {
   s.board = s.board.map((v, i) => s.held[i] ? v : 1 + Math.floor(random(s) * 6));
   s.rolls++;
+}
+
+// With one unscored row, preserve the dice which can still build that hand.
+// Holding every duplicate can otherwise force a zero with rolls to spare.
+function lastHand(s, row) {
+  const values = [...new Set(s.board)].sort((a, b) =>
+    cellsOf(s.board, b).length - cellsOf(s.board, a).length || b - a);
+  const keep = new Set();
+  if (row === 3) {
+    const runs = [1, 2, 3].map(start => values.filter(v => v >= start && v < start + 4));
+    const longest = runs.sort((a, b) => b.length - a.length)[0];
+    longest.forEach(v => keep.add(s.board.indexOf(v)));
+  } else {
+    cellsOf(s.board, values[0]).slice(0, row === 4 ? 3 : 5).forEach(i => keep.add(i));
+    if (row === 4) cellsOf(s.board, values[1]).slice(0, 2).forEach(i => keep.add(i));
+  }
+  const adjust = s.held.findIndex((held, i) => !!held !== keep.has(i));
+  return adjust < 0 ? 'roll' : 'hold' + adjust;
 }
 
 function pegMoves(board, n, reverse = false) {
@@ -450,11 +469,26 @@ function dominoFinish(s, move) {
 // Solitary puzzles can backtrack through a wrong turn. Look for a finish
 // from the current position before suggesting Undo. Bound work on large tours.
 function solvePuzzle(s) {
+  if (s.id === 'pegs') {
+    // Independent jumps can be played out of order. Try the remaining
+    // route, skipping already played jumps, before budgeted backtracking.
+    for (let start = s.ply; start >= 0; start--) {
+      const board = s.board.slice();
+      let first;
+      for (const jump of s.route.slice(start)) {
+        const [i, j] = jump;
+        if (!board[i] || !board[(i + j) / 2] || board[j]) continue;
+        first ??= jump;
+        pegJump(board, jump);
+      }
+      if (first && sum(board) === 1) return first;
+    }
+  }
   const seen = new Set();
   let budget = 12000;
   function visit(position) {
     const { board, id, last } = position;
-    const key = board.join(',') + '/' + last;
+    const key = board.join(',') + (id === 'knights' ? '/' + last : '');
     if (--budget < 0 || seen.has(key)) return null;
     seen.add(key);
     const moves = clubMoves(position);
@@ -642,6 +676,11 @@ export function clubAdvice(s, computer = false) {
   if (s.id === 'dice') {
     const values = diceValues(s.board);
     const ranked = moves.filter(i => typeof i === 'number').sort((a, b) => values[b] - values[a] || b - a);
+    if (ranked.length === 1 && s.rolls < 3) {
+      const row = ranked[0];
+      if (sum(s.card) + values[row] >= s.target) return row;
+      if (!values[row]) return lastHand(s, row);
+    }
     if (!moves.includes('roll') || values[ranked[0]] >= 20) return ranked[0];
     const repeated = s.board.findIndex((v, i) => !s.held[i] && cellsOf(s.board, v).length > 1);
     return repeated < 0 ? 'roll' : 'hold' + repeated;
@@ -1230,7 +1269,8 @@ function sports(id, ctx) {
   const level = restored ? state.position.level : ctx.level;
   let s = restored ? copy(state.position) : clubSport(id, level, rng);
   let before = restored ? state.before : null;
-  let paused = s.active, closed = false, frame, timer, lastTime, rest = 0;
+  let paused = s.active, closed = false, timer, rest = 0;
+  const clock = actionClock(tick);
   const wrap = el('game');
   wrap.classList.add('club-' + id);
   const title = t(rallyMode ? ['راکت پایین برای شماست', 'Your paddle is at the bottom'] :
@@ -1329,15 +1369,9 @@ function sports(id, ctx) {
   }
   if (rallyMode) window.addEventListener('keydown', keydown);
 
-  function tick(time) {
-    if (closed || paused) return;
-    if (document.hidden || document.querySelector('dialog[open]')) {
-      lastTime = null;
-      frame = requestAnimationFrame(tick);
-      return;
-    }
-    rest += Math.min((time - (lastTime ?? time)) / 1000, .05);
-    lastTime = time;
+  function tick(dt) {
+    if (closed || paused) return false;
+    rest += dt;
     while (rest >= timeStep && s.active) {
       const cue = tickClub(s);
       if (cue) sound?.(cue);
@@ -1348,13 +1382,13 @@ function sports(id, ctx) {
       rest -= timeStep;
     }
     paint();
-    if (s.active) frame = requestAnimationFrame(tick);
-    else {
+    if (!s.active) {
       if (s.result === 2) ctx.assist?.('retry');
       else if (s.result === 0 || (pool && s.balls.length === before?.balls.length) ||
         (rallyMode && s.last === 2)) ctx.assist?.('miss');
       persist();
       draw();
+      return false;
     }
   }
 
@@ -1362,7 +1396,7 @@ function sports(id, ctx) {
     if (closed || s.result != null) return;
     if (s.active && !paused) {
       paused = true;
-      cancelAnimationFrame(frame);
+      clock.stop();
     } else {
       if (!s.active) {
         if (s.turn === 1) before = copy(s);
@@ -1371,8 +1405,7 @@ function sports(id, ctx) {
       }
       paused = false;
       rest = 0;
-      lastTime = null;
-      frame = requestAnimationFrame(tick);
+      clock.start();
     }
     persist();
     draw();
@@ -1438,13 +1471,19 @@ function sports(id, ctx) {
     controls.replaceChildren(...(!done && !s.active && s.turn === 1 ? sliders : []), el('actions', buttons));
     paint();
     if (s.result === 1) win();
-    else if (!done && s.turn === 2 && !s.active) timer = setTimeout(toggle, 550);
+    else if (!done && s.turn === 2 && !s.active) {
+      timer = setTimeout(function opponent() {
+        if (closed || s.turn !== 2 || s.active) return;
+        if (document.hidden || document.querySelector('dialog[open]')) timer = setTimeout(opponent, 350);
+        else toggle();
+      }, 550);
+    }
   }
   draw();
   return () => {
     closed = true;
     clearTimeout(timer);
-    cancelAnimationFrame(frame);
+    clock.stop();
     if (rallyMode) window.removeEventListener('keydown', keydown);
   };
 }

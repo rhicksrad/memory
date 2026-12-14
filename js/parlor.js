@@ -26,8 +26,16 @@ function board(ctx,id,init,draw) {
   const initial=init();
   let s=old?.s ?? initial, history=old?.history || [], notice, timer, ended=false, helping=false;
   const snapshot=()=>JSON.parse(JSON.stringify(s));
+  // The opener uses the stage generator. Keep its next draw on the board so
+  // Undo and restore also reproduce later rolls and redeals, not just the opener.
+  let firstDraw;
+  function nextDraw() {
+    const value=s.nextDraw??(firstDraw??=Math.floor(ctx.rng()*2**32));
+    s.nextDraw=(Math.imul(value,1664525)+1013904223)>>>0;
+    return value/2**32;
+  }
   const show=(result=false) => {
-    const ui=draw(s,change);
+    const ui=draw(s,change,nextDraw);
     const undo=key(t(['برگردان','Undo']),()=>{
       clearTimeout(timer);
       ctx.assist?.('undo');
@@ -53,6 +61,9 @@ function board(ctx,id,init,draw) {
       ended=true;
       wrap.inert=true;
       win();
+    } else if(ui.hide) {
+      // Re-arm the reveal timer on Undo, reload or a language change.
+      timer=setTimeout(()=>{ui.hide();notice=null;persist();show();},1050);
     }
   };
   function persist() {save({id,level:ctx.level,s:snapshot(),history:[...history]});}
@@ -71,7 +82,6 @@ function board(ctx,id,init,draw) {
     sound(result.cue || options.cue || (result.win?'good':'tap'));
     persist();
     show(result.win);
-    if (result.delay && !ended) timer=setTimeout(()=>change(result.delay,{select:true}),1050);
   }
   show();
   return ()=>{ended=true;clearTimeout(timer);};
@@ -383,9 +393,9 @@ export function trickDeal(n,trump,rng,minBid=1,limit=Math.ceil(n/3)){
 function tricks(ctx,id) {
   const {t,num,rng,level}=ctx, trump=id==='spades';
   const seats=[['شما','You'],['غرب','West'],['شمال','North'],['شرق','East']];
-  const deal=()=>trickDeal(Math.min(7,4+Math.floor(level/4)),trump,rng,
+  const deal=(random=rng)=>trickDeal(Math.min(7,4+Math.floor(level/4)),trump,random,
     Math.min(4,1+Math.floor(level/7)),level<14?2:level<22?1:0);
-  return board(ctx,id,deal,(s,change)=>{
+  return board(ctx,id,deal,(s,change,nextDraw)=>{
     const {hands,score,table,minBid=1,n=Math.min(7,4+Math.floor(level/4))}=s;
     const allowed=legalTrick(hands[0],table);
     const last=!hands[0].length, full=table.length===4;
@@ -406,7 +416,7 @@ function tricks(ctx,id) {
     const scoreboard=tiles(4,score.map((v,i)=>box('score',t(seats[i]),h('b',{},num(v)))));
     const bid=range(Math.min(4,n-minBid+1)).map(i=>key(num(i+minBid),()=>change(()=>{s.bid=i+minBid;})));
     return {view:box('felt',scoreboard,s.bid?trick:row(bid),hand),
-      actions:last?key(t(['پخش دوباره','Deal again']),()=>{if(ctx.ease?.())return;change(()=>{Object.assign(s,deal());});},'pl-action'):full && key(t(['دست بعدی','Next trick']),next,'pl-action'),
+      actions:last?key(t(['پخش دوباره','Deal again']),()=>{if(ctx.ease?.())return;change(()=>{Object.assign(s,deal(nextDraw));});},'pl-action'):full && key(t(['دست بعدی','Next trick']),next,'pl-action'),
       prompt:!s.bid?t(['چند دست می‌برید؟','How many tricks can you take?'])
         :last&&!won?t(['دوباره با برگردان امتحان کنید.','Try Undo to play that hand differently.'])
         :full?t(seats[s.lead])+t([' این دست را برد.',' took that trick.'])
@@ -424,11 +434,11 @@ export function colors(ctx) {
   const n=Math.min(7,4+Math.floor(level/6));
   const caption=[['قرمز','Red'],['آبی','Blue'],['سبز','Green'],['بنفش','Purple']];
   const cardColor=c=>h('span',{class:'pl-color pl-color'+Math.floor(c/4)},shapes[c%4],txt(num(1+Math.floor(c/4))));
-  function deal() {
-    const all=mix([...range(16),...range(16),...range(16)],rng);
+  function deal(random=rng) {
+    const all=mix([...range(16),...range(16),...range(16)],random);
     return {hand:all.splice(0,n),bot:all.splice(0,n),pile:[all.pop()],pack:all,over:false};
   }
-  return board(ctx,'colors',deal,(s,change)=>{
+  return board(ctx,'colors',deal,(s,change,nextDraw)=>{
     const {hand,bot,pack,pile}=s;
     const valid=c=>colorMatch(c,pile.at(-1));
     const can=hand.some(valid);
@@ -456,7 +466,7 @@ export function colors(ctx) {
         shapes[c%4]+num(1+Math.floor(c/4))+' · '+t(caption[Math.floor(c/4)]),s.over||!valid(c)))));
     return {view,prompt:s.over?t(['حریف برنده شد. دوباره بازی کنید.','The computer finished first. Try again.']):
       t(can?['رنگ یا نشان یکسان را بزنید.','Match the color or symbol.']:['یک ورق بکشید.','Draw a card.']),
-      actions:s.over?key(t(['از نو','Play again']),()=>{if(ctx.ease?.())return;change(()=>{Object.assign(s,deal());});}):
+      actions:s.over?key(t(['از نو','Play again']),()=>{if(ctx.ease?.())return;change(()=>{Object.assign(s,deal(nextDraw));});}):
         !can && key(t(['ورق بکشید','Draw']),()=>play(-1),'pl-action')};
   });
 }
@@ -492,7 +502,7 @@ export function pairs(ctx) {
         // Turning over a new card is discovery, even if it doesn't match.
         const known=s.seen?.includes(a)&&s.seen.includes(b);
         s.seen=[...new Set([...(s.seen||[]),a,b])];
-        return {assist:known?'miss':null,note:t(['دوباره امتحان کنید.','Try another pair.']),delay:()=>{s.open=[];}};
+        return {assist:known?'miss':null,note:t(['دوباره امتحان کنید.','Try another pair.'])};
       }
     });
     const view=tiles(n===3?3:n>=9?5:4,s.deck.map((v,i)=>{
@@ -500,7 +510,8 @@ export function pairs(ctx) {
       return key(open?blossom(v):'✦',()=>match(i),'pl-petal '+(done?'pl-found':open?'pl-up':''),
         open?t(['گل','Flower'])+' '+num(v+1):t(['کاشی','Tile'])+' '+num(i+1),done);
     }));
-    return {view,prompt:t(['گل‌های یکسان را پیدا کنید.','Find the matching flowers.'])+' '+num(s.found.length)+' / '+num(n),
+    return {view,hide:s.open.length===2?()=>{s.open=[];}:null,
+      prompt:t(['گل‌های یکسان را پیدا کنید.','Find the matching flowers.'])+' '+num(s.found.length)+' / '+num(n),
       hint:()=>match(s.open.length===1?s.deck.findIndex((v,i)=>v===s.deck[s.open[0]]&&i!==s.open[0]):s.deck.findIndex(v=>!s.found.includes(v)))};
   });
 }
@@ -775,12 +786,12 @@ export function raceStep(pieces,i,d){
 function diceRoll(rng){return [1+Math.floor(rng()*6),1+Math.floor(rng()*6)];}
 export function gammon(ctx) {
   const {t,num,rng,level}=ctx;
-  function deal(){
+  function deal(random=rng){
     const pieces=[0,0,1,1,1,1];
     for(let i=0;i<Math.min(8,Math.floor(level/2),3+Math.floor(level/4));i++)pieces[2+i%4]++;
-    return {you:pieces,other:pieces.slice(),dice:diceRoll(rng),sel:null,over:false};
+    return {you:pieces,other:pieces.slice(),dice:diceRoll(random),sel:null,over:false};
   }
-  return board(ctx,'gammon',deal,(s,change)=>{
+  return board(ctx,'gammon',deal,(s,change,nextDraw)=>{
     function turn(){
       const moves=raceMoves(s.you,s.dice);
       function choose(k,i) {
@@ -790,14 +801,14 @@ export function gammon(ctx) {
           s.sel=null;
           if(!s.you.some(Boolean))return {win:true};
           if(s.dice.length)return {};
-          const their=diceRoll(rng);
+          const their=diceRoll(nextDraw);
           for(const die of their) {
             if(!s.other.some(Boolean))break;
             const options=raceMoves(s.other,[die]);
             const j=options.find(([,where])=>where+1===die) || options.at(-1);
             raceStep(s.other,j[1],die);
           }
-          s.dice=diceRoll(rng);
+          s.dice=diceRoll(nextDraw);
           s.over=!s.other.some(Boolean);
           return {assist:s.over?'retry':null,note:s.over?t(['حریف رسید. تاس را دوباره بریزید.','Computer finished. Try another roll.']):
             t(['تاس حریف','Computer rolled'])+' '+their.map(num).join(' + '),cue:'turn'};
@@ -812,7 +823,7 @@ export function gammon(ctx) {
         'pl-die '+(s.sel===k?'pl-chosen':''),null,s.over||!moves.some(([index])=>index===k))));
       const view=box('race',t(['حریف','Computer']),track(s.other,true),row('←',t(['خانه','Home'])),track(s.you,false),t(['شما','You']),dice);
       const hint=()=>{const [k,i]=moves.find(([k,i])=>s.dice[k]===i+1)||moves.at(-1);choose(k,i);};
-      return {view,hint:!s.over&&hint,actions:s.over&&key(t(['بازی تازه','New game']),()=>{if(ctx.ease?.())return;change(()=>{Object.assign(s,deal());});},'pl-action'),prompt:t(s.over?['یک حرکت برگردید.','Undo to try again.']:s.sel==null?
+      return {view,hint:!s.over&&hint,actions:s.over&&key(t(['بازی تازه','New game']),()=>{if(ctx.ease?.())return;change(()=>{Object.assign(s,deal(nextDraw));});},'pl-action'),prompt:t(s.over?['یک حرکت برگردید.','Undo to try again.']:s.sel==null?
         ['تاس را انتخاب کنید.','Choose a die. Move all your pieces off the left end.']:['ستونی را بزنید.','Choose a highlighted stack.'])};
     }
     return turn();

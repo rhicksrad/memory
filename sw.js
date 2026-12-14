@@ -1,7 +1,8 @@
 import { audioFile } from './js/voice-files.js';
 import clips from './js/george-index.js?packed';
 import { publicFiles } from './js/site-files.js';
-const VERSION = 'kim-v39';
+const VERSION = 'kim-v40';
+const checks = /* SHA256 */ {};
 const SHELL = ['./', ...publicFiles, 'js/george-index.js']
   .filter(path => !path.startsWith('assets/music/travels/'));
 
@@ -13,7 +14,19 @@ async function cacheAsset(cache, path) {
       const request = new Request(new URL(path, self.registration.scope), {
         cache: attempt || !path.startsWith('assets/') ? 'reload' : 'default',
       });
-      await cache.add(request);
+      // A Pages edge may still serve the last build with a 200 status.
+      // Verify the HTML, modules and styles before switching to this cache.
+      const expected = checks[path === './' ? 'index.html' : path];
+      if (!expected) return await cache.add(request);
+      const source = new URL(request.url);
+      if (attempt) source.searchParams.set('revision', VERSION + '-' + attempt);
+      const response = await fetch(source, { cache: 'reload' });
+      if (!response.ok) throw Error('Failed to install ' + path);
+      const bytes = await response.clone().arrayBuffer();
+      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+      if ([...hash].map(b => b.toString(16).padStart(2, '0')).join('') !== expected)
+        throw Error('Release mismatch for ' + path);
+      await cache.put(request, response);
       return;
     } catch (error) {
       if (attempt >= 3) throw error;
@@ -60,14 +73,9 @@ self.addEventListener('fetch', (e) => {
       // ask for identity encoding even though the installer fetched gzip.
       const audio = ['assets/george/', 'assets/music/'].some(path => e.request.url.startsWith(self.registration.scope + path));
       const cached = await cache.match(e.request, { ignoreSearch: true, ignoreVary: audio });
-      if (audio && cached) return cached;
-      const network = fetch(e.request)
-        .then((res) => {
-          if (res.ok && res.status !== 206) cache.put(e.request, res.clone());
-          return res;
-        })
-        .catch(() => cached);
-      return cached || network;
+      // Install is the update boundary. Revalidating individual modules here
+      // used to mix releases and download the app again on every visit.
+      return cached || fetch(e.request);
     }),
   );
 });

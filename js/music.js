@@ -29,6 +29,20 @@ async function remember(cache,file,bytes) {
   const keys = await cache.keys();
   await Promise.all(keys.slice(0,-12).map(key=>cache.delete(key)));
 }
+// Browsers cannot cancel a decode once it has started. Serialize decodes
+// so tapping Next several times never expands multiple long MP3s at once.
+let decoding = Promise.resolve();
+function decode(context,bytes,signal) {
+  const job = decoding.then(()=>signal.aborted ? undefined : context.decodeAudioData(bytes));
+  decoding = job.then(()=>{},()=>{});
+  return job;
+}
+async function savedSongs() {
+  try {
+    const cache = await caches.open(cacheName);
+    return new Set((await cache.keys()).map(key=>key.url));
+  } catch { return new Set(); }
+}
 async function load(context,index,signal) {
   const file = files[index];
   let cache, stored;
@@ -44,7 +58,7 @@ async function load(context,index,signal) {
   if (signal.aborted) return;
   const save = cache && !stored;
   try {
-    const decoded = await context.decodeAudioData(save ? bytes.slice(0) : bytes);
+    const decoded = await decode(context,save ? bytes.slice(0) : bytes,signal);
     if (save && !signal.aborted) remember(cache,file,bytes).catch(()=>{});
     return decoded;
   } catch (err) {
@@ -56,7 +70,8 @@ async function load(context,index,signal) {
 // Hold one decoded track. A buffer avoids unreliable offline seeking on iOS.
 export function soundtrack({t,button,state,save}) {
   let current, screen = false, preview = false, context, gain, pending, mark;
-  let player, buffer, at = 0, offset = 0;
+  let player, buffer, releaseTimer, suspendTimer, at = 0, offset = 0;
+  let revision = 0, reconnectAt = 0;
   let selected = songs[state.song] ? state.song : first;
   let group = collections.get(state.collection)?.items.includes(selected) ? state.collection :
     (songs[selected][3] ? 'calm' : 'original');
@@ -82,9 +97,26 @@ export function soundtrack({t,button,state,save}) {
       node.setAttribute('aria-label',t(label) + ' · ' + t(enabled ? ['روشن','On'] : ['خاموش','Off']));
     });
   }
+  function idle() {
+    revision++;
+    pause();
+    clearTimeout(releaseTimer);
+    // Retain the playhead, but give back decoded audio after leaving a
+    // game. A single eight-minute stereo buffer can occupy over 110 MiB.
+    if (!enabled) buffer = undefined;
+    else if (buffer) releaseTimer = setTimeout(()=>{ buffer=undefined; },30000);
+    // Let the audio thread process stop() and release its source first.
+    clearTimeout(suspendTimer);
+    if (context?.state==='running') suspendTimer=setTimeout(()=>{
+      context.suspend().catch(()=>{});
+    },300);
+  }
   async function update() {
+    revision++;
     sync();
-    if (!active()) return pause();
+    if (!active()) return idle();
+    clearTimeout(releaseTimer);
+    clearTimeout(suspendTimer);
     if (pending && current === selected) return;
     let controller;
     try {
@@ -94,12 +126,13 @@ export function soundtrack({t,button,state,save}) {
         gain = context.createGain();
         gain.connect(context.destination);
       }
-      if (context.state === 'suspended') context.resume().catch(() => {});
+      // A pending suspend can still report "running" during a fast return.
+      context.resume().catch(() => {});
       gain.gain.value = state.volume ?? .29;
       if (current !== selected || !buffer) {
         pause();
         buffer = undefined;
-        offset = 0;
+        if (current!==selected) offset = 0;
         current = selected;
         controller = pending = new AbortController();
         const timeout = setTimeout(()=>controller.abort(),15000);
@@ -132,6 +165,7 @@ export function soundtrack({t,button,state,save}) {
       if (optional(selected)) {
         // No modal or interruption to the game when a connection disappears.
         // Every collection includes at least one installed track.
+        reconnectAt = Date.now() + 60000;
         selected = items().find(i=>!optional(i));
         message = t(['این آهنگ به اینترنت نیاز دارد. یک آهنگ ذخیره‌شده پخش می‌شود.',
           'That song needs a connection. Playing a saved song.']);
@@ -141,8 +175,14 @@ export function soundtrack({t,button,state,save}) {
       sync();
     }
   }
-  function next() {
-    const pool = items().filter(i=>navigator.onLine || !optional(i));
+  async function next() {
+    const token = ++revision;
+    let pool = items();
+    if ((!navigator.onLine || Date.now()<reconnectAt) && pool.some(optional)) {
+      const saved = await savedSongs();
+      if (token!==revision || !active()) return;
+      pool = pool.filter(i=>!optional(i) || saved.has(new URL(files[i],document.baseURI).href));
+    }
     let index;
     if (shuffle && pool.length > 1) {
       remaining = remaining.filter(i=>pool.includes(i) && i!==selected);
@@ -242,20 +282,27 @@ export function soundtrack({t,button,state,save}) {
     if (entries.some(entry=>entry.target.matches('dialog:not(.music-dialog)'))) update();
   });
   watch.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
-  const hide = () => { pause(); };
+  const online = () => { reconnectAt = 0; remaining = []; };
   document.addEventListener('visibilitychange',update);
-  window.addEventListener('pagehide',hide);
+  window.addEventListener('pagehide',idle);
+  window.addEventListener('pageshow',update);
+  window.addEventListener('online',online);
   return {
     control:() => button(glyph('music'),open,'music-toggle',{'aria-label':t(label),'data-enabled':String(enabled)}),
     open,
     screen(value) { screen = value; update(); },
     destroy() {
+      revision++;
+      clearTimeout(releaseTimer);
+      clearTimeout(suspendTimer);
       pause();
       buffer = undefined;
       watch.disconnect();
       context?.close().catch(() => {});
       document.removeEventListener('visibilitychange',update);
-      window.removeEventListener('pagehide',hide);
+      window.removeEventListener('pagehide',idle);
+      window.removeEventListener('pageshow',update);
+      window.removeEventListener('online',online);
     },
   };
 }

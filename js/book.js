@@ -11,7 +11,8 @@ import { games } from './game-list.js';
 import { glyph } from './tiles.js';
 
 const app = document.querySelector('#app');
-const embedded = JSON.parse(document.querySelector('#edition').textContent);
+const source = document.querySelector('#edition');
+let embedded = source && JSON.parse(source.textContent);
 const audio = createGameAudio();
 let library, music, book, state, companion, home, saved, track, leave, warning = false;
 const key = () => 'story-v1-' + book.id;
@@ -118,9 +119,12 @@ function openBook(b) {
   home();
 }
 
-export function installCompanion(service) {
+// The private shell supplies its already validated book and shortcuts
+// together, avoiding another parse and a second render of all 80 covers.
+export function openPrivate(edition, service) {
+  embedded = edition;
   companion = service;
-  if (app.classList.contains('welcome')) home();
+  openBook(edition);
 }
 
 const slots = ['song','second','voice'];
@@ -267,4 +271,4 @@ async function boot() {
     navigator.serviceWorker.register('sw.js', {type:'module',updateViaCache:'none'}).catch(() => {});
 }
 window.addEventListener('pagehide',stop);
-boot();
+if (source) boot();

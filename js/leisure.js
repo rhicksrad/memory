@@ -23,6 +23,51 @@ const svg = (tag, attrs, ...nodes) => {
 };
 const motion = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// Action games share a clock. Park it behind a modal instead of polling
+// every frame. The first frame back never includes time spent away.
+export function actionClock(advance) {
+  let frame, last, active = false;
+  const blocked = () => document.hidden || document.querySelector('dialog[open]');
+  const dialogs = new MutationObserver(sync);
+  function sync() {
+    if (!active) return;
+    last = null;
+    if (blocked()) {
+      cancelAnimationFrame(frame);
+      frame = null;
+      // Also wake up if the dialog is removed without a close event.
+      dialogs.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] });
+    } else {
+      dialogs.disconnect();
+      if (frame == null) frame = requestAnimationFrame(tick);
+    }
+  }
+  function tick(now) {
+    frame = null;
+    if (!active) return;
+    if (blocked()) return sync();
+    const dt = Math.min(.05, Math.max(0, now - (last ?? now)) / 1000);
+    last = now;
+    if (advance(dt) === false) stop();
+    else if (active) frame = requestAnimationFrame(tick);
+  }
+  function start() {
+    if (active) return;
+    active = true;
+    document.addEventListener('visibilitychange', sync);
+    sync();
+  }
+  function stop() {
+    if (!active) return;
+    active = false;
+    document.removeEventListener('visibilitychange', sync);
+    dialogs.disconnect();
+    cancelAnimationFrame(frame);
+    frame = null;
+  }
+  return { start, stop };
+}
+
 // Painted enamel in the four corners leaves the numeral completely clear.
 function inlay() {
   return svg('svg', { viewBox: '0 0 100 100', 'aria-hidden': true, class: 'leisure-inlay' },
@@ -362,14 +407,17 @@ export function bounceHint(bricks) {
   return degrees * Math.atan2(last.x + last.w / 2 - width / 2, startY - last.y - last.h / 2);
 }
 
-// Move at most a quarter radius at a time. Reflect about the nearest point on
-// the rectangle so grazing a corner does not act like striking a flat face.
+// Preview and live shots use the same fixed steps, even at different frame
+// rates. A step moves just over one pixel, less than a quarter radius.
+const physicsHz = 240;
 export function bounceStep(ball, bricks, seconds, impact) {
   const hits = [];
-  const steps = Math.ceil(speed * seconds / (radius / 4));
+  const ticks = (ball.fraction || 0) + physicsHz * seconds;
+  const steps = Math.floor(ticks + 1e-9);
+  ball.fraction = Math.max(0, ticks - steps);
   for (let i = 0; i < steps && bricks.length; i++) {
-    ball.x += ball.vx * seconds / steps;
-    ball.y += ball.vy * seconds / steps;
+    ball.x += ball.vx / physicsHz;
+    ball.y += ball.vy / physicsHz;
     const side = ball.x <= radius || ball.x >= width - radius;
     if (side || ball.y <= radius) impact?.('wall');
     if (side) {
@@ -462,7 +510,7 @@ export function bounce(ctx) {
   const old = restored(ctx, 'bounce') && ctx.state;
   const bricks = old ? old.bricks.slice() : bounceLevel(level, rng);
   let angle = old ? old.angle : 0;
-  let frame, moving = false, active = true;
+  let flight, moving = false, active = true;
   const remember = () => save({ kind: 'bounce', level, angle, bricks: bricks.slice() });
   const guide = svg('path', { class: 'leisure-guide', fill: 'none', stroke: '#164744', 'stroke-linecap': 'round',
     'stroke-width': 5, 'stroke-dasharray': '1 13' });
@@ -513,11 +561,8 @@ export function bounce(ctx) {
     guide.setAttribute('d', '');
     buttons.forEach(b => { b.disabled = true; });
     message.textContent = t(['توپ در حرکت است', 'Ball in play']);
-    let last = performance.now();
-    const update = now => {
-      if (!active || !root.contains(scene)) return;
-      const elapsed = clamp((now - last) / 1000, 0, .06);
-      last = now;
+    flight = actionClock(elapsed => {
+      if (!active || !root.contains(scene)) return false;
       const { hits, returned } = bounceStep(body, bricks, elapsed, sound);
       position(body.x, body.y);
       if (effects && (!points.length || Math.hypot(body.x - points[0].x, body.y - points[0].y) > 4)) {
@@ -541,15 +586,16 @@ export function bounce(ctx) {
         remember();
       }
       if (returned || !bricks.length) trail.forEach(dot => dot.setAttribute('opacity', 0));
-      if (!bricks.length) return win();
+      if (!bricks.length) { win(); return false; }
       if (returned) {
         if (before===bricks.length) ctx.assist?.('miss');
         moving = false;
         buttons.forEach(b => { b.disabled = false; });
         aim(angle);
-      } else frame = requestAnimationFrame(update);
-    };
-    frame = requestAnimationFrame(update);
+        return false;
+      }
+    });
+    flight.start();
   }
   const field = control(scene, event => {
     if (moving) return;
@@ -587,7 +633,7 @@ export function bounce(ctx) {
   aim(angle);
   return () => {
     active = false;
-    cancelAnimationFrame(frame);
+    flight?.stop();
     window.removeEventListener('keydown', keys);
   };
 }

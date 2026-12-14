@@ -6,17 +6,38 @@ const release = prefix + '__VERSION__';
 const assets = __FILES__.map((path) => (path === 'index.html' ? './' : path))
   .filter(path => !path.startsWith('assets/music/travels/'));
 const upgrades = '__REMINDER_UPGRADES__'.split(',').filter(Boolean);
+// Never mix two versions of the app, even when a CDN returns stale JS
+// with the correct content type. Copy only verified bytes into this release.
+const digests = /* SHA256 */ {};
+async function matches(response,expected) {
+  if (!response || response.status!==200 || response.redirected) return false;
+  if (!expected) return true;
+  const bytes = await response.clone().arrayBuffer();
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+  return [...hash].map(b=>b.toString(16).padStart(2,'0')).join('')===expected;
+}
 // During a Pages rollout, an edge on the previous build can return the
 // old HTML landing page with a 200 for a new asset. Never activate it.
 async function installFile(cache, path) {
   const url = new URL(path, self.registration.scope);
+  const expected = digests[path];
+  // Always fetch the root with its current security headers.
+  if (expected && self.registration.active && path!=='./') {
+    try {
+      const prior = await caches.match(url,{ignoreVary:true});
+      if (await matches(prior,expected)) {
+        await cache.put(url,prior);
+        return;
+      }
+    } catch { /* Read failures or missing entries fall through to the network. */ }
+  }
   for (let attempt = 0; ; attempt++) {
     try {
       const source = new URL(url);
       if (attempt) source.searchParams.set('revision', release + '-' + attempt);
       const response = await fetch(source, {cache:'reload'});
       const html = /^text\/html\b/i.test(response.headers.get('Content-Type') || '');
-      if (!response.ok || (path !== './' && html)) throw Error('Incomplete release file ' + path);
+      if ((path !== './' && html) || !await matches(response,expected)) throw Error('Incomplete release file ' + path);
       await cache.put(url, response);
       return;
     } catch (error) {
@@ -30,8 +51,8 @@ self.addEventListener('install', (e) => {
     caches
       .open(release)
       .then(async (cache) => {
-        for (let i = 0; i < assets.length; i += 32) {
-          await Promise.all(assets.slice(i, i + 32).map(path => installFile(cache, path)));
+        for (let i = 0; i < assets.length; i += 6) {
+          await Promise.all(assets.slice(i, i + 6).map(path => installFile(cache, path)));
         }
       })
       .then(() => {

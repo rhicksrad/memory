@@ -495,7 +495,11 @@ function mount(ctx, name, buildBoard) {
     }
     if (game.winner === 1) win();
     else if (!done && game.turn === 2) {
-      timer = setTimeout(() => { if (!stopped) move(game.pick(rng)); }, 520);
+      timer = setTimeout(function opponent() {
+        if (stopped || !root.isConnected) return;
+        if (document.hidden || document.querySelector('dialog[open]')) timer = setTimeout(opponent, 350);
+        else move(game.pick(rng));
+      }, 520);
     }
   }
 

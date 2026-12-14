@@ -1,4 +1,5 @@
 import { h } from './ui.js';
+import { actionClock } from './leisure.js';
 
 const range = n => Array.from({ length: n }, (_, i) => i);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -243,28 +244,6 @@ export function footballRound(level, rng, adaptive = true) {
   return s;
 }
 
-// Suspend time while the instructions cover a game or the tab is hidden.
-function motion(advance) {
-  let last, frame;
-  function tick(time) {
-    if (document.hidden || document.querySelector('dialog[open]')) last = null;
-    else {
-      const dt = Math.min(.05, (time - (last ?? time)) / 1000);
-      last = time;
-      if (!advance(dt)) return;
-    }
-    frame = requestAnimationFrame(tick);
-  }
-  return {
-    start() {
-      cancelAnimationFrame(frame);
-      last = null;
-      frame = requestAnimationFrame(tick);
-    },
-    stop() { cancelAnimationFrame(frame); },
-  };
-}
-
 function pitch(s, title) {
   const { width, x } = s.goal;
   const left = x - width / 2, right = x + width / 2;
@@ -319,7 +298,7 @@ export function football(ctx) {
   const adjust = h('label', { class: 'pier-range' }, t(['زاویه', 'Angle']), angle, degrees);
   const penalty = h('div', { class: 'pier-actions' }, shot, help);
   controls.append(adjust, penalty);
-  const flight = motion((dt) => {
+  const flight = actionClock((dt) => {
     s.traveled += dt * (408 - 152 * s.traveled / path.distance);
     const segment = position();
     if (s.traveled >= path.distance) {
@@ -468,7 +447,7 @@ export function bullseye(ctx) {
   const pause = btn('', freeze, 'pier-pause');
   const assist = btn(t(['حرکت گام‌به‌گام', 'Step mode']), manual, 'pier-step');
   controls.append(h('div', { class: 'pier-actions' }, primary, pause), assist);
-  const clock = motion(dt => {
+  const clock = actionClock(dt => {
     s.phase = (s.phase + dt * s.pace) % (2 * Math.PI);
     paint();
     return true;

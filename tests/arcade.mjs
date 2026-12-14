@@ -135,6 +135,14 @@ async function check(engine, server) {
     await $('[data-track="'+(online+1)+'"]').click();
     await $('.music-message').getByText(/saved song/).waitFor();
     await page.waitForFunction(()=>window.songs.some(p=>p.duration>120&&!p.paused));
+    // Next should rotate through downloaded music too, even in a region
+    // with just one preinstalled track and the original server offline.
+    await $('.music-collection').selectOption('persia');
+    await page.evaluate(()=>Object.defineProperty(navigator,'onLine',{value:false,configurable:true}));
+    await $('.skip-song').click();
+    await page.waitForFunction(seconds=>window.songs.some(p=>!p.paused && Math.abs(p.duration-seconds)<1),songs[online][3].seconds);
+    assert.equal(await $('.track-title').innerText(),songs[online][0]);
+    await page.evaluate(()=>delete navigator.onLine);
     await $('.music-collection').selectOption('original');
     for (const [n, minimum] of [[2,200],[3,240],[4,160],[5,150],[6,165],[7,200],[8,160],[9,130],[10,164],[11,120],[12,205],[1,120]]) {
       await $('.tunes button').nth(n-1).click();

@@ -1,4 +1,5 @@
 import { h } from './ui.js';
+import { actionClock } from './leisure.js';
 
 // All scenes share a 360 × 300 drawing space. Buttons over the canvas are
 // real, focusable DOM controls. They follow the illustration at any zoom.
@@ -175,7 +176,8 @@ function show(ctx,id) {
   canvas.width = W*scale; canvas.height = H*scale;
   c.scale(scale,scale); c.lineJoin=c.lineCap='round';
   const updates = [];
-  let raf, last, done = false;
+  let done = false;
+  const clock = actionClock(loop);
   // One timed mistake per deliberate attempt. Restoring a moving scene,
   // pausing or leaving the basket idle must not rack up repeated misses.
   let attempting = false, scoreAtPress;
@@ -208,22 +210,18 @@ function show(ctx,id) {
       else ctx.save(structuredClone(s));
     }
     draw();
-    if (done) { ctx.win(); return; }
-    if (!raf && (s.running || s.anim>0)) raf=requestAnimationFrame(loop);
+    if (done) { clock.stop(); ctx.win(); return; }
+    if (s.running || s.anim>0) clock.start();
+    else clock.stop();
   }
-  function loop(now) {
-    raf=0;
-    if (done || !root.isConnected) return;
-    const dt=last===undefined ? 0 : clamp((now-last)/1000,0,.05);
-    last=now;
-    if (document.hidden || document.querySelector('dialog[open]')) {
-      raf=requestAnimationFrame(loop);
-      return;
-    }
+  function loop(dt) {
+    if (done || !root.isConnected) return false;
     const ev = s.running ? game.tick(s,dt) : null;
-    if (s.anim>0) s.anim=Math.max(0,s.anim-dt);
+    const lit = s.anim>0;
+    if (lit) s.anim=Math.max(0,s.anim-dt);
+    // These scenes only change between steps or when the lit note fades.
+    if (!ev && s.running && (id==='orchard' || id==='echo' || (id==='chimes' && lit===(s.anim>0)))) return;
     update(ev);
-    if (!raf) last=undefined;
   }
   function press(key) {
     if (done) return;
@@ -280,7 +278,7 @@ function show(ctx,id) {
   refresh(); update();
   return () => {
     done=true;
-    cancelAnimationFrame(raf);
+    clock.stop();
     document.removeEventListener('keydown',keydown);
   };
 }
@@ -332,7 +330,15 @@ function snakeGame(level,rng,extra) {
     keys:arrowKeys,pause:true,build:controls,
     prompt:s=>s.miss?['راه بسته است، بچرخید','Turn away or undo']:['سیب‌ها را جمع کنید','Steer to the apples'],
     press(s,d){begin(s); return step(s,d);},
-    tick(s,dt){s.clock+=dt;if(s.clock>=1.06-tier(level)*.13-extra*.035)return step(s,s.dir);},
+    tick(s,dt){
+      const period=1.06-tier(level)*.13-extra*.035;
+      s.clock+=dt;
+      if(s.clock<period)return;
+      const remainder=s.clock-period;
+      const result=step(s,s.dir);
+      if(s.running)s.clock=remainder;
+      return result;
+    },
     draw(c,s){
       wash(c,'#a9d384','#568968');
       for(let i=0;i<56;i++) {
@@ -359,7 +365,7 @@ function birdGame(level,rng,extra) {
     prompt:s=>s.miss?['همین راه را دوباره بروید','Try that gap again']:['برای پرواز ضربه بزنید','Tap to fly through the gaps'],
     press(s){begin(s); s.vy=-109;return tap();},
     tick(s,dt){
-      s.vy+=169*dt;s.y+=s.vy*dt;s.x-=(75+k*13+extra*3)*dt;
+      s.y+=(s.vy+169*dt/2)*dt;s.vy+=169*dt;s.x-=(75+k*13+extra*3)*dt;
       if(s.y<16||s.y>284){s.y=clamp(s.y,16,284);s.vy=0;}
       if(Math.abs(s.x-67)<27&&Math.abs(s.y-centres[s.score])>gap-10){
         s.running=false; s.x=332;s.y=150;s.vy=0;return miss(s,'retry');
@@ -921,8 +927,9 @@ function chimeGame(level,rng,extra){
     },
     tick(s,dt){
       s.clock+=dt;
-      if(s.clock<.82-extra*.045)return;
-      s.clock=0;s.at++;
+      const period=.82-extra*.045;
+      if(s.clock<period)return;
+      s.clock-=period;s.at++;
       if(s.at===goal){s.running=false;s.lit=-1;return effect();}
       s.lit=melody[s.at];s.anim=.53;
       return effect('note'+s.lit);

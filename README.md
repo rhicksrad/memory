@@ -38,7 +38,7 @@ The English reader uses local Kokoro George recordings. Run Voice Studio on this
 
 Use Node 22. Install dependencies with `npm ci` and browser binaries with `npx playwright install chromium webkit`. Run `npm start` to serve the checkout, `npm test` for unit tests and `WEBKIT=1 npm run test:e2e` for the [browser tours](docs/playthrough.md).
 
-Run `node tools/site.mjs` to produce a new, empty-destination public release at `_site`. The Pages workflow uses this same builder. The release file list in `js/site-files.js` is shared with the offline installer. The builder groups recordings into content-addressed packs without re-encoding the clips. The public worker updates after installing all files. Bump the worker version whenever changing the offline shell. The private builder uses a content hash instead.
+Run `node tools/site.mjs` to produce a new, empty-destination public release at `_site`. The Pages workflow uses this same builder. The release file list in `js/site-files.js` is shared with the offline installer. The builder groups recordings into content-addressed packs without re-encoding the clips. Both builders derive the offline release version from file contents. Routine updates wait for open games to close. The private installer verifies each file and reuses unchanged recordings, artwork and the encrypted book from the previous cache.
 
 ## Credits
 
