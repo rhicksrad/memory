@@ -176,7 +176,7 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
           if (!root.isConnected) return;
           const painting = h('div',{class:'miniature','aria-hidden':'true'});
           const index = (games.indexOf(game)*17 + level - 1) % 120;
-          for (const [k,v] of Object.entries(sceneProperties(index))) painting.style.setProperty(k,v);
+          for (const [k,v] of Object.entries(sceneProperties(index,new URL('../assets/art/ketab/',import.meta.url).href))) painting.style.setProperty(k,v);
           popup(t(['آفرین!', 'Well done!']),
             painting,h('p',{},t(game.title) + ' · ' + stage(level) + ' ✓'),
             button(['مرحلهٔ بعد','Next level'],redraw,'primary'),

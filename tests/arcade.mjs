@@ -141,6 +141,12 @@ async function check(engine, server) {
     await page.emulateMedia({reducedMotion:'no-preference'});
     await $('.logic-cell[data-index="4"]').click();
     await $('.celebration').waitFor({state:'attached'});
+    await $('.miniature').evaluate(async el=>{
+      const image = new Image();
+      image.src = getComputedStyle(el).backgroundImage.split('"')[1];
+      await image.decode();
+      if (!image.naturalWidth) throw new Error('Empty painting');
+    });
     await $('.game-dialog').getByText('Play again').click();
     await $('.logic-hint').click();
     await $('.game-dialog .primary').click();
