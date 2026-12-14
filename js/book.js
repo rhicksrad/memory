@@ -58,6 +58,7 @@ function frame(name, redraw, content, cls = '') {
   root.lang = t(['fa', 'en']);
   root.dir = t(['rtl', 'ltr']);
   for (const field of ['large', 'contrast', 'dark']) root.classList.toggle(field, !!state[field]);
+  root.classList.toggle('illuminated', !!state.art && !state.contrast);
   const start = cls === 'welcome';
   const language = button(t(['English', 'فارسی']), () => {
     state.lang = 1 - state.lang;
@@ -90,7 +91,7 @@ function openBook(b) {
     clearTimeout(el.hide);
     el.hide = setTimeout(() => { el.className = 'sr-only'; el.textContent = ''; }, 4000);
   });
-  state = { lang:1, large:false, contrast:false, sound:true, effects:true, ...load(key(),{}) };
+  state = { lang:1, large:false, art:true, contrast:false, sound:true, effects:true, ...load(key(),{}) };
   state.lang = state.lang === 0 ? 0 : 1;
   music?.destroy();
   music = soundtrack({t,button,state,save});
@@ -189,7 +190,8 @@ function settings() {
   page(preferences, settings, h('section', {class:'flow prefs'},
     library(),
     toggle('large',['نوشتهٔ بزرگ‌تر','Larger text']),toggle('dark',['حالت تاریک','Dark mode']),
-    toggle('contrast',['کنتراست بالا','High contrast']),toggle('effects',['صدای بازی','Game sounds']),
+    toggle('contrast',['کنتراست بالا','High contrast']),toggle('art',['پس‌زمینه‌های ایرانی','Persian backgrounds']),
+    toggle('effects',['صدای بازی','Game sounds']),
     labelled('music',['موسیقی','Music'],music.open),
     toggle('sound',['تلفظ خودکار','Read words aloud']),
     !embedded && h('a',{href:'?classic#/things'},t(['کارت‌های من','My cards'])),

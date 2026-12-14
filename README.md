@@ -1,15 +1,12 @@
 # Keep in Mind
 
-A phone-friendly collection of twelve original games, a searchable English and Farsi picture dictionary and a family album. English is the initial language. The app remembers the language, contrast, theme, text size, sound settings, favorite games and in-progress boards on this device.
+A phone-friendly collection of 72 original games, a searchable English and Farsi picture dictionary and a family album. English is the initial language. The app remembers the language, contrast, theme, text size, sound settings, favorite games and in-progress boards on this device.
 
 ## Play
 
 Choose any illustrated tile. A star inside the game pins it to the top of Home. The play triangle on a tile marks a saved board. Tap the level to start at a different difficulty, the curved arrow to restart, or **How to play** to read the rules or hear George explain them. Each game saves separately. Finishing a level opens replay and next-level choices.
 
-- Bounce a ball, sort water or slide numbered tiles.
-- Paint nonograms, solve mini Sudoku or light lanterns.
-- Water a garden, navigate a maze or fill a board with color.
-- Play Four in a Row, Reversi or Dots & Boxes against the computer.
+Open **All games** for six categories and a Favorites shelf once a game is starred. The [game guide](docs/game-guide.md) has the full list and rules. The Persian backgrounds use the illustrated Farsi books’ birds-and-flowers endpaper, geometric tiles and 120 miniatures. The artwork is included for offline use. Turn it off in Settings or choose high contrast to use plain backgrounds.
 
 See the [reference inventory](docs/offline-games-inventory.md) for the research behind the selection. The rules, layouts, illustrations, sound effects and levels here were developed for this project. Scores and levels are for enjoyment only. They do not assess health or memory.
 

@@ -13,7 +13,15 @@ const dir = mkdtempSync(join(tmpdir(),'memory-games-'));
 const site = join(dir,'public');
 const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 process.env.MEMORY_HOST = '127.0.0.1';
+import { parlorGames } from '../js/parlor-list.js';
+import { fairGames } from '../js/fair-list.js';
+import { clubGames } from '../js/club-list.js';
+import { studyGames } from '../js/study-list.js';
 const firstMoves = {
+  ...Object.fromEntries(parlorGames.map(([id])=>[id,'.pl-first'])),
+  ...Object.fromEntries(fairGames.map(([id])=>[id,'.fair-first'])),
+  ...Object.fromEntries(clubGames.map(([id])=>[id,'.club-first'])),
+  ...Object.fromEntries(studyGames.map(([id])=>[id,'.study-hint'])),
   bounce:'.leisure-left', pour:'.leisure-hint', slide:'.leisure-hint', nonogram:'.logic-cell',
   lanterns:'.logic-cell', sudoku:'.logic-hint', four:'[data-col]', reversi:'[data-cell]',
   boxes:'[data-edge]', streams:'.garden-hint', maze:'.garden-hint', flood:'.garden-hint',
@@ -55,7 +63,7 @@ async function check(engine, server) {
     });
     await page.goto(base + '#/session');
     await $('.hero').waitFor();
-    assert.equal(await $('.tile').count(), 12);
+    assert.equal(await $('.tile').count(), 72);
     assert.equal(await $('.welcome .library, .welcome .pillbox-link, .daily').count(),0);
     await page.getByText('Choose a game').waitFor();
     await inspect('home', true);
@@ -149,7 +157,7 @@ async function check(engine, server) {
     await enter('nonogram');
     await inspect('large game');
     assert.deepEqual(errors, []);
-    console.log(engine.name(),'12 games, offline music and saves, language, help, favorite, level, replay and navigation passed');
+    console.log(engine.name(),'72 games, offline music and saves, language, help, favorite, level, replay and navigation passed');
   } catch (err) {
     console.error(engine.name(),await $('h1').first().textContent({timeout:250}).catch(()=>''),errors.slice(0,5));
     throw err;

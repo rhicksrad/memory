@@ -128,7 +128,12 @@ for (const engine of process.argv.includes('--chromium-only') ? [chromium] : [ch
     async function george(control, line) {
       await p.evaluate(() => { Object.assign(window.audioEvents, { packed: [], played: 0, fallback: 0 }); });
       await control.click();
-      await p.waitForFunction(() => window.audioEvents.played || window.audioEvents.fallback);
+      try {
+        await p.waitForFunction(() => window.audioEvents.played || window.audioEvents.fallback);
+      } catch (err) {
+        console.error('Playback failed', engine.name(), line, await p.evaluate(()=>window.audioEvents));
+        throw err;
+      }
       const result = await p.evaluate(async key => {
         const { default: index } = await import(new URL('js/george-index.js', location.href).href);
         const entry = index[key];

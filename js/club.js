@@ -1,0 +1,1297 @@
+import { h } from './ui.js';
+
+// A position is plain JSON, including its own dice stream. A reload during
+// the computer's turn therefore picks up the same board and the same roll.
+const range = n => Array.from({ length: n }, (_, i) => i);
+const zeros = n => Array(n).fill(0);
+const sum = list => list.reduce((a, b) => a + b, 0);
+const copy = state => structuredClone(state);
+const owner = value => value % 3;
+const compare = (a, b) => a === b ? 0 : a > b ? 1 : 2;
+const cellsOf = (board, value) => board.flatMap((v, i) => v === value ? [i] : []);
+const pick = (s, list) => list[Math.floor(random(s) * list.length)];
+function random(s) {
+  s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0;
+  return s.seed / 4294967296;
+}
+function shuffle(s, list) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(random(s) * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+const sides = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+const diagonals = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
+const leaps = diagonals.flatMap(([x, y]) => [[2 * x, y], [x, 2 * y]]);
+function step(n, i, dx, dy) {
+  const x = i % n + dx, y = Math.floor(i / n) + dy;
+  return x >= 0 && x < n && y >= 0 && y < n ? y * n + x : -1;
+}
+const neighbors = (n, i, directions) => directions.map(dir => step(n, i, ...dir)).filter(j => j >= 0);
+const lines = [[0,1,2], [3,4,5], [6,7,8], [0,3,6], [1,4,7], [2,5,8], [0,4,8], [2,4,6]];
+const lineOf = (board, side) => lines.find(line => line.every(i => board[i] === side));
+
+function slides(s) {
+  const { board, turn, n } = s;
+  const moves = [], jumps = [];
+  for (const [i, piece] of board.entries()) {
+    if (owner(piece) !== turn || (s.chain != null && s.chain !== i)) continue;
+    for (const [dx, dy] of diagonals) {
+      if (piece < 3 && dy !== (turn === 1 ? -1 : 1)) continue;
+      const near = step(n, i, dx, dy);
+      const far = step(n, i, dx * 2, dy * 2);
+      if (board[near] === 0) moves.push([i, near]);
+      else if (owner(board[near]) === 3 - turn && board[far] === 0) jumps.push([i, far]);
+    }
+  }
+  return jumps.length || s.chain != null ? jumps : moves;
+}
+
+function draughtMove(s, [from, to]) {
+  const { board, turn, n } = s;
+  const jump = Math.abs(to % n - from % n) === 2;
+  board[to] = board[from];
+  board[from] = 0;
+  if (jump) board[(from + to) / 2] = 0;
+  const crowned = board[to] < 3 && (to < n || to >= n * (n - 1));
+  if (crowned) board[to] += 3;
+  s.quiet = jump || crowned ? 0 : s.quiet + 1;
+  s.last = to;
+  s.chain = jump && !crowned ? to : null;
+  if (s.chain != null && slides(s).length) return;
+  s.chain = null;
+  s.turn = 3 - turn;
+  if (!slides(s).length) s.result = turn;
+  else if (s.quiet >= 36) s.result = 0;
+}
+
+const pits = (s, turn) => range(s.n).map(i => i + (turn - 1) * (s.n + 1));
+function scatter(s, i) {
+  const { board, n, turn } = s;
+  const store = turn === 1 ? n : 2 * n + 1;
+  const theirs = turn === 1 ? 2 * n + 1 : n;
+  let seeds = board[i];
+  board[i] = 0;
+  while (seeds) {
+    i = (i + 1) % board.length;
+    if (i === theirs) continue;
+    board[i]++;
+    seeds--;
+  }
+  s.last = i;
+  const opposite = 2 * n - i;
+  s.taken = 0;
+  if (board[i] === 1 && pits(s, turn).includes(i) && board[opposite]) {
+    s.taken = board[i] + board[opposite];
+    board[store] += s.taken;
+    board[i] = board[opposite] = 0;
+  }
+  const rows = [pits(s, 1), pits(s, 2)];
+  if (rows.some(row => row.every(pit => board[pit] === 0))) {
+    rows.forEach((row, side) => row.forEach(pit => {
+      board[n + side * (n + 1)] += board[pit];
+      board[pit] = 0;
+    }));
+    s.result = compare(board[n], board.at(-1));
+  }
+  s.extra = i === store;
+  if (!s.extra) s.turn = 3 - turn;
+}
+
+// Flood-fill both the connected stones and the distinct empty points that
+// keep a group alive. Remove captures before testing the new stone's group.
+function groupAt(board, n, start) {
+  const stones = new Set([start]), air = new Set();
+  for (const i of stones) {
+    for (const j of neighbors(n, i, sides)) {
+      if (!board[j]) air.add(j);
+      else if (board[j] === board[start]) stones.add(j);
+    }
+  }
+  return { stones, air };
+}
+
+function surround(s, i) {
+  const board = s.board.slice();
+  board[i] = s.turn;
+  let captures = 0;
+  for (const j of neighbors(s.n, i, sides)) {
+    if (board[j] !== 3 - s.turn) continue;
+    const group = groupAt(board, s.n, j);
+    if (!group.air.size) {
+      captures += group.stones.size;
+      group.stones.forEach(at => { board[at] = 0; });
+    }
+  }
+  const air = groupAt(board, s.n, i).air.size;
+  if (!air || board.join('') === s.previous) return null;
+  return { board, captures, air };
+}
+
+function diceValues(dice) {
+  const counts = range(7).map(i => cellsOf(dice, i).length);
+  const pair = counts.findLastIndex(n => n >= 2);
+  const run = [1, 2, 3].some(i => counts.slice(i, i + 4).every(Boolean));
+  return [sum(dice), Math.max(0, pair * 2), Math.max(...counts) >= 3 ? sum(dice) : 0,
+    run ? 25 : 0, counts.includes(2) && counts.includes(3) ? 30 : 0, counts.includes(5) ? 50 : 0];
+}
+function roll(s) {
+  s.board = s.board.map((v, i) => s.held[i] ? v : 1 + Math.floor(random(s) * 6));
+  s.rolls++;
+}
+
+function pegMoves(board, n, reverse = false) {
+  const result = [];
+  for (const i of cellsOf(board, 1)) {
+    for (const [dx, dy] of sides) {
+      const j = step(n, i, 2 * dx, 2 * dy);
+      if (j >= 0 && !board[j] && board[(i + j) / 2] === (reverse ? 0 : 1)) result.push([i, j]);
+    }
+  }
+  return result;
+}
+function pegJump(board, [from, to], reverse = false) {
+  board[from] = 0;
+  board[(from + to) / 2] = reverse ? 1 : 0;
+  board[to] = 1;
+}
+
+function queensFit(board, n, at) {
+  for (const i of cellsOf(board, 1)) {
+    const dx = Math.abs(at % n - i % n);
+    const dy = Math.abs(Math.floor(at / n) - Math.floor(i / n));
+    if (!dx || !dy || dx === dy) return false;
+  }
+  return true;
+}
+function solveQueens(board, n, firstRow = 0) {
+  for (let y = firstRow; y < n; y++) {
+    if (board.slice(y * n, (y + 1) * n).includes(1)) continue;
+    for (let i = y * n; i < (y + 1) * n; i++) {
+      if (!queensFit(board, n, i)) continue;
+      board[i] = 1;
+      const result = solveQueens(board, n, y + 1);
+      board[i] = 0;
+      if (result) return result;
+    }
+    return null;
+  }
+  return board.slice();
+}
+
+// Prefixes of a complete knight's tour form progressively longer puzzles.
+function knightRoute(s, length) {
+  const { n } = s;
+  const route = [pick(s, [0, n - 1, n * (n - 1), n * n - 1])];
+  const options = i => neighbors(n, i, leaps).filter(j => !route.includes(j));
+  function extend() {
+    if (route.length === length) return true;
+    const next = shuffle(s, options(route.at(-1)));
+    next.sort((a, b) => options(a).length - options(b).length);
+    for (const i of next) {
+      route.push(i);
+      if (extend()) return true;
+      route.pop();
+    }
+    return false;
+  }
+  extend();
+  return route;
+}
+
+function trail(s) {
+  let a = Math.floor(random(s) * 7);
+  const length = Math.min(11, 4 + s.level);
+  const tiles = [];
+  while (tiles.length < length) {
+    const options = range(7).filter(b => !tiles.some(pair => pair.includes(a) && pair.includes(b) && (a !== b || pair[0] === pair[1])));
+    if (!options.length) {
+      tiles.length = 0;
+      a = (a + 1) % 7;
+      continue;
+    }
+    const b = pick(s, options);
+    tiles.push([a, b]);
+    a = b;
+  }
+  s.trail = [tiles.shift()];
+  s.board = shuffle(s, tiles.map(pair => random(s) < .5 ? pair.reverse() : pair));
+}
+
+export function clubRound(id, level, rng) {
+  const s = { id, level, seed: Math.floor(rng() * 4294967296), turn: 1, result: null, last: null, ply: 0 };
+  switch (id) {
+    case 'noughts':
+    case 'mill':
+      s.n = 3;
+      s.board = zeros(9);
+      break;
+    case 'draughts':
+      s.n = level < 6 ? 6 : 8;
+      s.board = range(s.n ** 2).map(i => {
+        const y = Math.floor(i / s.n);
+        if ((y + i) % 2 === 0) return 0;
+        return y < s.n / 2 - 1 ? 2 : y > s.n / 2 ? 1 : 0;
+      });
+      s.quiet = 0;
+      break;
+    case 'sow':
+      s.n = Math.min(6, 4 + Math.floor(level / 4));
+      s.board = range(2 * s.n + 2).map(i => (i + 1) % (s.n + 1) ? level < 3 ? 3 : 4 : 0);
+      break;
+    case 'capture':
+      s.n = level < 5 ? 5 : 7;
+      s.board = zeros(s.n ** 2);
+      s.score = [0, 0];
+      s.target = Math.min(5, 1 + Math.floor(level / 2));
+      break;
+    case 'race':
+      s.board = [0, 0, 0, 0];
+      s.n = Math.min(6, 4 + Math.floor(level / 5));
+      s.goal = 4 * s.n - 4;
+      break;
+    case 'dice':
+      s.board = zeros(5);
+      s.held = zeros(5);
+      s.card = Array(6).fill(null);
+      s.target = Math.min(60, 22 + 2 * level);
+      s.rolls = 0;
+      roll(s);
+      break;
+    case 'bones':
+      trail(s);
+      break;
+    case 'knights': {
+      s.n = level < 10 ? 5 : 6;
+      s.route = knightRoute(s, Math.min(s.n ** 2, 6 + 2 * level));
+      s.board = range(s.n ** 2).map(i => s.route.includes(i) ? 0 : -1);
+      s.last = s.route[0];
+      s.board[s.last] = 1;
+      break;
+    }
+    case 'queens':
+      s.n = Math.min(7, 4 + Math.floor(level / 3));
+      s.board = zeros(s.n ** 2);
+      // A pre-placed queen is a clue, always drawn from a valid solution.
+      if (level > 1) s.board[pick(s, cellsOf(solveQueens(s.board, s.n), 1))] = 1;
+      break;
+    case 'frogs': {
+      const count = Math.min(4, 2 + Math.floor(level / 4));
+      s.n = 2 * count + 1;
+      s.board = [...Array(count).fill(1), 0, ...Array(count).fill(2)];
+      break;
+    }
+    case 'pegs': {
+      s.n = level < 7 ? 5 : 7;
+      s.board = zeros(s.n ** 2);
+      s.board[Math.floor(s.board.length / 2)] = 1;
+      s.route = [];
+      for (let i = 0; i < Math.min(14, 3 + level); i++) {
+        const choices = pegMoves(s.board, s.n, true);
+        if (!choices.length) break;
+        const jump = pick(s, choices);
+        pegJump(s.board, jump, true);
+        s.route.unshift(jump.reverse());
+      }
+      break;
+    }
+  }
+  return s;
+}
+
+export function clubMoves(s) {
+  if (s.result != null) return [];
+  const { id, board, n, turn } = s;
+  switch (id) {
+    case 'noughts': return cellsOf(board, 0);
+    case 'mill':
+      if (s.ply < 6) return cellsOf(board, 0);
+      return cellsOf(board, turn).flatMap(i => neighbors(3, i, [...sides, ...diagonals])
+        .filter(j => !board[j] && lines.some(line => line.includes(i) && line.includes(j))).map(j => [i, j]));
+    case 'draughts': return slides(s);
+    case 'sow': return pits(s, turn).filter(i => board[i]);
+    case 'capture': return cellsOf(board, 0).filter(i => surround(s, i));
+    case 'race': return !s.die ? ['roll'] : [turn * 2 - 2, turn * 2 - 1].filter(i => board[i] < s.goal);
+    case 'dice':
+      return [
+        ...s.card.flatMap((v, i) => v == null ? [i] : []),
+        ...(s.rolls < 3 ? range(5).map(i => 'hold' + i) : []),
+        ...(s.rolls < 3 && !s.held.every(Boolean) ? ['roll'] : []),
+      ];
+    case 'bones': return board.flatMap((tile, i) => tile.includes(s.trail.at(-1)[1]) ? [i] : []);
+    case 'knights': return neighbors(n, s.last, leaps).filter(i => !board[i]);
+    case 'queens': return range(n * n).filter(i => board[i] || queensFit(board, n, i));
+    case 'pegs': return pegMoves(board, n);
+    case 'frogs': {
+      const blank = board.indexOf(0);
+      return range(n).filter(i => (board[i] === 1 && [1, 2].includes(blank - i)) ||
+        (board[i] === 2 && [1, 2].includes(i - blank)));
+    }
+  }
+}
+
+export function clubAct(s, move) {
+  const { board, turn, id } = s;
+  s.ply++;
+  s.last = move;
+  switch (id) {
+    case 'noughts':
+    case 'mill': {
+      const [from, to] = Array.isArray(move) ? move : [null, move];
+      if (from != null) board[from] = 0;
+      board[to] = turn;
+      s.last = to;
+      s.turn = 3 - turn;
+      s.line = lineOf(board, turn);
+      if (s.line) s.result = turn;
+      else if (!clubMoves(s).length || s.ply >= 42) s.result = 0;
+      break;
+    }
+    case 'draughts': draughtMove(s, move); break;
+    case 'sow': scatter(s, move); break;
+    case 'capture': {
+      const next = surround(s, move);
+      s.previous = board.join('');
+      s.board = next.board;
+      s.score[turn - 1] += next.captures;
+      s.taken = next.captures;
+      s.turn = 3 - turn;
+      if (s.score[turn - 1] >= s.target) s.result = turn;
+      else if (!clubMoves(s).length || s.ply >= 2 * board.length) s.result = compare(...s.score);
+      break;
+    }
+    case 'race':
+      if (move === 'roll') {
+        s.die = 1 + Math.floor(random(s) * 6);
+        break;
+      }
+      board[move] = Math.min(s.goal, board[move] + s.die);
+      s.sent = false;
+      for (const i of [4 - turn * 2, 5 - turn * 2]) {
+        if (board[i] === board[move] && board[i] < s.goal) {
+          board[i] = 0;
+          s.sent = true;
+        }
+      }
+      if (board[turn * 2 - 2] === s.goal && board[turn * 2 - 1] === s.goal) s.result = turn;
+      s.rolled = s.die;
+      s.die = 0;
+      s.turn = 3 - turn;
+      break;
+    case 'dice':
+      if (move === 'roll') roll(s);
+      else if (typeof move === 'string') {
+        const i = Number(move.slice(4));
+        s.held[i] = 1 - s.held[i];
+      } else {
+        s.card[move] = diceValues(board)[move];
+        if (!s.card.includes(null)) s.result = sum(s.card) >= s.target ? 1 : 2;
+        else {
+          s.rolls = 0;
+          s.held.fill(0);
+          roll(s);
+        }
+      }
+      break;
+    case 'bones': {
+      const [tile] = board.splice(move, 1);
+      s.trail.push(tile[0] === s.trail.at(-1)[1] ? tile : [tile[1], tile[0]]);
+      if (!board.length) s.result = 1;
+      break;
+    }
+    case 'knights':
+      board[move] = s.ply + 1;
+      if (!board.includes(0)) s.result = 1;
+      break;
+    case 'queens':
+      board[move] = 1 - board[move];
+      if (sum(board) === s.n) s.result = 1;
+      break;
+    case 'pegs':
+      pegJump(board, move);
+      s.last = move[1];
+      if (sum(board) === 1) s.result = 1;
+      break;
+    case 'frogs':
+      [board[board.indexOf(0)], board[move]] = [board[move], 0];
+      if (board.every((v, i) => v === (i < (s.n - 1) / 2 ? 2 : i > (s.n - 1) / 2 ? 1 : 0))) s.result = 1;
+      break;
+  }
+}
+
+// Solitary puzzles can backtrack through a wrong turn. Look for a finish
+// from the current position before suggesting Undo. Bound work on large tours.
+function solvePuzzle(s) {
+  const seen = new Set();
+  let budget = 12000;
+  function visit(position) {
+    const { board, id, last } = position;
+    const key = board.join(',') + '/' + (id === 'bones' ? position.trail.at(-1)[1] : last);
+    if (--budget < 0 || seen.has(key)) return null;
+    seen.add(key);
+    const moves = clubMoves(position);
+    if (id === 'knights') {
+      const choices = i => neighbors(position.n, i, leaps).filter(j => !board[j]).length;
+      moves.sort((a, b) => choices(a) - choices(b));
+      const next = position.route[position.ply + 1];
+      if (moves.includes(next) && position.route.slice(position.ply + 1).every(i => !board[i])) return next;
+    }
+    if (id === 'pegs') {
+      const route = position.route[position.ply];
+      if (route && moves.some(move => move[0] === route[0] && move[1] === route[1])) {
+        const check = board.slice();
+        if (position.route.slice(position.ply).every(([i, j]) => {
+          if (!check[i] || !check[(i + j) / 2] || check[j]) return false;
+          pegJump(check, [i, j]);
+          return true;
+        })) return route;
+      }
+    }
+    for (const move of moves) {
+      if (budget < 0) break;
+      const next = { ...position, board: board.slice() };
+      if (id === 'bones') next.trail = position.trail.slice();
+      clubAct(next, move);
+      if (next.result === 1 || visit(next) != null) return move;
+    }
+    return null;
+  }
+  return visit(s);
+}
+
+function evaluateMove(s, move) {
+  const { board, turn, id, n } = s;
+  if (id === 'capture') {
+    const play = surround(s, move);
+    const block = surround({ ...s, turn: 3 - turn }, move);
+    const pressure = neighbors(n, move, sides).filter(i => board[i] === 3 - turn).length;
+    return play.captures * 40 + (block?.captures || 0) * 20 + pressure * 2 + Math.min(3, play.air) - (play.air === 1 ? 6 : 0);
+  }
+  const next = copy(s);
+  clubAct(next, move);
+  if (next.result === turn) return 1000;
+  if (next.result === 3 - turn) return -1000;
+  if (id === 'race') return (next.sent ? 50 : 0) + (next.board[move] === s.goal ? 25 : 0) + board[move];
+  if (id === 'sow') {
+    const store = turn === 1 ? n : 2 * n + 1;
+    return next.board[store] - board[store] + (next.extra ? 3 : 0);
+  }
+  if (id === 'draughts') {
+    const [from, to] = move;
+    const king = next.board[to] > board[from];
+    const vulnerable = !next.chain && slides(next).some(([a, b]) => (a + b) / 2 === to && Math.abs(a - b) > n + 1);
+    return (king ? 5 : 0) + (next.chain != null ? 4 : 0) - (vulnerable ? 3 : 0);
+  }
+  const replyWins = clubMoves(next).some(reply => {
+    const after = copy(next);
+    clubAct(after, reply);
+    return after.result === 3 - turn;
+  });
+  return (replyWins ? -10 : 0) + (next.last === 4 ? 1 : 0);
+}
+
+export function clubAdvice(s, computer = false) {
+  const moves = clubMoves(s);
+  if (!moves.length) return null;
+  if (s.id === 'queens') {
+    const solution = solveQueens(s.board.slice(), s.n);
+    if (solution) return solution.findIndex((value, i) => value && !s.board[i]);
+    const existing = cellsOf(s.board, 1);
+    return existing.find(i => {
+      const board = s.board.slice();
+      board[i] = 0;
+      return solveQueens(board, s.n);
+    }) ?? existing.at(-1);
+  }
+  if (['pegs', 'knights', 'bones', 'frogs'].includes(s.id)) return solvePuzzle(s);
+  if (s.id === 'dice') {
+    const values = diceValues(s.board);
+    const ranked = moves.filter(i => typeof i === 'number').sort((a, b) => values[b] - values[a] || b - a);
+    if (!moves.includes('roll') || values[ranked[0]] >= 20) return ranked[0];
+    const repeated = s.board.findIndex((v, i) => !s.held[i] && cellsOf(s.board, v).length > 1);
+    return repeated < 0 ? 'roll' : 'hold' + repeated;
+  }
+  if (moves.length === 1) return moves[0];
+  const stream = computer ? s : { ...s };
+  if (computer && random(stream) < Math.max(.14, .82 - .16 * s.level)) return pick(stream, moves);
+  return moves.map(move => ({ move, score: evaluateMove(s, move) + random(stream) }))
+    .sort((a, b) => b.score - a.score)[0].move;
+}
+
+const playerNames = [['شما', 'You'], ['رایانه', 'Computer']];
+const help = ['راهنمایی', 'Hint'];
+const undo = ['برگردان', 'Undo'];
+const replay = ['دوباره بازی کنید', 'Play again'];
+const drawLabel = ['مساوی شد.', 'It’s a draw.'];
+const lostLabel = ['این دور رایانه برد.', 'The computer won this round.'];
+const solo = ['frogs', 'pegs', 'knights', 'queens', 'bones'];
+const scoreLabel = [['جمع همه', 'Total'], ['بزرگ‌ترین جفت', 'Best pair'], ['سه یکسان', 'Three alike'],
+  ['چهار پیاپی', 'Run of four'], ['سه و دو', 'Full house'], ['پنج یکسان', 'Five alike']];
+const el = (name, ...children) => h('div', { class: 'club-' + name }, children);
+const pill = (...children) => h('span', { class: 'club-pill' },
+  children.map(part => typeof part === 'string' ? h('span', {}, part) : part));
+const small = (text) => h('span', { class: 'club-small' }, text);
+const act = (label, click, cls = '', attrs = {}) =>
+  h('button', { type: 'button', class: 'club-act ' + cls, onClick: click, ...attrs }, label);
+
+function counter(side, value = '') {
+  return h('span', { class: 'club-counter', 'data-side': side, 'aria-hidden': 'true' }, value);
+}
+function scores(ctx, pair) {
+  return el('scores', playerNames.map((name, i) => pill(counter(i + 1), ctx.t(name), ctx.num(pair[i]))));
+}
+
+function pips(value) {
+  const indices = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]][value];
+  return h('span', { class: 'club-pips', 'aria-hidden': 'true' }, indices.map(i =>
+    h('i', { style: { gridArea: (1 + Math.floor(i / 3)) + ' / ' + (1 + i % 3) } })));
+}
+
+function grid(s, ctx, view) {
+  const { board, n, id, last } = s;
+  const { t, num } = ctx;
+  const { selected, moves, control } = view;
+  const two = id === 'pegs' || id === 'draughts' || (id === 'mill' && s.ply >= 6);
+  const cells = board.map((value, i) => {
+    const from = two && moves.some(m => m[0] === i);
+    const pair = two && moves.find(m => m[0] === selected && m[1] === i);
+    const allowed = two ? from || !!pair : moves.includes(i);
+    const side = owner(value);
+    const name = t(playerNames[side - 1] || ['خالی', 'Empty']);
+    let mark = null;
+    let label = name;
+    const row = Math.floor(i / n), col = i % n;
+    const pos = t(['ردیف ', 'Row ']) + num(row + 1) + t(['، ستون ', ', column ']) + num(col + 1);
+    const attrs = { 'data-cell': i, 'data-side': side, 'data-dark': (row + col) % 2 === 1, 'data-last': i === last,
+      'data-chosen': i === selected, 'data-win': s.line?.includes(i), 'data-hole': value === -1 };
+    if (id === 'noughts') {
+      mark = ['', '×', '○'][value];
+      label = value ? name + ' ' + mark : name;
+    } else if (id === 'queens') {
+      mark = value ? '♛' : allowed ? '·' : '';
+      label = value ? t(['برداشتن وزیر', 'Remove queen']) : t(['خالی', 'Empty']);
+    } else if (id === 'knights') {
+      mark = value > 0 ? (i === last ? '♞' : num(value)) : '';
+      label = value === -1 ? t(['بیرون', 'Off the path']) : value > 0
+        ? (i === last ? t(['اسب', 'Knight']) : num(value)) : t(['خالی', 'Empty']);
+    } else if (id === 'pegs') {
+      mark = value ? counter(1) : h('span', { class: 'club-hole' });
+      label = t(value ? ['مهره', 'Peg'] : ['حفره', 'Hole']);
+    } else if (value) {
+      mark = counter(side, value > 3 ? '♛' : '');
+      if (value > 3) label = name + ' ' + t(['شاه', 'King']);
+    }
+    if (pair || (id === 'knights' && allowed)) {
+      mark = h('span', { class: 'club-target', 'aria-hidden': 'true' });
+      label = t(['حرکت به اینجا', 'Move here']);
+    }
+    attrs['aria-label'] = pos + '. ' + label;
+    return control(i, mark, allowed, 'club-cell', attrs, pair || i, !!from);
+  });
+  return h('div', { class: 'club-grid', style: '--cols:' + n, dir: 'ltr' }, cells);
+}
+
+function seedBoard(s, ctx, view) {
+  const { t, num } = ctx;
+  const { board, n } = s;
+  function pit(i, store, side) {
+    const title = t(playerNames[side - 1]) + ' · ' + t(store ? ['انبار', 'Store'] : ['گودال', 'Pit']) + ' ' + num(i + 1) + ' · ' + num(board[i]);
+    return view.control(i, [
+      h('span', { class: 'club-seeds', 'aria-hidden': 'true' }, range(Math.min(8, board[i])).map(() => h('i'))), num(board[i]),
+    ], view.moves.includes(i), 'club-pit', { 'aria-label': title, 'data-store': store, 'data-player': side, 'data-last': s.last === i });
+  }
+  return h('div', { class: 'club-seed-board', style: '--cols:' + n, dir: 'ltr' },
+    pit(2 * n + 1, true, 2), pits(s, 2).reverse().map(i => pit(i, false, 2)),
+    pit(n, true, 1), pits(s, 1).map(i => pit(i, false, 1)));
+}
+
+function domino(tile, num) {
+  return h('span', { class: 'club-domino', 'aria-label': tile.map(num).join(' · '), role: 'img' }, tile.map(pips));
+}
+
+function diceBoard(s, ctx, view) {
+  const { t, num } = ctx;
+  const values = diceValues(s.board);
+  return [
+    el('dice-row', s.board.map((v, i) => view.control('hold' + i, [pips(v), small(s.held[i] ? t(['نگه دار', 'Held']) : num(v))],
+      s.rolls < 3, 'club-die', { 'aria-pressed': String(!!s.held[i]), 'aria-label': t(['تاس ', 'Die ']) + num(i + 1) + ' · ' + num(v) }))),
+    view.control('roll', t(['پرتاب دوباره', 'Roll again']) + ' · ' + num(3 - s.rolls), view.moves.includes('roll'), 'club-primary'),
+    el('scorecard', s.card.map((value, i) => view.control(i,
+      [t(scoreLabel[i]), h('strong', {}, value == null ? '+' + num(values[i]) : '✓ ' + num(value))],
+      value == null, 'club-category'))),
+  ];
+}
+
+function raceBoard(s, ctx, view) {
+  const { t, num } = ctx;
+  const { n, board, goal } = s;
+  const track = [
+    ...range(n), ...range(n - 1).map(i => (i + 2) * n - 1),
+    ...range(n - 1).map(i => n * n - 2 - i), ...range(n - 2).map(i => (n - 2 - i) * n),
+  ];
+  const race = h('div', { class: 'club-raceway', dir: 'ltr', style: '--cols:' + n },
+    track.map((at, i) => {
+      const here = cellsOf(board, i);
+      return h('div', { class: 'club-step', style: { gridArea: (1 + Math.floor(at / n)) + ' / ' + (at % n + 1) },
+        'data-full': here.length > 1, 'data-last': here.includes(s.last) },
+        here.length ? here.map(player => counter(player < 2 ? 1 : 2, num(player % 2 + 1))) : (i ? num(i) : '⚑'));
+    }),
+    h('div', { class: 'club-center', style: { gridArea: '2 / 2 / ' + n + ' / ' + n } },
+      pips(s.die || s.rolled || 0), small(t(['پایان ', 'Finish ']) + num(goal))));
+  const buttons = s.die ? [2 * s.turn - 2, 2 * s.turn - 1].map(i => view.control(i, [counter(s.turn, num(i % 2 + 1)),
+    board[i] === goal ? '✓' : num(board[i]) + ' → ' + num(Math.min(goal, board[i] + s.die))],
+    view.moves.includes(i), 'club-runner', { dir: 'ltr' }))
+    : view.control('roll', t(['تاس بیندازید', 'Roll the die']), view.moves.includes('roll'), 'club-primary');
+  return [race, el('actions', buttons)];
+}
+
+function frogBoard(s, ctx, view) {
+  const { t, num } = ctx;
+  return h('div', { class: 'club-pond', dir: 'ltr' }, s.board.map((value, i) => {
+    const direction = value === 1 ? '→' : '←';
+    const label = t(['برگ ', 'Pad ']) + num(i + 1) + ' · ' + t(value ? value === 1 ? ['قورباغه به راست', 'Frog facing right'] :
+      ['قورباغه به چپ', 'Frog facing left'] : ['خالی', 'Empty']);
+    return view.control(i, [value ? h('span', { class: 'club-frog' }, h('i'), h('i')) : null, value ? direction : '·'],
+      view.moves.includes(i), 'club-pad', { 'data-side': value, 'aria-label': label });
+  }));
+}
+
+function summary(s, { t, num }) {
+  const { board, id } = s;
+  const count = (a, b) => num(a) + ' / ' + num(b);
+  switch (id) {
+    case 'dice':
+      return el('scores', pill(t(['امتیاز', 'Score']), num(sum(s.card))), pill(t(['هدف', 'Target']), num(s.target)));
+    case 'sow': return scores({ t, num }, [board[s.n], board.at(-1)]);
+    case 'draughts': return scores({ t, num }, [1, 2].map(p => board.filter(v => owner(v) === p).length));
+    case 'race': return scores({ t, num }, [0, 2].map(i => board.slice(i, i + 2).filter(v => v === s.goal).length));
+    case 'capture': return scores({ t, num }, s.score);
+    case 'pegs': return pill(t(['مهره‌های باقی‌مانده', 'Pegs left']), num(sum(board)));
+    case 'knights': return pill(t(['خانه‌های طی‌شده', 'Visited']), count(s.ply + 1, s.route.length));
+    case 'queens': return pill(t(['وزیرها', 'Queens']), count(sum(board), s.n));
+    case 'bones': return pill(t(['باقی‌مانده', 'Tiles left']), num(board.length));
+    case 'frogs': return pill(t(['حرکت‌ها', 'Moves']), num(s.ply));
+    case 'noughts':
+      return el('scores', pill('×', t(playerNames[0])), pill('○', t(playerNames[1])));
+    default: return el('scores', playerNames.map((name, i) => pill(counter(i + 1), t(name))));
+  }
+}
+
+function prompt(s, { t, num }, selected, noMove, hint) {
+  if (s.result != null) return t(s.result === 1 ? ['شما بردید!', 'You won!'] : s.result === 0 ? drawLabel :
+    s.id === 'dice' ? ['این بار به هدف نرسیدید.', 'Just short of the target.'] : lostLabel);
+  if (s.turn === 2) return t(['نوبت رایانه است…', 'Computer’s turn…']);
+  if (noMove || hint === 'undo') return t(['یک حرکت برگردید و راه دیگری را امتحان کنید.', 'Undo a move to try another path.']);
+  if (selected != null) return t(['حالا جای علامت‌دار را انتخاب کنید.', 'Now choose a marked destination.']);
+  if (hint != null) return t(['پیشنهاد ما با ستاره مشخص شده است.', 'The star shows a suggested move.']);
+  switch (s.id) {
+    case 'noughts': return t(['نوبت شماست. ضربدر بگذارید.', 'Your turn. Place a cross.']);
+    case 'mill': return t(s.ply < 6 ? ['مهره‌ای روی نقطهٔ خالی بگذارید.', 'Place a counter on an empty dot.'] :
+      ['مهره‌ای را برای جابه‌جایی انتخاب کنید.', 'Choose a counter to slide.']);
+    case 'draughts':
+      if (s.chain != null) return t(['با همان مهره دوباره بپرید.', 'Jump again with the same piece.']);
+      return t(slides(s).some(([a, b]) => Math.abs(a - b) > s.n + 1)
+        ? ['باید بپرید. یک مهره انتخاب کنید.', 'A jump is available. Choose a piece to jump.']
+        : ['مهره‌ای برای حرکت انتخاب کنید.', 'Choose a piece to move.']);
+    case 'sow': return t(s.extra ? ['دوباره بازی کنید. یکی از گودال‌های پایین را بزنید.', 'Go again. Choose a bottom pit.'] :
+      ['یکی از گودال‌های پایین را بزنید.', 'Choose a bottom pit. Your store is on the right.']);
+    case 'capture': return t(['با محاصره این تعداد مهره بگیرید', 'Surround stones to capture']) + ' · ' + num(s.target);
+    case 'race': return t(s.die ? ['یک مهره برای حرکت انتخاب کنید.', 'Choose a runner to move.'] :
+      s.sent ? ['به آغاز برگشتید. تاس بیندازید.', 'Sent back to start. Roll again.'] :
+        ['هر دو مهره را به پایان برسانید.', 'Bring both runners home.']);
+    case 'dice': return t(s.rolls === 3 || s.held.every(Boolean) ? ['یک ردیف امتیاز را انتخاب کنید.', 'Choose a scoring row.'] :
+      ['تاس‌ها را نگه دارید یا امتیاز بگیرید.', 'Tap dice to hold them, or pick a score.']);
+    case 'bones': return t(['مهرهٔ بعدی باید این عدد را داشته باشد', 'Match the open end']) + ' · ' + num(s.trail.at(-1)[1]);
+    case 'frogs': return t(['قورباغه‌ای را به برگ خالی ببرید.', 'Move a frog to the empty pad.']);
+    case 'knights': return t(['یک خانهٔ علامت‌دار را برای اسب انتخاب کنید.', 'Choose a marked square for the knight.']);
+    case 'queens': return t(['وزیر را روی نقطه بگذارید یا برای برداشتن لمس کنید.', 'Place a queen on a dot. Tap a queen to remove it.']);
+    case 'pegs': return t(['یک مهره برای پرش انتخاب کنید.', 'Choose a peg to jump.']);
+  }
+}
+
+function boardGame(id, ctx) {
+  const { t, num, root, level, rng, state, sound, save, win } = ctx;
+  let s = state?.position?.id === id && state.position.level === level ? copy(state.position) : clubRound(id, level, rng);
+  let history = state?.history?.slice() || [];
+  let selected = state?.selected ?? null;
+  let timer, stopped = false, hint = null, keyboard = null;
+  const stage = el('stage');
+  const status = h('p', { class: 'club-prompt', role: 'status', 'aria-live': 'polite' });
+  const wrap = h('div', { class: 'club-game club-' + id }, status, stage);
+  root.replaceChildren(wrap);
+
+  function persist() {
+    save({ position: copy(s), history: history.slice(), selected });
+  }
+  function apply(move, button) {
+    if (stopped || s.result != null) return;
+    if (solo.includes(id)) {
+      history.push(copy(s));
+      if (history.length > 48) history.shift();
+    }
+    const actor = s.turn;
+    const wasRunner = id === 'race' && move !== 'roll';
+    clubAct(s, move);
+    const good = s.result === 1 || s.taken || (id === 'dice' && typeof move === 'number' && s.card[move]) ||
+      (id === 'draughts' && Math.abs(move[0] - move[1]) > s.n + 1) || (wasRunner && s.sent);
+    selected = null;
+    hint = null;
+    sound?.(actor === 2 ? 'turn' : good ? 'good' : 'tap');
+    if (button && good) {
+      const rect = button.getBoundingClientRect();
+      ctx.burst?.(rect.left + rect.width / 2, rect.top + rect.height / 2, 'spark');
+    }
+    persist();
+    draw();
+  }
+  function draw() {
+    const done = s.result != null;
+    const moves = s.turn === 1 ? clubMoves(s) : [];
+    let first = true;
+    function control(key, mark, allowed, cls, attrs = {}, move = key, from = false) {
+      const enabled = allowed && !done && s.turn === 1;
+      const suggested = Array.isArray(hint) ? key === hint[selected === hint[0] ? 1 : 0] : key === hint;
+      const button = act(mark, (event) => {
+        if (!stage.contains(button) || stopped || !enabled) return;
+        keyboard = event.detail === 0 ? String(key) : null;
+        if (from) {
+          selected = selected === key ? null : key;
+          if (hint?.[0] !== selected) hint = null;
+          sound?.('tap');
+          persist();
+          draw();
+        } else apply(move, button);
+      }, cls + (enabled && first ? ' club-first' : ''), {
+        'data-move': key, 'data-advice': suggested, disabled: !enabled, ...attrs,
+      });
+      if (enabled) first = false;
+      return button;
+    }
+    const view = { moves, selected, control };
+    let board;
+    switch (id) {
+      case 'dice': board = diceBoard(s, ctx, view); break;
+      case 'sow': board = seedBoard(s, ctx, view); break;
+      case 'race': board = raceBoard(s, ctx, view); break;
+      case 'frogs': board = frogBoard(s, ctx, view); break;
+      case 'bones':
+        board = [
+          h('div', { class: 'club-trail', dir: 'ltr' }, s.trail.map(tile => domino(tile, num))),
+          h('div', { class: 'club-hand', dir: 'ltr' }, s.board.map((tile, i) =>
+            control(i, domino(tile, num), moves.includes(i), 'club-tile', { 'aria-label': tile.map(num).join(' · ') }))),
+        ];
+        break;
+      default: board = grid(s, ctx, view);
+    }
+    status.textContent = prompt(s, ctx, selected, !moves.length, hint);
+    const actions = [];
+    if (!done) {
+      if (solo.includes(id)) actions.push(act(t(undo), () => {
+        if (selected != null) selected = null;
+        else s = history.pop();
+        hint = null;
+        sound?.('undo');
+        persist();
+        draw();
+      }, 'club-undo', { disabled: !history.length && selected == null, 'data-advice': hint === 'undo' }));
+      actions.push(act(t(help), () => {
+        hint = clubAdvice(s) ?? 'undo';
+        selected = null;
+        sound?.('hint');
+        draw();
+        stage.querySelector('[data-advice]')?.focus({ preventScroll: true });
+      }, 'club-hint', { disabled: !moves.length }));
+    } else if (s.result !== 1) {
+      actions.push(act(t(replay), () => {
+        s = clubRound(id, level, rng);
+        history = [];
+        selected = hint = null;
+        persist();
+        draw();
+      }, 'club-primary club-replay'));
+    }
+    wrap.dataset.turn = done ? 'over' : s.turn === 1 ? 'you' : 'computer';
+    stage.replaceChildren(summary(s, ctx), ...[board].flat(), el('actions', actions));
+    if (keyboard !== null && (s.turn === 1 || done)) {
+      const next = stage.querySelector('[data-move="' + keyboard + '"]:enabled') || stage.querySelector('button:enabled');
+      next?.focus({ preventScroll: true });
+      keyboard = null;
+    }
+    if (s.result === 1) win();
+    else if (!done && s.turn === 2) {
+      timer = setTimeout(function opponent() {
+        if (stopped) return;
+        if (document.hidden || document.querySelector('dialog[open]')) timer = setTimeout(opponent, 350);
+        else apply(clubAdvice(s, true));
+      }, 500);
+    }
+  }
+  draw();
+  return () => { stopped = true; clearTimeout(timer); };
+}
+
+export const noughts = ctx => boardGame('noughts', ctx);
+export const draughts = ctx => boardGame('draughts', ctx);
+export const sow = ctx => boardGame('sow', ctx);
+export const dice = ctx => boardGame('dice', ctx);
+export const bones = ctx => boardGame('bones', ctx);
+export const race = ctx => boardGame('race', ctx);
+export const capture = ctx => boardGame('capture', ctx);
+export const knights = ctx => boardGame('knights', ctx);
+export const queens = ctx => boardGame('queens', ctx);
+export const pegs = ctx => boardGame('pegs', ctx);
+export const mill = ctx => boardGame('mill', ctx);
+export const frogs = ctx => boardGame('frogs', ctx);
+
+// The three physical tables use one coordinate system and a fixed simulation
+// step. The state is independent of display density and animation frame rate.
+const W = 300, H = 320;
+const holes = [12, H / 2, H - 12].flatMap(y => [12, W - 12].map(x => ({ x, y })));
+const home = { x: 150, y: 82 };
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
+const disk = (x, y, side) => ({ x, y, side, vx: 0, vy: 0 });
+const radial = angle => [Math.sin(angle * Math.PI / 180), -Math.cos(angle * Math.PI / 180)];
+const bearing = (a, b) => Math.atan2(b.x - a.x, a.y - b.y) * 180 / Math.PI;
+const stopRate = 195;
+const timeStep = 1 / 120;
+const closest = (s, side) => Math.min(...s.balls.filter(b => b.side === side).map(b => distance(b, home)));
+
+export function clubSport(id, level, rng) {
+  const s = { id, level, seed: Math.floor(rng() * 4294967296), active: false, result: null,
+    score: [0, 0], turn: 1, shots: 0, angle: 0, power: 64, balls: [] };
+  if (id === 'rally') {
+    s.bottom = s.top = W / 2;
+    s.balls.push(disk(s.bottom, H - 35, 0));
+  } else if (id === 'pockets') {
+    s.radius = 10;
+    const cue = disk(W / 2, H - 72, 0);
+    s.balls.push(cue);
+    const count = Math.min(4, 1 + Math.floor(level / 2));
+    const first = level % 2 ? 0 : 1;
+    for (const k of [first, 1 - first, first + 2, 3 - first].slice(0, count)) {
+      const hole = holes[k];
+      const a = .52 + random(s) * .16;
+      s.balls.push(disk(cue.x + (hole.x - cue.x) * a, cue.y + (hole.y - cue.y) * a, k + 1));
+    }
+    s.angle = bearing(cue, s.balls[1]);
+  } else {
+    s.radius = 12;
+    s.power = 61;
+  }
+  return s;
+}
+
+function spawn(s) {
+  for (const y of [278, 250, 222]) {
+    for (const x of [150, 118, 182, 86, 214, 54, 246]) {
+      const shot = disk(x, y, s.turn);
+      if (s.balls.every(b => b.gone || distance(b, shot) > 2 * s.radius + 1)) return shot;
+    }
+  }
+}
+
+function curlingAim(s, uncertainty = 0) {
+  const b = spawn(s);
+  const target = { x: home.x + (random(s) - .5) * uncertainty, y: home.y + (random(s) - .5) * uncertainty };
+  return { angle: Math.round(bearing(b, target)), power: Math.round(distance(b, target) / 3) };
+}
+
+export function launchClub(s) {
+  if (s.active || s.result != null) return;
+  s.active = true;
+  s.shots++;
+  s.clock = 0;
+  if (s.id === 'rally') {
+    const ball = s.balls[0];
+    const sign = s.shots % 2 ? 1 : -1;
+    ball.vx = (126 + random(s) * 28) * sign;
+    ball.vy = -Math.min(253, 161 + s.level * 6);
+    return;
+  }
+  if (s.id === 'curls') {
+    if (s.turn === 2) Object.assign(s, curlingAim(s, Math.max(28, 93 - s.level * 4)));
+    s.balls.push(spawn(s));
+  }
+  const b = s.id === 'curls' ? s.balls.at(-1) : s.balls[0];
+  const speed = s.id === 'curls' ? Math.sqrt(2 * stopRate * 3 * s.power) : s.power * 5.8;
+  const [x, y] = radial(s.angle);
+  b.vx = x * speed;
+  b.vy = y * speed;
+}
+
+function rallyTick(s) {
+  const b = s.balls[0];
+  b.x += b.vx * timeStep;
+  b.y += b.vy * timeStep;
+  // Longer rallies gradually tire the opponent, keeping even high levels playable.
+  const speed = Math.min(172, 67 + 9 * s.level) * Math.max(.31, 1 - s.clock / 15) * timeStep;
+  const aim = b.vy < 0 ? b.x + Math.min(72, 10 + s.clock * 4) * Math.sin(s.clock * 5) : 150;
+  s.top = clamp(s.top + clamp(aim - s.top, -speed, speed), 34, W - 34);
+  let event;
+  if (b.x < 8 || b.x > W - 8) {
+    b.x = clamp(b.x, 8, W - 8);
+    b.vx *= -1;
+    event = 'wall';
+  }
+  const returning = b.vy > 0;
+  const center = returning ? s.bottom : s.top;
+  const away = returning ? H - b.y : b.y;
+  if (away <= 31 && away > 22 && Math.abs(b.x - center) <= (returning ? 49 : 40)) {
+    b.vy = (returning ? -1 : 1) * Math.min(295, Math.abs(b.vy) * 1.04);
+    b.vx = clamp((b.x - center) * 4.8 + b.vx * .33, -238, 238);
+    event = 'tap';
+  } else if (b.y > H + 6 || b.y < -6) {
+    const player = b.y < 0 ? 1 : 2;
+    s.score[player - 1]++;
+    s.last = player;
+    s.active = false;
+    if (s.score[player - 1] >= 3) s.result = player;
+    s.balls[0] = disk(s.bottom, H - 35, 0);
+    event = player === 1 ? 'good' : 'turn';
+  }
+  return event;
+}
+
+// Equal-mass impacts retain tangential velocity. Correct each overlap before
+// exchanging normal velocity so two nearly stationary stones don't vibrate.
+function collide(a, b, radius) {
+  const d = distance(a, b);
+  if (!d || d >= 2 * radius) return false;
+  const x = (b.x - a.x) / d, y = (b.y - a.y) / d;
+  const overlap = radius - d / 2;
+  a.x -= x * overlap;
+  a.y -= y * overlap;
+  b.x += x * overlap;
+  b.y += y * overlap;
+  const impulse = ((a.vx - b.vx) * x + (a.vy - b.vy) * y) * .965;
+  if (impulse <= 0) return false;
+  a.vx -= impulse * x;
+  a.vy -= impulse * y;
+  b.vx += impulse * x;
+  b.vy += impulse * y;
+  return impulse > 26;
+}
+
+export function tickClub(s) {
+  if (!s.active) return;
+  s.clock += timeStep;
+  if (s.id === 'rally') return rallyTick(s);
+  let event;
+  const edge = 12 + s.radius;
+  for (const [i, b] of s.balls.entries()) {
+    if (b.gone) continue;
+    b.x += b.vx * timeStep;
+    b.y += b.vy * timeStep;
+    const speed = Math.hypot(b.vx, b.vy);
+    const drag = speed < 5 ? 0 : 1 - stopRate * timeStep / speed;
+    b.vx *= drag;
+    b.vy *= drag;
+    if (s.id === 'pockets' && holes.some(hole => distance(b, hole) < 18)) {
+      b.gone = true;
+      event = i === 0 ? 'turn' : 'good';
+      continue;
+    }
+    if (b.x < edge || b.x > W - edge) {
+      b.x = clamp(b.x, edge, W - edge);
+      b.vx *= -.79;
+      if (speed > 36) event ??= 'wall';
+    }
+    if (b.y < edge || b.y > H - edge) {
+      b.y = clamp(b.y, edge, H - edge);
+      b.vy *= -.79;
+      if (speed > 36) event ??= 'wall';
+    }
+    for (let k = 0; k < i; k++) {
+      if (!s.balls[k].gone && collide(b, s.balls[k], s.radius)) event ??= 'tap';
+    }
+  }
+  if (s.balls.some(b => !b.gone && (b.vx || b.vy))) return event;
+  s.active = false;
+  if (s.id === 'pockets') {
+    const left = s.balls.filter(b => !b.gone && b.side).length;
+    if (!left) s.result = 1;
+    if (s.balls[0].gone) s.balls[0] = { ...spawn(s), side: 0 };
+    s.balls = s.balls.filter(b => !b.gone);
+    if (left) s.angle = bearing(s.balls[0], s.balls[1]);
+  } else {
+    if (s.shots >= 6) s.result = compare(Math.round(closest(s, 2)), Math.round(closest(s, 1)));
+    s.turn = 3 - s.turn;
+    s.angle = 0;
+    s.power = 61;
+  }
+  return event;
+}
+
+// Aim the cue at a point one ball diameter behind the target, on the line
+// from the pocket. Check the candidate against the same cushion physics.
+export function poolAim(s) {
+  const cue = s.balls[0], plans = [];
+  for (const ball of s.balls.slice(1)) {
+    for (const hole of holes) {
+      const d = distance(ball, hole);
+      const ghost = { x: ball.x + (ball.x - hole.x) * 20 / d, y: ball.y + (ball.y - hole.y) * 20 / d };
+      const alignment = ((ghost.x - cue.x) * (hole.x - ball.x) + (ghost.y - cue.y) * (hole.y - ball.y)) /
+        (distance(cue, ghost) * d);
+      if (alignment > .25) plans.push({ alignment, angle: bearing(cue, ghost), power: 75 });
+    }
+  }
+  plans.sort((a, b) => b.alignment - a.alignment);
+  for (const { angle } of plans) {
+    const test = { ...copy(s), angle, power: 75 };
+    launchClub(test);
+    while (test.active) tickClub(test);
+    if (test.balls.length < s.balls.length) return { angle, power: 75 };
+  }
+  return { angle: bearing(cue, s.balls[1]), power: 85 };
+}
+
+function svg(tag, attrs, ...children) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  node.append(...children);
+  return node;
+}
+const circle = (cx, cy, r, fill, attrs = {}) => svg('circle', { cx, cy, r, fill, ...attrs });
+const rect = (x, y, width, height, rx, fill) => svg('rect', { x, y, width, height, rx, fill });
+
+function playfield(id, title) {
+  const pool = id === 'pockets', rally = id === 'rally';
+  const field = svg('svg', { viewBox: '0 0 300 320', role: 'img', 'aria-label': title, class: 'club-field' },
+    rect(0, 0, W, H, 20, pool ? '#835033' : '#153e48'),
+    rect(9, 9, W - 18, H - 18, 11, pool ? '#286b57' : rally ? '#205774' : '#d9f2f2'));
+  if (pool) {
+    for (const hole of holes) field.append(circle(hole.x, hole.y, 10.5, '#081d21', { stroke: '#e2ba67', 'stroke-width': 2 }));
+  } else if (rally) {
+    field.append(svg('path', { d: 'M11 160 H289', stroke: '#d9e9db', 'stroke-width': 2, 'stroke-dasharray': '7,7' }),
+      circle(150, 160, 37, 'none', { stroke: '#b1d9d0' }));
+  } else {
+    field.append(rect(149, 12, 2, 296, 0, '#94bdbe'), rect(12, 81, 276, 2, 0, '#94bdbe'));
+    for (const [radius, color] of [[66, '#2980ad'], [49, '#fffdf7'], [32, '#d96743'], [13, '#fffdf7']]) {
+      field.append(circle(home.x, home.y, radius, color));
+    }
+  }
+  return field;
+}
+
+function sports(id, ctx) {
+  const { t, num, level, rng, state, root, sound, save, win } = ctx;
+  const rallyMode = id === 'rally', pool = id === 'pockets';
+  let s = state?.position?.id === id && state.position.level === level ? copy(state.position) : clubSport(id, level, rng);
+  let before = state?.before;
+  let paused = s.active, closed = false, frame, timer, lastTime, rest = 0;
+  const wrap = el('game');
+  wrap.classList.add('club-' + id);
+  const title = t(rallyMode ? ['راکت پایین برای شماست', 'Your paddle is at the bottom'] :
+    pool ? ['میز بیلیارد', 'Pool table'] : ['هدف کرلینگ', 'Curling target']);
+  const field = playfield(id, title);
+  const status = h('p', { class: 'club-prompt', role: 'status' });
+  const tally = el('tally'), controls = el('controls');
+  const sprites = svg('g', {});
+  field.append(sprites);
+  const action = act('', toggle, 'club-primary club-first');
+  wrap.append(status, tally, field, controls);
+  root.replaceChildren(wrap);
+  const knobs = {};
+  const slider = (key, label, min, max) => {
+    const output = h('span');
+    const input = h('input', { type: 'range', min, max, step: pool && key === 'angle' ? .1 : 1, value: s[key],
+      'aria-label': t(label), onInput: () => { s[key] = Number(input.value); paint(); }, onChange: persist });
+    knobs[key] = { output, input };
+    return h('label', { class: 'club-slider' }, t(label), input, output);
+  };
+  const sliders = rallyMode ? [] : [slider('angle', ['زاویه', 'Angle'], pool ? -180 : -40, pool ? 180 : 40),
+    slider('power', ['قدرت', 'Power'], 12, 100)];
+  const paintKnobs = () => {
+    for (const [key, { output, input }] of Object.entries(knobs)) {
+      const factor = pool && key === 'angle' ? 10 : 1;
+      input.value = Math.round(s[key] * factor) / factor;
+      output.textContent = num(Number(input.value)) + (key === 'angle' ? '°' : '%');
+    }
+  };
+
+  function persist() { save({ position: copy(s), before }); }
+  function paint() {
+    const nodes = [];
+    if (rallyMode) {
+      nodes.push(rect(s.bottom - 42, H - 24, 84, 10, 5, '#fee2a0'), rect(s.top - 34, 14, 68, 10, 5, '#f89377'));
+    }
+    const aiming = !rallyMode && !s.active && s.turn === 1 && s.result == null;
+    const balls = s.balls.slice();
+    if (aiming) {
+      const cue = pool ? balls[0] : spawn(s);
+      if (!pool) balls.push(cue);
+      const [x, y] = radial(s.angle);
+      const length = pool ? 380 : 3 * s.power;
+      nodes.push(svg('line', { x1: cue.x, y1: cue.y, x2: cue.x + length * x, y2: cue.y + length * y,
+        stroke: pool ? '#fcf6be' : '#18506b', 'stroke-width': 2.2, 'stroke-dasharray': '5 6' }));
+      if (!pool) nodes.push(circle(cue.x + length * x, cue.y + length * y, s.radius, 'none', { stroke: '#18506b', 'stroke-width': 2 }));
+      paintKnobs();
+    }
+    for (const ball of balls) {
+      if (ball.gone) continue;
+      const { x, y, side } = ball;
+      const radius = s.radius || 7;
+      const color = pool ? ['#fffef5', '#ffb43b', '#ec6550', '#9ccaff', '#f1a2da'][side]
+        : rallyMode ? '#ffffff' : side === 1 ? '#137c77' : '#f1952a';
+      nodes.push(circle(x, y + 2, radius, '#08222c55'), circle(x, y, radius, color, { stroke: '#123d3a', 'stroke-width': 1.5 }));
+      if (!pool && !rallyMode) {
+        nodes.push(circle(x, y, radius * .63, 'none', { stroke: '#fffdf1', 'stroke-width': 1.5 }),
+          rect(x - 5, y - 2.5, 10, 5, 2.5, side === 1 ? '#e8fff9' : '#743f1c'));
+      } else nodes.push(circle(x - radius * .34, y - radius * .4, radius * .3, '#ffffffbd'));
+    }
+    sprites.replaceChildren(...nodes);
+  }
+
+  function paddle(x) {
+    s.bottom = clamp(x, 43, W - 43);
+    if (!s.active) s.balls[0].x = s.bottom;
+    paint();
+  }
+  function aim(event) {
+    if (s.result != null || paused || s.turn !== 1 || (s.active && !rallyMode)) return;
+    const rect = field.getBoundingClientRect();
+    const point = { x: W * (event.clientX - rect.left) / rect.width, y: H * (event.clientY - rect.top) / rect.height };
+    if (rallyMode) paddle(point.x);
+    else {
+      const cue = pool ? s.balls[0] : spawn(s);
+      s.angle = clamp(pool ? bearing(cue, point) : Math.round(bearing(cue, point)), pool ? -180 : -40, pool ? 180 : 40);
+      if (!pool) s.power = clamp(Math.round(distance(cue, point) / 3), 12, 100);
+      paint();
+    }
+  }
+  field.addEventListener('pointerdown', event => {
+    field.setPointerCapture(event.pointerId);
+    aim(event);
+  });
+  field.addEventListener('pointermove', event => {
+    if (field.hasPointerCapture(event.pointerId) || (rallyMode && event.pointerType === 'mouse')) aim(event);
+  });
+  field.addEventListener('pointerup', () => { if (!s.active && s.result == null) persist(); });
+
+  function keydown(event) {
+    if (paused || s.result != null || document.querySelector('dialog[open]')) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      paddle(s.bottom + (event.key === 'ArrowLeft' ? -28 : 28));
+    }
+  }
+  if (rallyMode) window.addEventListener('keydown', keydown);
+
+  function tick(time) {
+    if (closed || paused) return;
+    if (document.hidden || document.querySelector('dialog[open]')) {
+      lastTime = null;
+      frame = requestAnimationFrame(tick);
+      return;
+    }
+    rest += Math.min((time - (lastTime ?? time)) / 1000, .05);
+    lastTime = time;
+    while (rest >= timeStep && s.active) {
+      const cue = tickClub(s);
+      if (cue) sound?.(cue);
+      if (cue === 'good') {
+        const rect = field.getBoundingClientRect();
+        ctx.burst?.(rect.x + rect.width / 2, rect.y + rect.height * .25, 'spark');
+      }
+      rest -= timeStep;
+    }
+    paint();
+    if (s.active) frame = requestAnimationFrame(tick);
+    else {
+      persist();
+      draw();
+    }
+  }
+
+  function toggle() {
+    if (closed || s.result != null) return;
+    if (s.active && !paused) {
+      paused = true;
+      cancelAnimationFrame(frame);
+    } else {
+      if (!s.active) {
+        if (s.turn === 1) before = copy(s);
+        launchClub(s);
+        sound?.('launch');
+      }
+      paused = false;
+      rest = 0;
+      lastTime = null;
+      frame = requestAnimationFrame(tick);
+    }
+    persist();
+    draw();
+  }
+
+  function draw() {
+    const done = s.result != null;
+    wrap.dataset.turn = done ? 'over' : s.turn === 2 ? 'computer' : 'you';
+    const promptText = done ? (s.result === 1 ? ['شما بردید!', 'You won!'] : s.result === 0 ? drawLabel : lostLabel)
+      : paused ? ['بازی متوقف شده است.', 'Paused. Resume when ready.']
+      : s.turn === 2 ? ['نوبت رایانه است…', 'Computer’s turn…']
+      : rallyMode ? s.active ? ['راکت پایین را حرکت دهید.', 'Move the bottom paddle.']
+        : s.last ? s.last === 1 ? ['یک امتیاز برای شما! سرویس بزنید.', 'Your point! Serve again.']
+          : ['امتیاز برای رایانه. سرویس بزنید.', 'Computer’s point. Serve again.']
+          : ['اولین نفر با سه امتیاز برنده است.', 'Serve and be first to three.']
+      : s.active ? ['در حال حرکت…', 'In motion…']
+      : pool ? ['برای نشانه‌گیری میز را لمس کنید.', 'Tap the table to aim your shot.']
+      : ['برای نشانه‌گیری هدف را لمس کنید.', 'Tap the rings to aim. Closest wins.'];
+    status.textContent = t(promptText);
+    if (rallyMode) tally.replaceChildren(scores(ctx, s.score));
+    else if (pool) tally.replaceChildren(pill(t(['توپ‌های رنگی', 'Balls left']), num(s.balls.length - 1)),
+      pill(t(['ضربه‌ها', 'Shots']), num(s.shots)));
+    else tally.replaceChildren(el('scores', playerNames.map((name, i) => {
+      const d = closest(s, i + 1);
+      return pill(counter(i + 1), t(name), Number.isFinite(d) ? num(Math.round(d)) : '–');
+    })), small(t(['فاصله تا مرکز · پرتاب', 'Distance to center · Throw']) + ' ' + num(Math.min(3, 1 + Math.floor(s.shots / 2))) + ' / ' + num(3)));
+    action.textContent = t(paused ? ['ادامه', 'Resume'] : s.active ? ['مکث', 'Pause'] :
+      rallyMode ? ['سرویس', 'Serve'] : pool ? ['ضربه', 'Shoot'] : ['پرتاب', 'Slide']);
+    const buttons = [];
+    if (done && s.result !== 1) {
+      buttons.push(act(t(replay), () => {
+        s = clubSport(id, level, rng);
+        before = null;
+        persist();
+        draw();
+      }, 'club-primary club-replay'));
+    } else if (!done && (s.turn === 1 || s.active)) {
+      if (rallyMode) {
+        buttons.push(act('←', () => paddle(s.bottom - 32), 'club-left', { 'aria-label': t(['چپ', 'Left']) }),
+          action, act('→', () => paddle(s.bottom + 32), 'club-right', { 'aria-label': t(['راست', 'Right']) }));
+      } else {
+        buttons.push(action);
+        if (!s.active) {
+          buttons.push(act(t(help), () => {
+            Object.assign(s, pool ? poolAim(s) : curlingAim(s));
+            sound?.('hint');
+            paint();
+            persist();
+          }, 'club-hint'));
+          if (before) buttons.push(act(t(undo), () => {
+            s = before;
+            before = null;
+            sound?.('undo');
+            persist();
+            draw();
+          }, 'club-undo'));
+        }
+      }
+    }
+    controls.replaceChildren(...(!done && !s.active && s.turn === 1 ? sliders : []), el('actions', buttons));
+    paint();
+    if (s.result === 1) win();
+    else if (!done && s.turn === 2 && !s.active) timer = setTimeout(toggle, 550);
+  }
+  draw();
+  return () => {
+    closed = true;
+    clearTimeout(timer);
+    cancelAnimationFrame(frame);
+    if (rallyMode) window.removeEventListener('keydown', keydown);
+  };
+}
+export const rally = ctx => sports('rally', ctx);
+export const pockets = ctx => sports('pockets', ctx);
+export const curls = ctx => sports('curls', ctx);

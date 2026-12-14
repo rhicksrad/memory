@@ -4,7 +4,11 @@ Run `npm test` and `npm run test:e2e`. Add `WEBKIT=1` to run the browser tours i
 
 | Area | Coverage |
 | --- | --- |
-| [Public arcade](../tests/arcade.mjs) | All twelve tiles, moves, language changes, help, saving, favorites, level selection, replay, new rounds, screen widths, accessibility and offline music with the test server shut down |
+| [Public arcade](../tests/arcade.mjs) | Every illustrated tile, moves, language changes, help, saving, favorites, level selection, replay, new rounds, screen widths, accessibility and offline music with the test server shut down |
+| [Cards and words](../tests/parlor.mjs) | Bilingual 320-pixel playthroughs, undo, hints, resume and completion at four difficulties |
+| [Table games](../tests/club.mjs) | Phone controls through to victory in both languages |
+| [Number puzzles](../tests/study.mjs) | Generated puzzles, solving, language changes and saved positions |
+| [Action games](../tests/fair.test.mjs) | Physics, timing and paths to victory |
 | [Board games](../tests/table.test.mjs) | Four-in-a-row directions, draws, captures, passing, extra turns, computer choices and restoration |
 | [Logic](../tests/logic.test.mjs) | Picture clue consistency and uniqueness, Sudoku solutions and solvable lantern boards |
 | [Garden](../tests/garden.test.mjs) | Generated paths and fills, moves, hints, save and restore |

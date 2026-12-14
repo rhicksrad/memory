@@ -1,6 +1,7 @@
 import { burst } from './flipbook.js';
 import { h } from './ui.js';
-import { games } from './game-list.js';
+import { games, shelves } from './game-list.js';
+import { endpaper, sceneProperties } from './illumination.js';
 import { glyph, illustration } from './tiles.js';
 import { bounce, slide, pour } from './leisure.js';
 import { nonogram, sudoku, lanterns } from './logic.js';
@@ -8,7 +9,12 @@ import { four, reversi, boxes } from './table.js';
 import { streams, maze, flood } from './garden.js';
 import { stopSpeech } from './narration.js';
 
-const players = { bounce, slide, pour, nonogram, sudoku, lanterns, four, reversi, boxes, streams, maze, flood };
+import * as parlor from './parlor.js';
+import * as fair from './fair.js';
+import * as club from './club.js';
+import * as study from './study.js';
+
+const players = { ...parlor, ...fair, ...club, ...study, bounce, slide, pour, nonogram, sudoku, lanterns, four, reversi, boxes, streams, maze, flood };
 
 // Stable boards across reloads, language changes and replays.
 function seeded(id, level) {
@@ -42,9 +48,11 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
     document.body.append(modal);
     modal.showModal();
   }
+  let category = 'all', lastPlayed;
   function home() {
     const list = [...games].sort((a,b) => Number(!!favorite(b)) - Number(!!favorite(a)));
-    const gallery = h('div',{class:'mosaic'}, list.map(game => {
+    const gallery = h('div',{class:'mosaic'});
+    function cover(game) {
       const progress = records.get(game.id);
       const tile = button(h('span', {class:'tile-content'},
         illustration(game.id),
@@ -52,13 +60,32 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
         favorite(game) && h('span',{class:'starred'},glyph('star')),
         progress.state && h('span',{class:'resume'},glyph('play')),
         progress.state && h('span',{class:'sr-only'},t(['ادامهٔ ', 'Resume ']) + stage(progress.level))),
-      () => play(game), 'tile', {'data-game':game.id});
+      () => { lastPlayed = game.id; play(game); }, 'tile', {'data-game':game.id});
       return tile;
-    }));
+    }
+    const options = [{id:'all',name:['همه','All games']}];
+    if (list.some(favorite)) options.push({id:'stars',name:['برگزیده‌ها','Favorites']});
+    else if (category === 'stars') category = 'all';
+    const select = h('select',{class:'shelves','aria-label':t(['گروه بازی‌ها','Game category']),
+      onChange:()=>{category=select.value; showShelf();}},
+      [...options,...shelves].map(({id,name})=>h('option',{value:id,selected:category===id},t(name))));
+    function showShelf() {
+      const shelf = shelves.find(s=>s.id === category);
+      const visible = category === 'stars' ? list.filter(favorite) :
+        shelf ? list.filter(game=>shelf.items.includes(game.id)) : list;
+      gallery.replaceChildren(...visible.map(cover));
+    }
+    showShelf();
     frame(title,home,[
       shortcuts(),
-      h('section',{class:'games'}, h('h2',{},t(['یک بازی انتخاب کنید','Choose a game'])), gallery),
+      h('section',{class:'games'},h('div',{class:'shelf-head'},
+        h('h2',{},t(['یک بازی انتخاب کنید','Choose a game'])),select), gallery),
     ],'welcome');
+    if (lastPlayed) {
+      const tile = gallery.querySelector('[data-game="'+lastPlayed+'"]');
+      if (tile && tile.getBoundingClientRect().bottom > innerHeight) tile.scrollIntoView({block:'center'});
+      lastPlayed = null;
+    }
   }
   function play(game) {
     const {id} = game;
@@ -112,6 +139,7 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
         button(close,dismiss,'primary')),'help'),
       button(glyph('again'),() => choose(level),'restart',{'aria-label':t(['از نو','Restart'])}),favoriteButton);
     frame(game.title,redraw,[toolbar,root],'playing');
+    document.body.style.setProperty('--game-paper',endpaper(games.indexOf(game)));
     if (state.effects) {
       audio.unlock();
       sound('open');
@@ -146,8 +174,11 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
         write(id,{level:level+1});
         timeout = setTimeout(() => {
           if (!root.isConnected) return;
+          const painting = h('div',{class:'miniature','aria-hidden':'true'});
+          const index = (games.indexOf(game)*17 + level - 1) % 120;
+          for (const [k,v] of Object.entries(sceneProperties(index))) painting.style.setProperty(k,v);
           popup(t(['آفرین!', 'Well done!']),
-            illustration(id),h('p',{},t(game.title) + ' · ' + stage(level) + ' ✓'),
+            painting,h('p',{},t(game.title) + ' · ' + stage(level) + ' ✓'),
             button(['مرحلهٔ بعد','Next level'],redraw,'primary'),
             button(['دوباره بازی کنید','Play again'], () => start(level)),
             button(['همهٔ بازی‌ها','All games'],home));

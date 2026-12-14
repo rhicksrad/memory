@@ -5,6 +5,10 @@
 @import 'leisure.css';
 @import 'table.css';
 @import 'garden.css';
+@import 'parlor.css';
+@import 'fair.css';
+@import 'club.css';
+@import 'study.css';
 @font-face {
   font-family: 'Fraunces';
   src: url('../assets/fonts/fraunces-var.woff2') format('woff2');
@@ -270,3 +274,66 @@ h1:focus,main:focus { outline:none; }
 .prefs .library { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
 .prefs .library button { height:100%; padding:10px 4px; }
 .prefs .with-icon { flex-direction:column; }
+
+/* The same Persian endpapers as the Farsi books. Keep the boards opaque. */
+.shelf-head { display:flex; align-items:center; justify-content:space-between; gap:6px; margin:12px 0; }
+.shelf-head h2 { margin:0; font-size:clamp(1rem,4.7vw,1.38rem); }
+.shelf-head h2::after { display:none; }
+.shelves {
+  font:700 .92rem/1.25 'Atkinson Hyperlegible',Vazirmatn,sans-serif;
+  border:1px solid var(--line); border-radius:22px; padding:7px 10px;
+  min-height:44px; max-width:45%; background-color:var(--paper); color:var(--ink);
+}
+.miniature {
+  margin:auto; width:min(100%,37vh,300px); aspect-ratio:1.78;
+  background:var(--art) var(--x) var(--y) / var(--w) var(--h) no-repeat;
+  box-shadow:0 0 0 2px #d7ab59,0 3px 9px #431f1633; border-radius:14px;
+}
+:root.illuminated body:has(#app:is(.playing,.welcome)) {
+  background:#073548 url('../assets/art/ketab/gol-o-morgh.webp') repeat;
+  background-size:clamp(320px,55vw,670px);
+}
+:root.illuminated body:has(.playing) { background-image:var(--game-paper); background-size:160px; }
+:root.illuminated #app:is(.playing,.welcome) {
+  min-height:100dvh; background:var(--sand);
+  box-shadow:0 0 0 2px #c99c4d,0 0 0 5px #142e42,0 0 32px #04262a88;
+}
+:root.illuminated #app:is(.playing,.welcome) {
+  --pad-r:max(clamp(10px,2vw,24px),env(safe-area-inset-right));
+  --pad-l:max(clamp(10px,2vw,24px),env(safe-area-inset-left));
+  padding-top:0;
+}
+.illuminated .welcome { --game-paper:url('../assets/art/ketab/gol-o-morgh.webp'); }
+.illuminated #app:is(.playing,.welcome) .bar {
+  position:relative; isolation:isolate; background-color:#09384b;
+  margin:0 calc(-1 * var(--pad-r)) 12px calc(-1 * var(--pad-l));
+  padding:calc(15px + env(safe-area-inset-top)) var(--pad-r) 15px var(--pad-l);
+  border-bottom:3px double #ebbb6b;
+}
+.illuminated #app:is(.playing,.welcome) .bar::before {
+  content:''; position:absolute; inset:0; z-index:-1;
+  background:var(--game-paper) center 48% / 420px;
+}
+.illuminated #app.playing .bar::before { background-size:124px; }
+.illuminated #app:is(.playing,.welcome) .bar h1 {
+  color:#fff8dc; text-shadow:0 1px 3px #082834;
+  border-radius:14px; background:#062b38ed; padding:7px 4px;
+  box-shadow:0 0 0 1px #f2cf7d9c;
+}
+.illuminated #app.welcome .bar h1 { flex:0 1 auto; margin-inline-end:auto; padding-inline:clamp(5px,2vw,19px); }
+.illuminated #app.welcome .mosaic { position:relative; isolation:isolate; }
+.illuminated #app.welcome .mosaic::before {
+  content:''; position:absolute; z-index:-1; inset:-8px calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l));
+  background:var(--game-paper) center top / 440px; opacity:.085;
+  mask-image:linear-gradient(transparent,#000 90px);
+}
+@media (max-width:380px) {
+  .shelves { font-size:.8rem; padding:6px; }
+  .shelf-head h2 { font-size:.96rem; }
+}
+@media (max-width:420px) {
+  .illuminated #app.welcome .hero .glyph { display:none; }
+}
+@media (max-width:350px) {
+  .illuminated #app.welcome .hero { font-size:.91rem; padding-inline:4px; }
+}

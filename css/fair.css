@@ -1,0 +1,84 @@
+.fair {
+  width:min(100%,412px);
+  margin:auto;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:11px;
+  text-align:center;
+  color:var(--ink);
+  font-size:clamp(17px,4.7vw,22px);
+  font-weight:700;
+  line-height:1.22;
+}
+.fair-status, .fair-actions, .fair-pad {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+}
+.fair-status { min-height:2.5em; text-wrap:balance; }
+.fair-status strong {
+  padding:5px 9px;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:20px;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.fair-stage {
+  position:relative;
+  overflow:hidden;
+  border-radius:20px;
+  box-shadow:0 0 0 2px var(--ink),0 4px #ce8b3b,0 9px 14px #402d191b;
+  background:#e8c890;
+}
+.fair canvas {
+  width:100%;
+  height:auto;
+  aspect-ratio:6/5;
+  display:block;
+}
+.fair .fair-hit {
+  display:block;
+  position:absolute;
+  padding:0;
+  border:0;
+  border-radius:9px;
+  background:transparent;
+  box-shadow:none;
+}
+.fair .fair-hit:focus-visible {
+  outline:4px solid white;
+  outline-offset:-5px;
+  box-shadow:inset 0 0 0 9px #15244b;
+}
+.fair-actions { flex-wrap:wrap; }
+.fair-actions:empty { display:none; }
+.fair-actions button {
+  padding:7px 14px;
+  min-width:54px;
+  min-height:48px;
+  border-radius:16px;
+  box-shadow:0 3px 0 var(--shade);
+}
+.fair-actions .fair-main, .fair-pad button {
+  background:var(--sea);
+  color:white;
+  border-color:var(--sea);
+}
+.fair-pad { direction:ltr; flex-basis:100%; }
+.fair-pad button { font-size:27px; line-height:1; }
+.fair-actions button:disabled { opacity:.54; }
+.fair-actions button:active:enabled, .fair-pad .fair-tip {
+  background:#ffdb77;
+  border-color:#743416;
+  color:#163839;
+  box-shadow:none;
+}
+.fair-pad .fair-tip { outline:3px solid var(--ink); outline-offset:1px; }
+.fair-catch .fair-actions, .fair-sails .fair-actions { direction:ltr; }
+@media (hover:hover) {
+  .fair-hit:enabled:hover:not(.fair-surface) { box-shadow:inset 0 0 0 3px #173e46aa; background:#fff2; }
+}
+.fair .fair-main, .fair .fair-pause { min-width:5.4em; }
+.fair-catch .fair-actions button, .fair-sails .fair-actions button { min-width:4.8em; padding-inline:8px; }

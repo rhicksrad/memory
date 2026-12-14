@@ -1,3 +1,7 @@
+import { clubGames } from './club-list.js';
+import { studyGames } from './study-list.js';
+import { parlorGames } from './parlor-list.js';
+import { fairGames } from './fair-list.js';
 // Each pair is [Farsi, English], matching the family book.
 export const games = [
   ['bounce', ['توپ جهنده', 'Bouncy Ball'],
@@ -24,4 +28,15 @@ export const games = [
     ['هر بار که فانوسی را لمس می‌کنید، خودش و همسایه‌هایش تغییر می‌کنند. همه را روشن کنید.', 'Tap a lantern to switch it and its neighbors on or off. Light them all.']],
   ['boxes', ['نقطه‌بازی', 'Dots & Boxes'],
     ['بین دو نقطه خط بکشید. با بستن هر مربع یک نوبت دیگر دارید. هر کس مربع بیشتری بگیرد برنده است.', 'Join two dots with a line. Finish a box to keep it and take another turn. Win more boxes than the computer.']],
+  ...parlorGames, ...fairGames, ...studyGames, ...clubGames,
 ].map(([id, title, help]) => ({id, title, help}));
+
+// One shelf per game. "All games" keeps the familiar first row in place.
+export const shelves = [
+  ['cards',['ورق','Cards'],'solitaire freecell spider pyramid pairs hearts spades colors'],
+  ['arcade',['سرگرمی','Arcade'],'bounce orchard flutter stack roll clouds fruit sand catch chimes echo balloons sails orbit rally pockets curls'],
+  ['puzzles',['معما','Puzzles'],'nonogram pour streams maze slide flood lanterns paint shapes safe regions bridges wires loops stars locks frogs pegs'],
+  ['numbers',['عددها','Numbers'],'sudoku doubles chain cages sums matchnum towers binary balance'],
+  ['board',['رومیزی','Board games'],'four reversi boxes chess gammon noughts draughts sow dice bones race capture knights queens mill'],
+  ['words',['واژه‌ها','Words'],'letters guess finder jumble portraits'],
+].map(([id,name,items])=>({id,name,items:items.split(' ')}));

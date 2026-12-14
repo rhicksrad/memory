@@ -114,3 +114,100 @@ export function illustration(id) {
   node.setAttribute('preserveAspectRatio','xMidYMid meet');
   return node;
 }
+
+// Small vector scenes for the rest of the library. Coordinates are in the
+// same 160 by 100 frame as the game covers above.
+const words=(x,y,label,size,color=navy) => '<text x="'+x+'" y="'+y+'" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="'+size+'" text-anchor="middle" fill="'+color+'">'+label+'</text>';
+const move=(x,y,scale,body)=>'<g transform="translate('+x+' '+y+') scale('+scale+')">'+body+'</g>';
+const plum='#704693', dark='#213952',leaf='#55a33f';
+const heart=path('M0 15L-14 1C-23 -10 -10 -21 0 -11C10 -21 23 -10 14 1Z',red);
+const spade=path('M0 -19Q-24 2 -12 8Q-7 12 -2 6L-6 15H6L2 6Q10 14 15 6Q21 0 0 -19',dark);
+const ace=(x,y,a,shape=heart,letter='A',bg=cream)=>rotate(a,slab(x-23,y-32,46,62,6,bg,'#24345255')+words(x-14,y-16,letter,15)+move(x,y+5,1,shape),x,y);
+const packet=(shape)=>ace(54,49,-19,spade)+ace(81,45,1,heart)+ace(103,54,14,shape);
+const marker=(x,y,text,c=cream,fg=navy,size=24)=>slab(x,y,size,size,4,c,'#24345266')+words(x+size/2,y+.76*size,text,.75*size,fg);
+function matrix(text,active=[],tilt=-5,shade=navy) {
+  const n=Math.sqrt(text.length),step=69/n;
+  return rotate(tilt,panel(shade)+times(text.length,i=>{
+    const on=active.includes(i);
+    return marker(46+i%n*step,14+Math.floor(i/n)*step,text[i]==='.'?'':text[i],on?yellow:cream,shade,step-1.3);
+  }));
+}
+const grid4=(c1,c2)=>panel('#714633')+times(16,i=>rect(45+i%4*17.8,13+Math.floor(i/4)*17.8,17.7,17.7,1,(i+Math.floor(i/4))%2?c1:c2));
+const gem=(x,y)=>path('M'+x+' '+(y-12)+'l10 12-10 12-10-12Z',red);
+const berry=(x,y,scale)=>move(x,y,scale,line('M0 -5Q0 -20 9 -24','#75432f',4)+path('M0 -15Q-17 -12 -18 -27Q-2 -28 0 -15',leaf)+chip(-5,1,13,red)+disk(6,1,13,red)+disk(-8,-4,4,'#fff5'));
+const cloud=(x,y,s=1)=>move(x,y,s,rect(-22,0,45,11,5,cream)+disk(-10,0,9,cream)+disk(4,-3,13,cream)+disk(15,2,7,cream));
+const wing=(x,y,s=1)=>move(x,y,s,path('M17 2L-24 -8L-12 10Q-6 21 11 12Z',navy)+disk(7,1,14,yellow)+path('M4 2Q-7 -12 -25 -9Q-15 12 4 2','#fa8355')+disk(11,-3,4,cream)+disk(12,-3,2,navy)+path('M19 -1L29 3L19 7',red));
+const frog=(x,y,c)=>move(x,y,.85,chip(-12,-9,11,c)+chip(12,-9,11,c)+rect(-24,-11,48,34,17,c)+disk(-11,-8,5,cream)+disk(11,-8,5,cream)+disk(-11,-7,3,navy)+disk(11,-7,3,navy)+line('M-11 6Q0 18 11 6',navy,2.6));
+const die=(x,y,a,c=cream,fg=navy)=>rotate(a,slab(x-19,y-19,38,38,7,c,'#3f346577')+chip(x,y,3.8,fg)+times(4,i=>disk(x-11+i%2*22,y-11+Math.floor(i/2)*22,3.2,fg)),x,y);
+const crown=(x,y,c)=>move(x,y,1,path('M-22 -12L-11 -1L0 -18L11 -1L22 -12L15 12H-15Z',c,'#a2582d',2)+rect(-17,11,34,6,3,c)+gem(0,1));
+const pawn=(x,y,s,c)=>move(x,y,s,disk(0,-15,10,c)+path('M-7 -8L-11 15H11L7 -8Z',c)+rect(-15,12,30,7,3,c)+rect(-10,-8,20,4,2,c));
+const clockFace=(x,y,r,c)=>disk(x,y,r+3,cream)+disk(x,y,r,c)+disk(x,y,r*.55,cream)+disk(x,y,r*.3,c);
+const scenes={
+  solitaire:()=>packet(heart),
+  freecell:()=>slab(40,15,80,33,5,'#126368','#20445d')+times(3,i=>rect(44+i*26,19,20,24,3,'#9fe2d8'))+ace(67,57,-12,heart)+ace(95,57,12,spade),
+  spider:()=>ace(73,47,-16,spade)+line('M96 11V43M80 39L119 63M79 64L117 38M77 50H122',navy,3)+disk(99,52,15,navy)+disk(94,49,4,cream)+disk(104,49,4,cream)+disk(94,49,2,navy)+disk(104,49,2,navy),
+  pyramid:()=>times(3,r=>times(r+1,i=>marker(67-r*14+i*28,10+r*24,[5,3,7,1,9][i+r],cream,r%2?red:navy,26))),
+  hearts:()=>ace(62,47,-14,heart,'3')+ace(94,49,13,heart,'A')+move(78,69,1.25,heart),
+  spades:()=>ace(60,50,-8,spade,'5')+ace(99,46,13,spade,'A')+shine(107,64,1.4),
+  colors:()=>ace(51,47,-20,disk(0,0,12,cream),'1',red)+ace(79,43,0,flower(0,0,13,cream),'2',sky)+ace(107,50,17,shine(0,0,1.9),'3',teal),
+  pairs:()=>ace(55,48,-10,flower(0,0,19,red),'')+ace(106,48,11,flower(0,0,19,red),''),
+  letters:()=>line('M44 21Q81 33 117 22','#794033',4)+times(4,i=>move(48+18*i,15,1,path('M0 8Q-18 2 -13 -10Q3 -10 0 8',leaf)))+times(3,i=>marker(33+32*i,39,'L_F'[i],i===1?yellow:cream,navy,30)),
+  guess:()=>matrix('HATC_ATAN',[3,5,7]),
+  finder:()=>matrix('SATBURCEN',[0,4,8])+line('M54 26L103 67','#ed4269aa',10),
+  jumble:()=>berry(80,31,1)+times(5,i=>rotate([7,-6,3,-7,8][i],marker(22+i*24,56,'PAELP'[i],cream,teal,22),34+i*24,66)),
+  portraits:()=>times(2,i=>move(57+i*47,53+(i?-6:5),.95,rect(-23,12,46,21,10,i?teal:plum)+disk(0,-4,21,i?'#e5a572':'#ffcd9f')+rect(-19,-37,38,24,12,i?yellow:navy)+rect(-25,-20,50,7,3,i?yellow:navy)+disk(-8,-3,3,navy)+disk(8,-3,3,navy)+line('M-5 8Q0 12 5 8',navy,2))),
+  chess:()=>rotate(-7,grid4(cream,'#c08960'))+pawn(63,54,1.6,navy)+pawn(102,50,1.5,cream)+crown(100,28,yellow),
+  gammon:()=>rotate(-4,slab(27,14,106,71,7,'#7d4030','#523341')+times(6,i=>path('M'+(33+16*i)+' 20l7 44 7-44Z',i%2?red:cream))+times(5,i=>chip(42+16*i,73,8,i%2?cream:navy)))+die(96,50,16),
+  orchard:()=>line('M45 72H71Q86 72 86 57T71 42H54Q41 42 41 29T54 16H69',teal,16)+disk(50,72,15,'#1c8e70')+disk(47,65,4,cream)+disk(47,65,2,navy)+line('M35 73L25 74',red,2)+berry(113,36,.94),
+  flutter:()=>cloud(45,64,.8)+cloud(114,22,.82)+wing(79,47,1.44),
+  stack:()=>times(5,i=>slab([40,46,40,45,54][i],73-i*16,80-i*5,13,4,colors[i],'#17354966')),
+  roll:()=>line('M30 24L73 52L119 31L101 79H49','#12556c',15)+line('M30 24L73 52L119 31L101 79H49',cream,10)+chip(69,34,17,red)+shine(59,22),
+  paint:()=>rotate(-8,panel(navy)+line('M54 23H105V72H57V46H80',red,14)+line('M54 23H105V72H57V46H80',yellow,8)+chip(80,46,11,cream)),
+  clouds:()=>cloud(43,73,.94)+cloud(103,47,1.1)+cloud(53,21,.78)+wing(100,27,.7),
+  fruit:()=>chip(78,58,26,'#ffc34f')+berry(107,63,1.22)+berry(55,35,1)+times(3,i=>chip(45+i*12,71-i%2*10,10,plum)),
+  shapes:()=>panel('#563f66')+times(16,i=>rect(45+i%4*17.8,13+Math.floor(i/4)*17.8,16.5,16.5,3,colors['1110240024402333'[i]]))+flower(119,72,17,cream),
+  sand:()=>rotate(9,path('M56 17H104Q104 42 84 49Q105 61 104 81H56Q55 61 76 49Q55 42 56 17',cream)+path('M60 27H100L80 48ZM59 78H101L80 60Z',yellow)+line('M80 48V60',yellow,3)+rect(50,10,60,9,4,navy)+rect(50,80,60,9,4,navy)),
+  catch:()=>times(3,i=>move(49+i*28,[34,14,29][i],1,path('M0 17Q-17 -5 5 -7Q24 16 0 17',[red,leaf,yellow][i])+line('M-3 20L5 2',cream,2)))+path('M40 55H120L108 84H52Z','#ae6935')+rect(36,51,88,10,4,yellow)+line('M51 69H109',yellow,4),
+  chimes:()=>rotate(-13,times(5,i=>slab(36+i*18,12+4*i,16,72-8*i,7,colors[i],'#13234566')+disk(44+i*18,21+4*i,2,cream)))+line('M108 83L72 47',cream,5)+chip(71,45,10,navy),
+  echo:()=>times(2,i=>move(55+i*50,51,1,chip(0,0,24,i?teal:plum)+line('M-2 7V-10L11 -13',cream,5)+disk(-7,8,7,cream))),
+  balloons:()=>times(3,i=>move([46,82,115][i],[46,28,46][i],1,line('M0 12L'+(i===0?27:i===2?-27:0)+' '+(i===1?61:43),'#fff8cb',2)+chip(0,0,19,colors[i])+words(0,7,i+1,20,i===1?navy:cream))),
+  sails:()=>disk(106,30,18,yellow)+path('M37 63H125L106 80H55Z',navy)+path('M78 12V59H39Z',cream)+path('M84 22V58H117Z',red)+line('M22 83Q42 77 62 83T102 83T142 83',cream,4),
+  orbit:()=>disk(78,49,25,'#f58055')+disk(83,44,18,yellow)+rotate(-20,'<ellipse cx="80" cy="49" rx="55" ry="17" fill="none" stroke="#fff4d5" stroke-width="4"/>'+chip(130,55,10,sky))+shine(44,23,1.2),
+};
+const pin=(x,y,c)=>disk(x,y,12,navy)+chip(x,y,10,c);
+const target=(x,y,c)=>disk(x,y,9,cream)+disk(x,y,5,c);
+const board=(c=teal)=>rotate(-4,slab(28,12,104,72,9,c,navy));
+Object.assign(drawings,scenes,{
+  doubles:()=>rotate(-10,marker(30,34,2,cream,navy,35))+rotate(6,marker(94,30,4,yellow,navy,40))+words(79,59,'+',24,cream),
+  chain:()=>line('M44 69L78 30L114 66',cream,9)+[0,1,2].map(i=>marker(28+i*35,i===1?13:51,i+1,colors[i],i===1?navy:cream,31)).join(''),
+  safe:()=>matrix('11.2.12.1',[0,1,3],6)+line('M83 57V24',navy,4)+path('M84 22L113 31L84 42Z',red),
+  regions:()=>rotate(-6,panel(navy)+rect(45,14,33,68,3,yellow)+rect(81,14,33,30,3,cream)+rect(81,47,33,35,3,sky)+words(62,57,8,26)+words(98,36,4,20)+words(98,72,4,22)),
+  cages:()=>matrix('1..4.3....2.3..1',[0,1,5,6,7,10],5)+line('M48 29H80V48H114',navy,3),
+  sums:()=>matrix('..6.7...2.31.1.4',[2,4,8,12],-4,plum),
+  bridges:()=>rotate(-6,line('M45 28H114V72H45ZM45 35H106',navy,4)+times(4,i=>chip(45+i%2*69,i<2?28:72,14,cream)+words(45+i%2*69,i<2?35:79,i<2?3:2,21))),
+  wires:()=>board(navy)+line('M49 34H85V69H114',red,9)+line('M48 64H61V49',yellow,9)+target(49,34,red)+target(114,69,red)+target(48,64,yellow)+target(61,49,yellow),
+  matchnum:()=>rotate(-12,marker(31,21,7,yellow,navy,43))+rotate(12,marker(84,22,3,cream,navy,43))+chip(79,69,20,teal)+words(79,77,10,22,cream),
+  towers:()=>times(3,i=>slab(37+i*30,64-23*i,27,20+23*i,4,colors[i],navy)+words(50+i*30,80-23*i,i+1,17,i===1?navy:cream)),
+  binary:()=>matrix('1010011010010110',[0,2,5,6,8,11,13,14],6),
+  loops:()=>board(cream)+line('M48 28H112V50H82V68H48Z',teal,7)+times(9,i=>disk(48+i%3*32,28+Math.floor(i/3)*21,4,navy)),
+  balance:()=>path('M61 84L80 44L99 84Z',navy)+rotate(-9,slab(28,47,104,8,4,cream,navy)+marker(35,17,6,red,cream,26)+marker(86,23,2,yellow)+marker(109,23,4,teal,cream)),
+  stars:()=>rotate(5,grid4('#194659','#21847a')+shine(54,39,2)+shine(90,21,2)+shine(72,74,2)+shine(107,57,2)),
+  locks:()=>line('M59 45V31A21 21 0 0 1 101 31V45',navy,13)+slab(41,37,78,46,10,yellow,'#824927')+times(3,i=>chip(56+i*24,59,10,[red,cream,teal][i])),
+  noughts:()=>rotate(-6,line('M66 11V85M94 11V85M39 36H121M39 63H121',cream,4)+times(3,i=>move(52+i*28,22+i*28,1,line('M-8 -8L8 8M-8 8L8 -8',red,6)))+clockFace(108,22,8,navy)+clockFace(52,78,8,navy)),
+  draughts:()=>rotate(-8,grid4('#d18e59','#ffe1a2')+times(6,i=>chip(54+([1,3,0,1,2,0][i])*18,22+[0,0,1,2,3,3][i]*17.6,8,i<3?navy:red))),
+  sow:()=>rotate(-7,slab(21,17,118,62,22,'#da9958','#7c413b')+times(8,i=>disk(43+i%4*25,34+Math.floor(i/4)*27,12,'#79402f')+times(3,j=>chip(39+i%4*25+[0,8,4][j],32+Math.floor(i/4)*27+[0,0,7][j],4,colors[(j+i)%5])))),
+  dice:()=>die(55,36,-19)+die(104,42,15,red,cream)+die(76,66,11,yellow),
+  bones:()=>times(2,i=>move(53+i*51,49,1,rotate(i?13:-12,slab(-19,-34,38,68,7,i?cream:navy,plum)+line('M-14 0H14',i?navy:cream,2)+times(4,j=>disk(-9+j%2*18,-25+Math.floor(j/2)*14,4,i?navy:cream))+disk(0,15,5,red),0,0))),
+  race:()=>rotate(-6,rect(27,63,105,18,5,cream)+times(5,i=>rect(30+i*21,67,16,10,2,colors[i])))+pawn(53,44,1.45,red)+die(101,38,12),
+  capture:()=>rotate(-4,panel('#e9b264')+times(4,i=>line('M49 '+(19+i*20)+'h60M'+(49+i*20)+' 19v60','#874829',2))+times(5,i=>chip([49,69,89,89,69][i],[39,19,59,39,39][i],9,i===4?navy:cream))),
+  knights:()=>rotate(4,grid4('#388284','#e4d19e'))+path('M59 69Q61 51 83 44L64 50L57 42L75 21L75 12Q110 23 102 70Z',navy,cream,2)+disk(78,33,3,cream)+rect(55,68,53,10,4,navy),
+  queens:()=>rotate(-5,grid4(plum,'#efb8a1'))+move(80,50,1.5,crown(0,0,yellow)),
+  pegs:()=>rotate(6,rect(27,27,106,44,8,navy)+rect(59,7,42,84,8,navy)+times(16,i=>{const x=31+i%5*20,y=19+Math.floor(i/5)*20;return i<5||i>14?'':chip(x+8,y,8,teal)})+chip(79,18,8,yellow)+disk(79,79,8,dark)),
+  mill:()=>rotate(-5,panel(cream)+line('M52 21H108V77H52ZM52 77L108 21M52 21L108 77M80 21V77M52 49H108',navy,3)+pin(52,21,red)+pin(80,49,red)+pin(52,49,teal)+pin(108,77,teal)),
+  frogs:()=>rect(20,68,120,10,5,teal)+frog(52,48,'#91d94f')+frog(108,42,yellow),
+  rally:()=>board(teal)+line('M80 18V80M56 40L103 60',cream,3)+slab(33,22,11,37,4,red,navy)+slab(115,42,11,37,4,yellow,navy)+chip(96,57,10,cream),
+  pockets:()=>rotate(-5,slab(20,12,120,72,12,'#854731',navy)+rect(27,18,106,60,7,teal)+times(4,i=>disk(30+i%2*100,i<2?22:75,7,dark))+chip(56,36,12,cream)+chip(89,58,15,dark)+disk(89,58,9,cream)+words(89,63,8,14)+chip(107,34,12,yellow)),
+  curls:()=>clockFace(98,45,31,red)+disk(98,45,11,sky)+rotate(-14,chip(55,60,20,navy)+chip(55,58,16,yellow)+rect(45,52,20,8,4,navy)),
+});
+const skies=Object.values(palettes);
+Object.keys(drawings).forEach((id,i)=>{palettes[id] ??= skies[(7*i+8+Math.floor(i/12))%12];});

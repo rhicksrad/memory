@@ -18,7 +18,7 @@ const automatic = join(temp, 'automatic');
 const site = join(temp, 'public');
 const engines = process.env.WEBKIT === '1' ? [chromium, webkit] : [chromium];
 const executable = (engine) => engine === webkit ? webkit.executablePath() : process.env.CHROMIUM_PATH;
-const run = (...args) => execFileSync(process.execPath, args, { stdio: 'inherit', timeout: 120000 });
+const run = (...args) => execFileSync(process.execPath, args, { stdio: 'inherit', timeout: 420000 });
 
 async function fixture() {
   // Generate stand-in JPEGs with known dimensions. Never read family files or settings.

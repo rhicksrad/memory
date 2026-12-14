@@ -33,21 +33,8 @@ I found **62 named activities** across releases. This is a historical inventory.
 
 ## What is playable in Memory
 
-Memory has its own 12 games, artwork, difficulty progression and scores or board states. It has no ads, tickets, paid retries or account setup for games. Its favorites and saves are local. It does not import the other app's scores.
+The [72 games in Memory](game-guide.md) use their own boards, artwork, sound, scoring and levels. Related names in the inventory often share one concept. Shape Garden covers block placement and line clearing, for example, and Spider uses a shorter one-suit deal. Games with opponents are designed for one player on one phone.
 
-| Look for | What to do |
-| --- | --- |
-| Bouncy Ball | Aim and launch, using the walls to clear the bricks. |
-| Nonograms | Paint groups of squares from row and column clues to reveal an illustration. |
-| Water Sort | Pour matching layers into tubes. Each color also has a symbol. |
-| Four in a Row | Drop pieces in a column to make a line before the computer. |
-| Flower Garden | Rotate paths to water the flowers. |
-| Mini Sudoku | Fill a four-by-four grid with the numbers one through four. |
-| Maze | Guide the ladybug to the flower. |
-| Sliding Tiles | Slide eight numbered pieces into order. |
-| Reversi | Bracket and flip the computer's pieces. |
-| Color Fill | Grow a colored patch from one corner until it covers the board. |
-| Lanterns | Light every lantern by toggling neighboring lights. |
-| Dots & Boxes | Complete squares and take extra turns against the computer. |
+Ten additions beyond the historical themes are Flower Garden, Lanterns, Bridges, Zeros and Ones, One Loop, Star Garden, Queens, Three Men’s Mill, Frog Crossing and Table Curling. Favorites and saves are local. All games are available immediately without ads, tickets, paid retries, account setup or daily assignments. Scores from other apps are not imported.
 
-These are original implementations of familiar mechanics. The game names in the inventory are references for identification. There is no claim of affiliation or exact equivalence.
+The game names in the historical inventory identify the references. There is no claim of affiliation or exact equivalence.

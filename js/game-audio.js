@@ -125,6 +125,12 @@ function perform(id, cue, step, instruments) {
   const root = roots[id] ?? 60;
   const note = offset => hz(root + offset);
   const pitch = note(0) * (1 + Math.random() * .05 - .025);
+  if (/^note[0-5]$/.test(cue)) {
+    const frequency = hz(60 + [0,2,4,7,9,12][Number(cue.at(-1))]);
+    glass(0,frequency,.185);
+    pluck(.01,frequency/2,.079);
+    return;
+  }
   switch (cue) {
     case 'open':
       pluck(0, note(0), .105);
@@ -227,6 +233,22 @@ function perform(id, cue, step, instruments) {
       wood(0, f * 2.15, .062);
       brush(0, 2250, 1080, .108, .117);
       wood(.073, f * 1.18, .097);
+      break;
+    case 'solitaire': case 'freecell': case 'spider': case 'pyramid':
+    case 'colors': case 'hearts': case 'spades': case 'pairs':
+      brush(0,2250,670,.115,.12);
+      wood(.048,f*.71,.095);
+      break;
+    case 'chess': case 'gammon': case 'mill': case 'draughts': case 'knights':
+    case 'sow': case 'pegs': case 'queens': case 'bones':
+      wood(0,f*1.14,.144);
+      wood(.032,f*.78,.072);
+      break;
+    case 'flutter': case 'clouds': case 'orbit': case 'balloons': case 'fruit':
+      drop(0,f*1.84,.12);
+      break;
+    case 'finder': case 'guess': case 'letters': case 'jumble': case 'portraits':
+      pluck(0,note([0,2,4,7,9][step%5]),.135);
       break;
     default:
       wood(0, f, .128);
