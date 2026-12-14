@@ -56,8 +56,26 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
     modal.showModal();
   }
   let category = 'all', lastPlayed;
+  // Keep the order separate from the boards. Finished games lose their
+  // state and drop out of this shelf without losing their next level.
+  const recent = Array.isArray(state.recentGames) ? state.recentGames : [];
+  function resumeCard(game) {
+    const { level } = records.get(game.id);
+    const art = state.art && !state.contrast &&
+      h('span',{class:'return-art','aria-hidden':'true'},illustration(game.id));
+    return button(h('span',{class:'return-line'},
+      h('span',{class:'return-play'},glyph('play')),
+      h('span',{class:'return-copy'},
+        h('span',{},t(['ادامهٔ بازی', 'Resume']) + ' · ' + stage(level)),
+        h('strong',{},t(game.title))),
+      art), () => play(game), 'game-return');
+  }
   function home() {
     const list = [...games].sort((a,b) => Number(!!favorite(b)) - Number(!!favorite(a)));
+    const rank = id => recent.includes(id) ? recent.indexOf(id) : games.length;
+    const active = list.filter(game => records.get(game.id).state)
+      .sort((a,b) => rank(a.id) - rank(b.id));
+    const resume = active.length > 0 && resumeCard(active[0]);
     const gallery = h('div',{class:'mosaic'});
     function cover(game) {
       const progress = records.get(game.id);
@@ -71,6 +89,8 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
       return tile;
     }
     const options = [{id:'all',name:['همه','All games']}];
+    if (active.length) options.push({id:'active',name:['نیمه‌تمام','In progress']});
+    else if (category === 'active') category = 'all';
     if (list.some(favorite)) options.push({id:'stars',name:['برگزیده‌ها','Favorites']});
     else if (category === 'stars') category = 'all';
     const select = h('select',{class:'shelves','aria-label':t(['گروه بازی‌ها','Game category']),
@@ -78,13 +98,15 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
       [...options,...shelves].map(({id,name})=>h('option',{value:id,selected:category===id},t(name))));
     function showShelf() {
       const shelf = shelves.find(s=>s.id === category);
-      const visible = category === 'stars' ? list.filter(favorite) :
+      if (resume) resume.hidden = category !== 'all';
+      const visible = category === 'active' ? active : category === 'stars' ? list.filter(favorite) :
         shelf ? list.filter(game=>shelf.items.includes(game.id)) : list;
       gallery.replaceChildren(...visible.map(cover));
     }
     showShelf();
     frame(title,home,[
       shortcuts(),
+      resume,
       h('section',{class:'games'},h('div',{class:'shelf-head'},
         h('h2',{},t(['یک بازی انتخاب کنید','Choose a game'])),select), gallery),
     ],'welcome');
@@ -96,6 +118,13 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
   }
   function play(game) {
     const {id} = game;
+    if (recent[0] !== id) {
+      const previous = recent.indexOf(id);
+      if (previous !== -1) recent.splice(previous,1);
+      recent.unshift(id);
+      state.recentGames = recent;
+      save();
+    }
     const sound = cue => { if (state.effects) audio.play(id,cue); };
     const progress = records.get(id);
     const {level} = progress;

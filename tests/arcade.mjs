@@ -72,6 +72,7 @@ async function check(engine, server) {
     await page.goto(base + '#/session');
     await $('.hero').waitFor();
     assert.equal(await $('.tile').count(), 80);
+    assert.equal(await $('.game-return').count(), 0);
     assert.equal(await $('.welcome .library, .welcome .pillbox-link, .daily').count(),0);
     await page.getByText('Choose a game').waitFor();
     await inspect('home', true);
@@ -155,7 +156,18 @@ async function check(engine, server) {
         await $('.shelves').selectOption('all');
       }
       await page.reload();
-      await enter(id);
+      if (id === 'nonogram') {
+        await $('.game-return').getByText(game.title[1]).waitFor();
+        await $('.shelves').selectOption('active');
+        assert.equal(await $('.game-return').isVisible(), false);
+        assert.equal(await $('.tile').first().getAttribute('data-game'), id);
+        assert.equal(await $('.tile:not(:has(.resume))').count(), 0);
+        await $('.shelves').selectOption('all');
+        await $('.game-return').click();
+        await $('.game-area').waitFor();
+        assert.equal(await $('header h1').innerText(), game.title[1]);
+        assert.deepEqual(await progress(), first);
+      } else await enter(id);
       assert.equal(await $('.favorite').getAttribute('aria-pressed'),'true');
       await $('.favorite').click();
       await $('.level').click();

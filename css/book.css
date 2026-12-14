@@ -353,3 +353,48 @@ h1:focus,main:focus { outline:none; }
 @media (max-width:350px) {
   .illuminated #app.welcome .hero { font-size:.91rem; padding-inline:4px; }
 }
+
+/* A bookmark for the most recent unfinished board. */
+.welcome .game-return {
+  width:100%; padding:10px clamp(10px,2.6vw,20px); margin:5px 0 1px;
+  text-align:start; border-radius:17px; background:var(--card);
+  box-shadow:0 2px 0 var(--shade);
+}
+.return-line {
+  display:flex; width:100%; min-width:0; align-items:center;
+  gap:clamp(10px,3vw,20px); overflow-wrap:anywhere;
+}
+.return-play {
+  display:grid; flex:none; place-items:center; width:40px; height:40px;
+  background:var(--sea); color:white; border-radius:50%;
+}
+.return-play .glyph { width:21px; height:21px; }
+.return-copy { flex:1; display:grid; gap:3px; min-width:0; }
+.return-copy span { font-size:.79rem; color:var(--muted); line-height:1.28; }
+.return-copy strong { font:650 clamp(1rem,4.8vw,1.32rem)/1.18 Fraunces,Vazirmatn,serif; }
+.return-art {
+  width:clamp(84px,26%,126px); flex:none; overflow:hidden;
+  border-radius:10px;
+  box-shadow:0 0 0 2px #edbf70,0 0 0 4px #052832,0 0 0 5px #ddd0975c;
+}
+.illuminated .welcome .game-return {
+  color:#fffbed; border-color:#be8f3e;
+  background:linear-gradient(95deg,#092e39f7,#0c4647e8),var(--game-paper) center / 370px;
+  box-shadow:inset 0 0 0 3px #0e3440,inset 0 0 0 4px #e6be7359,0 2px 4px #172e321f;
+}
+.illuminated .return-copy span { color:#ffdc96; }
+.illuminated .return-play {
+  background:#ffda91; color:#093c41;
+  box-shadow:0 0 0 2px #0a383f,0 0 0 3px #d0a453af;
+}
+.illuminated .welcome .shelves { border-color:#bf9a5f; box-shadow:0 2px 0 var(--shade); }
+.illuminated .welcome .tile { border-color:#b7955d7a; }
+.contrast .return-play { color:black; background:white; }
+@media (max-width:370px) {
+  .return-play { width:34px; height:34px; }
+  .return-copy span { font-size:.73rem; }
+  .return-art { width:74px; }
+}
+@media (max-width:480px) {
+  .large .return-art { display:none; }
+}
