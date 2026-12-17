@@ -277,7 +277,32 @@ async function boot() {
   }
   if (!b && location.hash === '#family') importPage();
   if ('serviceWorker' in navigator && location.protocol === 'https:')
-    navigator.serviceWorker.register('sw.js', {type:'module',updateViaCache:'none'}).catch(() => {});
+    navigator.serviceWorker.register('sw.js', {type:'module',updateViaCache:'none'}).then(applyUpdates).catch(() => {});
+}
+// A new release waits while a game is open, so a board is never swapped
+// mid-play. A phone's Home Screen app is rarely closed for good, so waiting
+// for every window to close could hold an update back for weeks. Instead the
+// new release takes over, and the page reloads, once the player is back on
+// Home with nothing open. Coming back to the app also checks for a release.
+function applyUpdates(reg) {
+  // A first visit gains its worker without a reload; later releases reload.
+  let claimed = !!navigator.serviceWorker.controller, reloading = false;
+  const idle = () => !document.querySelector('.game-area, dialog[open]') && document.visibilityState === 'visible';
+  const tryApply = () => {
+    if (reg.waiting && claimed && idle()) reg.waiting.postMessage({type:'apply-update'});
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!claimed) { claimed = true; return; }
+    if (reloading) return;
+    reloading = true;
+    location.reload();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') reg.update().catch(() => {});
+    tryApply();
+  });
+  setInterval(tryApply, 4000);
+  tryApply();
 }
 window.addEventListener('pagehide',stop);
 if (source) boot();
