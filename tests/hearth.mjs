@@ -112,10 +112,12 @@ try {
         assert.ok(top < 568, id + ' starts at ' + Math.round(top) + 'px');
         const portrait = await page.locator(art[id]).first().evaluate(el => el.getBoundingClientRect().top);
         assert.ok(portrait > top, id + ' portrait follows the action');
+        // The card readers shuffle first, even with reduced motion.
+        if (id === 'tarot' || id === 'avalon') await page.locator(marked[id] + '[data-fan]').first().waitFor();
         const before = await page.locator('.game-area').innerText();
         for (let i = 0; i < steps; i++) {
           await page.locator(marked[id]).first().click();
-          await page.waitForTimeout(id === 'tarot' || id === 'avalon' ? 250 : 900);
+          await page.waitForTimeout(id === 'tarot' || id === 'avalon' ? 700 : 900);
         }
         const reading = await page.locator('.game-area').innerText();
         assert.ok(reading.length > 400 && reading !== before, id + ' should show a reading');

@@ -438,7 +438,7 @@ export function tarot(ctx) {
     synth.play('shuffle');
     lastTurned = -1;
     fx.reset();
-    if (animate && !reduceMotion) {
+    if (animate) {
       shuffling = true;
       persist();
       fx.shuffle();
@@ -504,14 +504,6 @@ export function tarot(ctx) {
     if (picked.length < sp.count) return;
     const unturned = picked.map((p, i) => ({ p, i })).filter(({ p }) => !p.turned);
     if (!unturned.length) return;
-    if (reduceMotion) {
-      lastTurned = picked.length - 1;
-      picked = picked.map((p) => ({ ...p, turned: true, justTurned: false }));
-      synth.play('flip');
-      persist();
-      render();
-      return;
-    }
     unturned.forEach(({ i }, order) => {
       const tid = setTimeout(() => {
         if (!left) turnSlot(i);
@@ -1509,7 +1501,7 @@ export function tarot(ctx) {
   }
 
   // The reader deals a fresh fan when the table opens.
-  if (view === 'table' && !picked.length && !reduceMotion) triggerShuffleDeal(true);
+  if (view === 'table' && !picked.length) triggerShuffleDeal(true);
   else render();
 
   if (view === 'reading' && picked.length && !aiReading && LIVE_ORACLE && navigator.onLine !== false) {
