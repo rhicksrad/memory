@@ -835,7 +835,7 @@ export function avalon(ctx) {
       : !donePicking ? { run: fate, label: t(['برایم برگزین', 'Choose for me']) }
         : !doneTurning ? { run: turnAll, label: t(['همه را برگردان', 'Turn them all']), first: true }
           : { run: openReading, label: t(['برایم بخوان', 'Read them to me']), first: true };
-    const prompt = seat(keeperLine(), !shuffling && !donePicking && !asking ? 'offer' : 'idle', reader);
+    const prompt = seat(keeperLine(), shuffling || asking ? 'idle' : picked.some((p) => p.turned) ? 'speak' : 'offer', reader);
 
     const slotsCls = 'avl-slots avl-slots-' + sp.count;
     const slots = h('div', { class: slotsCls },
