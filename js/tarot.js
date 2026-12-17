@@ -1,4 +1,5 @@
 import { h } from './ui.js';
+import { dealer } from './dealer.js';
 import { TAROT_DECK } from './tarot-deck.js';
 
 const JOURNAL_KEY = 'keep-in-mind-tarot-journal-v1';
@@ -1443,6 +1444,10 @@ export function tarot(ctx) {
     );
   }
 
+  // The reader who deals, speaks and reacts. See dealer.js.
+  const fx = dealer({ shell, prefix: 'trt', t, num, reduceMotion,
+    guide: () => ({ src: new URL(`../assets/art/tarot/${TAROT_COUNCIL[councilIdx % TAROT_COUNCIL.length].file}`, import.meta.url).href }) });
+
   function render() {
     const body = view === 'reading'
       ? renderReadingView()
@@ -1454,7 +1459,9 @@ export function tarot(ctx) {
             ? renderJournalView()
             : renderTableView();
     const modal = renderInspectModal();
+    fx.watch();
     shell.replaceChildren(renderTopBar(), body, ...(modal ? [modal] : []));
+    fx.play();
   }
 
   render();
@@ -1469,5 +1476,6 @@ export function tarot(ctx) {
     clearTimers();
     stopMusic();
     synth.close();
+    fx.stop();
   };
 }
