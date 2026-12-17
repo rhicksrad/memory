@@ -10,7 +10,14 @@ export function h(tag, attrs = {}, ...children) {
     if (v === null || v === undefined || v === false) continue;
     if (k === 'class') el.className = v;
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'style' && typeof v === 'object') {
+      // Custom properties ('--cols') are ignored by plain assignment. Without this
+      // every grid sized by one fell back to its default width.
+      for (const [name, value] of Object.entries(v)) {
+        if (name.startsWith('--')) el.style.setProperty(name, value);
+        else el.style[name] = value;
+      }
+    }
     else el.setAttribute(k, v === true ? '' : v);
   }
   for (const c of children.flat(Infinity)) {

@@ -38,12 +38,21 @@ try {
         if (await close.count()) await close.click();
       };
       // Play a hearth game to its first recorded win with the given step.
-      const finish = async (id, step, limit) => {
+      const finish = async (id, step, limit, top = false) => {
         await open(id);
+        if (top) {
+          // The fullest stage of the game: more dishes, a three-layer board,
+          // a 10 by 8 carpet, turned-round proverbs and two hidden treats.
+          await page.locator('.game-tools .level').click();
+          await page.locator('.level-picker button').last().click();
+          if (await page.locator('.game-dialog[open] .primary').count()) await page.locator('.game-dialog .primary').click();
+          await page.locator('.level').getByText('Level 25').waitFor();
+        }
         await fits(id);
         assert.equal(await page.locator('.game-tools .level').count(), 1, id + ' keeps its level');
-        for (let i = 0; i < limit && !(await wins(id)); i++) await step();
-        assert.equal(await wins(id), 1, id + ' should finish a round');
+        const before = await wins(id);
+        for (let i = 0; i < limit && (await wins(id)) === before; i++) await step();
+        assert.equal(await wins(id), before + 1, id + (top ? ' at its top stage' : '') + ' should finish a round');
         await fits(id + ' after a win');
         await dismiss();
       };
@@ -56,10 +65,42 @@ try {
         if (!(await page.locator('.is-hint').count())) await page.getByRole('button', { name: 'Gentle Hint' }).click();
         await page.locator('.is-hint').first().click();
       }, 120);
+      const weave = () => page.getByRole('button', { name: /Weave One Thread/ }).click();
+      const match = async () => {
+        if (!(await page.locator('.is-hint').count())) await page.getByRole('button', { name: 'Gentle Hint' }).click();
+        await page.locator('.is-hint').first().click();
+      };
+      await finish('tahdig', first, 80, true);
+      await finish('proverbs', first, 80, true);
+      await finish('teatable', first, 80, true);
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('arcade-v1-garden-teatable') || '{}').level > 1), true);
+      // The loom really is eight knots wide: the left half and the right half share each row.
+      await open('carpet');
+      await page.locator('.game-tools .level').click();
+      await page.locator('.level-picker button').last().click();
+      if (await page.locator('.game-dialog[open] .primary').count()) await page.locator('.game-dialog .primary').click();
+      await page.locator('.level').getByText('Level 25').waitFor();
+      const loom = await page.locator('.hrt-loom-grid').evaluate(el => ({
+        columns: getComputedStyle(el).gridTemplateColumns.split(' ').length,
+        knots: el.querySelectorAll('.hrt-knot').length,
+        tops: new Set([...el.querySelectorAll('.hrt-knot')].slice(0, 8).map(k => Math.round(k.getBoundingClientRect().top))).size,
+      }));
+      assert.deepEqual(loom, { columns: 8, knots: 80, tops: 1 });
+      await finish('carpet', weave, 120, true);
+      await finish('mahjong', match, 200, true);
+      await open('mahjong');
+      const board = await page.locator('.hrt-mj-board').evaluate(el => {
+        const tiles = [...el.querySelectorAll('.hrt-mj-tile')].map(t => t.getBoundingClientRect());
+        return { ratio: el.clientWidth / el.clientHeight, tiles: tiles.length, tall: Math.min(...tiles.map(r => r.height)) };
+      });
+      // 48 tiles in a 10 by 12 field, each tall enough to show its picture and name.
+      assert.equal(board.tiles, 48);
+      assert.ok(board.ratio < 0.9 && board.tall >= 48, JSON.stringify(board));
       // Tile names stay readable on the smallest phone.
       await open('mahjong');
       const sizes = await page.locator('.hrt-mj-name').evaluateAll(nodes => nodes.map(n => parseFloat(getComputedStyle(n).fontSize)));
-      assert.ok(sizes.length && Math.min(...sizes) >= 14, 'tile names at ' + Math.min(...sizes) + 'px');
+      // 14px on the roomy boards, never under 11.5px on the 48-tile board.
+      assert.ok(sizes.length && Math.min(...sizes) >= 11.5, 'tile names at ' + Math.min(...sizes) + 'px');
 
       for (const [id, steps] of Object.entries(readings)) {
         await open(id);
