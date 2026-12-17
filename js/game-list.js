@@ -98,7 +98,7 @@ const aliases = {
   noughts: ['noughts and crosses','tic tac toe'],
   four: ['4 in a row','connect four','connect 4'],
   boxes: ['dots and boxes'], draughts: ['draughts'], pockets: ['billiards'],
-  solitaire: ['klondike'], slide: ['sliding puzzle'], bounce: ['brick breaker'],
+  slide: ['sliding puzzle'], bounce: ['brick breaker'],
 };
 const searchKey = text => normalized(text)
   .replace(/[۰-۹٠-٩]/g, digit => digit.charCodeAt(0) % 16)

@@ -698,7 +698,7 @@ export function rumi(ctx) {
 
     return h('div', { class: 'rum-stage' },
       h('p', { class: 'rum-invocation', dir: 'rtl', lang: 'fa' },
-        'بشنو از نی چون حکایت می‌کند · از جدایی‌ها شکایت می‌کند'),
+        'بشنو این نی چون شکایت می‌کند · از جدایی‌ها حکایت می‌کند'),
       h('div', { class: 'rum-wish-wrap' },
         h('label', { class: 'sr-only', for: wishId }, t(['اندیشه یا پرسش شما', 'Your thought or longing'])),
         wishInput,
