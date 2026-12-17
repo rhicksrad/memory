@@ -59,6 +59,22 @@ The Home button shows **Check reminders** if the app cannot verify an existing d
 
 The device keeps checkmarks locally. Notifications may be delayed, suppressed or lost. For a retired device, turn reminders off while online before clearing its storage. Rolling back Pages or changing the pairing key does not cancel a schedule already stored on the Worker.
 
+## Announcing new games
+
+`node tools/announce-games.mjs` asks the reminder Worker to push a “new games” notice to every subscribed phone. Set `ANNOUNCE_KEY` on the Worker (24 characters or more) and pass the same value with `BELL_ORIGIN` to the tool. Try `--dry-run` first.
+
+A push carries no text, so the phone asks the Worker what it meant. Three rules keep an announcement from ever looking like a pill reminder, or the other way round:
+
+- The Worker refuses to announce within ten minutes of anyone’s scheduled reminder and answers `409 reminder_window`. Wait and run the tool again.
+- Every scheduled reminder withdraws the active announcement before it is sent.
+- While an announcement is active, the phone shows it for every push, quietly after the first time. It falls back to the reminder only when the Worker says nothing is active or cannot be reached after two tries.
+
+A **Send a test** from the app during an active announcement therefore shows the games notice. Wait for the announcement to expire (30 minutes by default) before testing reminders.
+
+`new-games.json` ships with every release. When a phone with notifications updates to a release with a new `id`, it shows that notice once on its own, without a push.
+
+A reminder stays due for five minutes. If the push service fails or a scheduler minute is skipped, the next minute sends it. `GET /health` stops advancing `lastTick` while a delivery is failing.
+
 ## Release and restore
 
 Use a dedicated Cloudflare Pages Direct Upload project. Deploy the contents of the release folder at the site root including _headers. Associate the desired custom domain in Pages. Verify HTTPS on the final hostname, a locked page on a clean device, and the absence of unexpected third-party scripts before using a real link. Keep the Pages subdomain and all previews locked too. The release contains encrypted book.bin and public code, without the key.

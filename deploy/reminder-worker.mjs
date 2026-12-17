@@ -125,6 +125,8 @@ function reply(status, data) {
 const ok = () => reply(200, { ok: true });
 const bad = () => reply(400, { error: 'invalid' });
 const denied = () => reply(403, { error: 'denied' });
+// No announcement within this many minutes of anyone's scheduled reminder.
+const QUIET_MINUTES = 10;
 const timesOK = (times) =>
   Array.isArray(times) &&
   (times.length === 1 || times.length === 2) &&
@@ -205,7 +207,18 @@ async function request(req, db, env = {}) {
     )
       return bad();
     await init(db);
-    const { results } = await db.prepare('SELECT id,url FROM subscriptions').all();
+    const { results } = await db.prepare('SELECT id,url,a,b FROM subscriptions').all();
+    // A push carries no payload, so the phone cannot tell an announcement from
+    // a pill reminder that is still in transit. Keep the two well apart.
+    const minutes = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+    const nowMinutes = minutes(timeAt(Date.now()));
+    const gap = (hhmm) => {
+      const d = Math.abs(minutes(hhmm) - nowMinutes);
+      return Math.min(d, 1440 - d);
+    };
+    const nearest = Math.min(Infinity, ...results.flatMap(({ a, b }) => [a, b].filter(Boolean).map(gap)));
+    if (nearest <= QUIET_MINUTES)
+      return reply(409, { error: 'reminder_window', retryAfterSeconds: (QUIET_MINUTES - nearest + 1) * 60 });
     if (dryRun) {
       return reply(200, {
         ok: true,
@@ -315,34 +328,50 @@ function timeAt(ms) {
   const fixed = new Date(ms - 7 * 3600000).toISOString().slice(11, 16);
   return local === fixed ? local : fixed;
 }
+// A reminder stays due for five minutes. Each tick also looks back over that
+// window, so a skipped cron minute or a failed delivery is tried again.
+const WINDOW = 300000;
 async function tick(db, scheduledTime) {
   await init(db);
   const now = Date.now();
   const slot = Math.floor(scheduledTime / 60000) * 60000;
-  if (!Number.isFinite(slot) || slot > now || now - slot >= 300000) return;
-  const at = timeAt(slot);
-  const { results } = await db
-    .prepare('SELECT id,url FROM subscriptions WHERE (a=? OR b=?) AND since<=? AND last<?')
-    .bind(at, at, slot, slot)
-    .all();
-  if (results.length > 0) {
+  if (!Number.isFinite(slot) || slot > now || now - slot >= WINDOW) return;
+  let failed = false;
+  // Oldest first, so a late morning reminder never hides behind a newer one.
+  for (let due = slot - WINDOW + 60000; due <= slot; due += 60000) {
+    const at = timeAt(due);
+    const { results } = await db
+      .prepare('SELECT id,url,last FROM subscriptions WHERE (a=? OR b=?) AND since<=? AND last<?')
+      .bind(at, at, due, due)
+      .all();
+    if (!results.length) continue;
     // Scheduled medication reminders always take priority over any active game announcement.
     await db.prepare("DELETE FROM configuration WHERE name='announcement'").run();
+    const outcomes = await Promise.allSettled(
+      results.map(async ({ id, url, last }) => {
+        // Claim once before delivery. Re-check against concurrent edits or removals.
+        const claim = await db
+          .prepare(
+            'UPDATE subscriptions SET last=? WHERE id=? AND url=? AND (a=? OR b=?) AND since<=? AND last<? RETURNING id',
+          )
+          .bind(due, id, url, at, at, due, due)
+          .first();
+        if (!claim) return;
+        let status = 502;
+        try {
+          status = await deliver(db, id, url);
+        } catch {
+          // A network error counts as a failed delivery.
+        }
+        if (status !== 502) return;
+        // Release the claim so the next minute can try this reminder again.
+        await db.prepare('UPDATE subscriptions SET last=? WHERE id=? AND last=?').bind(last, id, due).run();
+        throw Error();
+      }),
+    );
+    if (outcomes.some((r) => r.status === 'rejected')) failed = true;
   }
-  const outcomes = await Promise.allSettled(
-    results.map(async ({ id, url }) => {
-      // Claim once before delivery. Re-check against concurrent edits or removals.
-      const claim = await db
-        .prepare(
-          'UPDATE subscriptions SET last=? WHERE id=? AND url=? AND (a=? OR b=?) AND since<=? AND last<? RETURNING id',
-        )
-        .bind(slot, id, url, at, at, slot, slot)
-        .first();
-      if (!claim) return;
-      if ((await deliver(db, id, url)) === 502) throw Error();
-    }),
-  );
-  if (outcomes.some((r) => r.status === 'rejected')) throw Error();
+  if (failed) throw Error();
   await db
     .prepare(
       "INSERT INTO configuration(name,value) VALUES ('tick',?) ON CONFLICT(name) DO UPDATE SET value=excluded.value WHERE CAST(value AS INTEGER)<CAST(excluded.value AS INTEGER)",

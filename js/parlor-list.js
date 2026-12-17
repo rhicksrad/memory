@@ -1,5 +1,5 @@
 export const parlorGames = [
-  ['solitaire',['پاسور تک‌نفره','Solitaire'],
+  ['solitaire',['ورق تک‌نفره','Solitaire'],
     ['خال‌ها را از آس به بالا جمع کنید. روی میز کارت‌ها را با رنگ‌های یکی در میان، از بزرگ به کوچک بچینید. برای ورق تازه، دسته را بزنید.', 'Build each suit from the ace up. On the table, stack cards down in alternating colors. Tap the pack for another card.']],
   ['freecell',['خانه‌های آزاد','FreeCell'],
     ['خال‌ها را از آس به بالا جمع کنید. برای کنار گذاشتن یک ورق از خانهٔ آزاد استفاده کنید. روی میز رنگ‌ها یکی در میان و عددها نزولی‌اند.', 'Bring each suit home from the ace up. Park one card in each free space. Stack down in alternating colors on the table.']],
@@ -9,7 +9,7 @@ export const parlorGames = [
     ['دو ورق آزاد را انتخاب کنید که جمع‌شان ده شود. از دسته برای دیدن ورق‌های دیگر استفاده کنید. هرم را خالی کنید.', 'Choose two free cards that add up to ten. Tap the pack to turn over extra cards. Clear the pyramid.']],
   ['pairs',['جفت گل‌ها','Petal Pairs'],
     ['دو کاشی را برگردانید تا گل‌های یکسان را پیدا کنید. همهٔ جفت‌ها را پیدا کنید.', 'Turn over two tiles to look for matching flowers. Find all the pairs at your own pace.']],
-  ['hearts',['دل‌ها','Hearts'],
+  ['hearts',['بی‌دل','Hearts'],
     ['اگر می‌توانید همان خال را بازی کنید. بالاترین ورق از خال اول برنده می‌شود. هر چه دل کمتری بگیرید بهتر است.', 'Follow the first suit if you can. The highest card of that suit takes the trick. Try to collect as few hearts as possible.']],
   ['spades',['پیک‌ها','Spades'],
     ['حدس بزنید چند دست می‌برید. اگر می‌توانید همان خال را بازی کنید. پیک از خال‌های دیگر قوی‌تر است. به هدف خود برسید.', 'Choose how many tricks you can win. Follow suit if possible. Spades beat the other suits. Reach your bid.']],

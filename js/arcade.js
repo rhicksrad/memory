@@ -3,7 +3,7 @@ import { burst } from './flipbook.js';
 import { observeMoves } from './movement.js';
 import { bloom } from './bloom.js';
 import { h } from './ui.js';
-import { games, shelves, searchGames, newGames } from './game-list.js';
+import { games, shelves, searchGames, newGames, rooms } from './game-list.js';
 import { endpaper, sceneProperties, tableScene } from './illumination.js';
 import { glyph, illustration, coverObserver } from './tiles.js';
 import { shiraz } from './shiraz.js';
@@ -147,8 +147,9 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
           clearSearch();
         } else if (event.key === 'Enter') {
           event.preventDefault();
-          if (gallery.childElementCount === 1) gallery.firstChild.click();
-          else (gallery.firstChild || reset).focus();
+          const tiles = gallery.querySelectorAll('.tile');
+          if (tiles.length === 1) tiles[0].click();
+          else (tiles[0] || reset).focus();
         }
       }});
     const clear = button(glyph('clear'),clearSearch,'game-search-clear',{
@@ -177,7 +178,19 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
       count.textContent = !searching ? '' : n ? num(n) + t([' بازی', n === 1 ? ' game' : ' games']) :
         t(['بازی‌ای پیدا نشد','No games found']);
       gallery.classList.toggle('is-filtered',searching);
-      gallery.replaceChildren(...visible.map(cover));
+      // The whole library is shown by kind, favorites first, so 92 tiles read
+      // as a few short shelves. A search or a chosen shelf is one plain list.
+      if (category === 'all' && !searching) {
+        const groups = [
+          {name:['برگزیده‌ها','Favorites'],items:visible.filter(favorite)},
+          ...shelves.map(({name,items}) => ({name,items:visible.filter(game => !favorite(game) && items.includes(game.id))})),
+        ].filter(group => group.items.length);
+        let index = 0;
+        gallery.replaceChildren(...groups.flatMap(group => [
+          h('h3',{class:'mosaic-title'},t(group.name),h('span',{'aria-hidden':'true'},num(group.items.length))),
+          ...group.items.map(game => cover(game,index++)),
+        ]));
+      } else gallery.replaceChildren(...visible.map(cover));
     }
     showShelf();
     frame(title,home,[
@@ -218,7 +231,11 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
     const summary=(result={})=>h('div',{class:'game-summary'},
       result.score!=null ? stat(['امتیاز','Score'],result.score) : stat(['بردها','Wins'],record.wins),
       result.moves!=null ? stat(['حرکت','Moves'],result.moves) : stat(['بالاترین مرحلهٔ برده','Highest win'],record.highest),
-      record.score!=null && stat(['بهترین','Best'],record.score));
+      record.score!=null && stat(['بهترین','Best'],record.score),
+      // Wins in a row, as the best solitaire and puzzle apps keep. It only
+      // appears once there is a run to be proud of, and is never a countdown.
+      record.run>1 && stat(['برد پیاپی','In a row'],record.run),
+      record.bestRun>2 && record.bestRun>record.run && stat(['بهترین پیاپی','Longest run'],record.bestRun));
     const tea=guests?.postcard || 'assets/art/parlor/tea.webp';
     const postcard=()=>h('div',{class:'keepsake'},
       h('img',{src:tea,alt:t(['دو گربه کنار یک استکان چای','Two cats beside a glass of tea'])}),
@@ -296,7 +313,9 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
     function restart(n) {
       if (n!==level) return start(n);
       // A confirmed restart of an unfinished board counts as one attempt.
-      const attempt = records.get(id).state ? recordAssist(round,'retry') : round;
+      const unfinished = records.get(id).state;
+      if (unfinished && record.run) { record.run = 0; store(recordKey,record); }
+      const attempt = unfinished ? recordAssist(round,'retry') : round;
       start(n,easierRound(attempt) || attempt);
     }
     function choose(n) {
@@ -315,8 +334,9 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
         button(close,dismiss));
     }
     const help = ['راهنما','How to play'];
-    const toolbar = h('nav',{class:'game-tools','aria-label': t(['گزینه‌ها','Game options'])},
-      button(h('span',{class:'with-icon'},stage(level),glyph('down')),levels,'level'),
+    const room = rooms.has(id);
+    const toolbar = h('nav',{class:'game-tools' + (room ? ' room-tools' : ''),'aria-label': t(['گزینه‌ها','Game options'])},
+      !room && button(h('span',{class:'with-icon'},stage(level),glyph('down')),levels,'level'),
       button(help, () => popup(t(game.title), gameArt(), h('p',{},t(game.help)),
         id==='shiraz' && h('details',{class:'score-rules'},
           h('summary',{},t(['حرکت‌های ویژه','Special matches'])),
@@ -334,8 +354,12 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
           h('p',{class:'guest-info'},t(['هم‌بازی‌های این میز را برنامه هدایت می‌کند.','The game plays the other seats at this table.'])),
         button(h('span',{class:'with-icon'},glyph('sound'), t(['شنیدن انگلیسی','Listen in English'])), () => speak(game.help[1]), 'listen'),
         button(close,dismiss,'primary')),'help'),
-      button(glyph('again'),() => choose(level),'restart',{'aria-label':t(['از نو','Restart'])}),favoriteButton);
-    frame(game.title,redraw,[toolbar,root],'playing');
+      !room && button(glyph('again'),() => choose(level),'restart',{'aria-label':t(['از نو','Restart'])}),favoriteButton);
+    // A reading is a moment of reflection. Say so plainly, in both languages' own words.
+    const roomNote = room && h('p',{class:'room-note'},t([
+      'این خلوت برای تأمل و لذت است و آینده را پیش‌گویی نمی‌کند.',
+      'For reflection and enjoyment. A reading does not foretell anything.']));
+    frame(game.title,redraw,[toolbar,root,roomNote],'playing');
     document.body.style.setProperty('--game-paper',endpaper(games.indexOf(game)));
     const scene=illustrated && tableScene(id,level);
     if(scene){
@@ -383,6 +407,8 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
         const best=result.score!=null && result.score>(record.score??0);
         if (!round.replay) {
           record.wins++;
+          record.run=(record.run||0)+1;
+          record.bestRun=Math.max(record.bestRun||0,record.run);
           record.highest=Math.max(record.highest,level);
           if (best) record.score=result.score;
           store(recordKey,record);

@@ -364,7 +364,17 @@ function tabletop(ctx, kind) {
     ctx.assist?.('undo');
     const previous = state.history.at(-1);
     commit({ ...state, history: state.history.slice(0, -1), ...(sorting
-      ? { tubes: previous, plan: null } : { cells: previous }) });
+      ? { tubes: previous, plan: null, spare: state.spare && previous.length === state.tubes.length }
+      : { cells: previous }) });
+  }
+  // One spare tube per board, as sorting apps offer, but free and without
+  // an advert. It is a helping hand, so the next board is a little gentler.
+  function spare() {
+    if (!sorting || state.spare || sorted(state.tubes)) return;
+    ctx.assist?.('hint');
+    selected = null;
+    commit({ ...state, history: [...state.history.slice(-47), state.tubes],
+      tubes: [...state.tubes, []], plan: null, spare: true });
   }
   function move(i) {
     const { tubes, cells, plan } = state;
@@ -418,7 +428,8 @@ function tabletop(ctx, kind) {
     const undoButton = control(t(['برگشت', 'Undo']), undo, 'leisure-undo', tip === 'undo',
       { disabled: !state.history.length });
     const help = control(t(tip == null ? ['راهنما', 'Hint'] : ['نشانم بده', 'Show me']), hint, 'leisure-hint');
-    const buttons = h('div', { class: 'leisure-actions' }, undoButton, help);
+    const extra = sorting && !state.spare && control(t(['ظرف کمکی', 'Extra tube']), spare, 'leisure-spare');
+    const buttons = h('div', { class: 'leisure-actions' }, undoButton, help, extra);
     let prompt, board, total, completed;
     const badge = h('strong', { class: 'leisure-count', dir: 'ltr' });
     if (sorting) {

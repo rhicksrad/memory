@@ -330,7 +330,7 @@ test('routine updates wait for open games and leave optional music on demand',as
   assert.equal(run.active(),false);
 });
 
-test('bell-enabled push announces new games once, deduplicates, and falls back to medication reminders', async () => {
+test('bell-enabled push shows game announcements while the server holds one and reminders otherwise', async () => {
   const calls = [];
   const handlers = {};
   const stores = new Map();
@@ -340,7 +340,7 @@ test('bell-enabled push announces new games once, deduplicates, and falls back t
     title: 'بازی‌های تازه آماده است ✦',
     body: '11 new games are waiting in Keep in Mind',
   };
-  let failFetch = false;
+  let failures = 0;
   const bell = 'https://bell.example';
   const self = {
     addEventListener(type, fn) {
@@ -385,7 +385,7 @@ test('bell-enabled push announces new games once, deduplicates, and falls back t
     clearTimeout,
     fetch: async (url) => {
       calls.push(['fetch', url]);
-      if (failFetch) throw Error('offline');
+      if (failures-- > 0) throw Error('offline');
       return new Response(JSON.stringify(announcement), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
@@ -412,14 +412,26 @@ test('bell-enabled push announces new games once, deduplicates, and falls back t
     },
   ]);
 
-  // Second push with same id deduplicates and falls back to medication reminder
+  // A repeated announcement push stays a quiet game notice. It must never
+  // surface as a medication reminder at an unscheduled time.
   await firePush();
-  assert.equal(calls.at(-1)[1], 'یادآوری · برای باز کردن بزنید');
+  assert.equal(calls.at(-1)[1], 'بازی‌های تازه آماده است ✦');
+  assert.deepEqual([calls.at(-1)[2].tag, calls.at(-1)[2].renotify], ['new-games', false]);
+  assert.equal(calls.filter((c) => c[0] === 'show' && c[2].tag === 'reminder').length, 0);
+
+  // Once the server withdraws the announcement, a push is a reminder again.
+  announcement = { active: false };
+  await firePush();
   assert.equal(calls.at(-1)[2].tag, 'reminder');
 
-  // Offline / failed fetch safely falls back to medication reminder
+  // One failed lookup is retried before deciding.
   announcement = { active: true, id: 'rel-2', title: 'More', body: 'Games' };
-  failFetch = true;
+  failures = 1;
+  await firePush();
+  assert.deepEqual([calls.at(-1)[1], calls.at(-1)[2].renotify], ['More', true]);
+
+  // With the server unreachable, the reminder remains the fallback.
+  failures = Infinity;
   await firePush();
   assert.equal(calls.at(-1)[1], 'یادآوری · برای باز کردن بزنید');
   assert.equal(calls.at(-1)[2].tag, 'reminder');

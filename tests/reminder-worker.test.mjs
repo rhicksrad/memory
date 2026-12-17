@@ -317,3 +317,56 @@ test('game announcements authenticate with ANNOUNCE_KEY, preserve pillbox schedu
   assert.equal(calls.length, 2);
   assert.deepEqual(await getAnnouncement(), { active: false });
 });
+
+test('a failed or skipped reminder is tried again inside its five-minute window, and never twice', async (t) => {
+  const { post, tick, calls, code, request } = setup(t);
+  const health = async () => (await request('health', {}, { method: 'GET' })).json();
+  await post('save', schedule);
+  // The push service is down at 08:00 Vancouver: the tick fails loudly and keeps the reminder due.
+  for (const failure of [503, 0]) {
+    code(failure);
+    const before = calls.length;
+    await assert.rejects(tick(failure ? '2026-12-13T15:00:00Z' : '2026-12-13T15:01:00Z'));
+    assert.equal(calls.length, before + 1);
+  }
+  assert.equal((await health()).lastTick, null);
+  code(201);
+  await tick('2026-12-13T15:02:00Z');
+  assert.equal(calls.length, 3);
+  // Delivered once: later minutes in the window stay quiet.
+  await tick('2026-12-13T15:03:00Z');
+  await tick('2026-12-13T15:04:00Z');
+  assert.equal(calls.length, 3);
+  // The scheduler skips 19:00 and 19:01 entirely. 19:02 still delivers the evening reminder.
+  await tick('2026-12-14T02:02:00Z');
+  assert.equal(calls.length, 4);
+  await tick('2026-12-14T02:03:00Z');
+  assert.equal(calls.length, 4);
+  // Outside the window the missed reminder is not sent late.
+  await tick('2026-12-14T15:05:00Z');
+  assert.equal(calls.length, 4);
+});
+
+test('announcements are refused close to a scheduled reminder', async (t) => {
+  const { env, post, calls } = setup(t);
+  env.ANNOUNCE_KEY = randomBytes(24).toString('base64url');
+  const announce = (body) =>
+    worker.fetch(
+      new Request('https://worker.example/announce', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.ANNOUNCE_KEY },
+        body: JSON.stringify(body),
+      }),
+      env,
+    );
+  // The mock clock reads 07:02 in Vancouver.
+  for (const [times, status] of [[['07:10', '19:00'], 409], [['06:55'], 409], [['07:13'], 200], [['23:58', '06:51'], 200]]) {
+    await post('save', { ...sub, times });
+    for (const dryRun of [true, false]) {
+      const response = await announce({ id: 'rel-1', title: 'New', body: 'Ready', dryRun });
+      assert.equal(response.status, status, times.join());
+      if (status === 409) assert.equal((await response.json()).error, 'reminder_window');
+    }
+  }
+  assert.equal(calls.length, 2);
+});

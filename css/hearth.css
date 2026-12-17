@@ -234,8 +234,9 @@
   width: 100%;
   max-width: 420px;
   margin: 0 auto;
+  /* Height follows the layout. A minimum height here once pushed the short
+     first board wider than a small phone. */
   aspect-ratio: calc(var(--mj-cols, 8) / var(--mj-rows, 6) * 0.88);
-  min-height: 220px;
   border-radius: 22px;
   background: radial-gradient(circle at 50% 40%, #1c5f5a, #0e3b3a);
   border: 3px solid #c99c4d;
@@ -299,14 +300,12 @@
 }
 
 .hrt-mj-name {
-  font-size: clamp(.62rem, 2.5vw, .76rem);
+  font-size: clamp(.72rem, 3vw, .85rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
   font-weight: 700;
-  line-height: 1.05;
   text-align: center;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* ---- 3. CARPET (Persian Loom) ---- */
@@ -767,3 +766,32 @@
     transition: none;
   }
 }
+
+/* Later stages: a third layer of tiles, a fuller tray and wider carpets. */
+.hrt-mj-tile.is-top {
+  z-index: 5;
+  transform: translate(-6px, -10px) scale(.93);
+  box-shadow: 4px 8px 0 #7a5216, 6px 14px 16px #04131499;
+}
+.hrt-mj-tile.is-top.is-selected { transform: translate(-6px, -13px) scale(.96); }
+.hrt-mj-board[style*="--mj-cols: 10"] .hrt-mj-tile { border-radius: 10px; padding: 2px 1px; }
+.hrt-mj-board[style*="--mj-cols: 10"] .hrt-mj-svg { width: min(32px, 52%); }
+.hrt-mj-board[style*="--mj-cols: 10"] .hrt-mj-name { font-size: 11.5px; letter-spacing: -.01em; overflow-wrap: normal; white-space: nowrap; }
+.hrt-treat-choice.is-found { border-color: #1b7a57; background: #e4f5ec; opacity: 1; }
+.dark .hrt-treat-choice.is-found { background: #173f33; border-color: #6fcfa5; }
+.contrast .hrt-treat-choice.is-found { background: #000; border-color: #fff; }
+.hrt-loom-grid[style*="--loom-cols: 8"] { gap: 3px; padding: 4px; }
+.hrt-loom-grid[style*="--loom-cols: 8"] .hrt-knot { min-height: 34px; }
+
+/* A coloured thread makes a second and third kind of each motif. The corner
+   sign carries the difference without relying on colour alone. */
+.hrt-mj-tile.has-thread { border-color: var(--thread); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--thread) 55%, transparent), 0 4px 0 #8f6422, 0 6px 10px #061b1c55; }
+.hrt-mj-thread { position: absolute; top: 1px; inset-inline-end: 4px; font-size: 13px; line-height: 1; color: var(--thread); }
+.contrast .hrt-mj-thread { color: #000; }
+.contrast .hrt-mj-tile.has-thread { border-style: dashed; }
+
+/* Three aids fit one row on a small phone. A spent Undo stays readable. */
+.hrt-mahjong .hrt-actions .hrt-btn { flex: 1 1 0; min-width: 0; padding-inline: 8px; }
+.hrt-btn:disabled { opacity: .55; cursor: default; }
+/* A tile's name never reaches past the tile, whatever font the device has. */
+.hrt-mj-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

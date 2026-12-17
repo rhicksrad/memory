@@ -2,6 +2,12 @@
 import {songs} from './songs.js';
 import {sample} from './chapters.js';
 
+// The reading rooms carry about 18 MB of paintings, cards and music. The app
+// must install and work offline without them, so the service workers fetch
+// these after the release is active and again on first use if one is missing.
+export const optionalFile = path =>
+  /^assets\/(?:audio\/|art\/(?:hafez|avalon|khayyam|rumi|tarot|iching)\/)/.test(path);
+
 export const sharedFiles = [
   'js/shiraz.js','js/shiraz-engine.js','css/shiraz.css',
   'js/hafez.js','js/hafez-deck.js','css/hafez.css',
@@ -36,7 +42,7 @@ export const sharedFiles = [
   'js/game-difficulty.js','js/bloom.js','css/bloom.css','js/movement.js','css/movement.css',
   'js/game-audio.js','js/music.js','js/flipbook.js','css/flipbook.css',
   'js/songs.js','js/travels.js', ...songs.map(([,file]) => 'assets/music/' + file + '.mp3'),
-  'manifest.webmanifest', 'family-album.js', 'family-album.css', 'family-words.js', 'family-words.css',
+  'manifest.webmanifest', 'new-games.json', 'family-album.js', 'family-album.css', 'family-words.js', 'family-words.css',
   ...Array.from({length:8}, (_,i) => 'assets/art/covers/' + (i+1) + '.webp'),
   'assets/art/ketab/gol-o-morgh.webp', 'js/illumination.js',
   ...Array.from({length:12}, (_,i) => 'assets/art/ketab/' + String(i+1).padStart(2,'0') + '.webp'),

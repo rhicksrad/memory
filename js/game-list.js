@@ -61,6 +61,9 @@ export const games = [
   ...pathsGames, ...pierGames, ...royalGames, ...catsGames,
 ].map(([id, title, help]) => ({id, title, help}));
 
+// Reading rooms have nothing to win, so they show no level and no restart.
+export const rooms = new Set(['hafez', 'avalon', 'khayyam', 'rumi', 'tarot', 'iching']);
+
 // Newly added games carry a golden badge until opened once.
 export const newGames = new Set(['hafez', 'avalon', 'khayyam', 'rumi', 'tarot', 'iching', 'tahdig', 'mahjong', 'carpet', 'proverbs', 'teatable']);
 
@@ -89,10 +92,13 @@ const aliases = {
   carpet: ['carpet','rug','loom','weaving','mirror','symmetry','قالی','قالیبافی','فرش','بافندگی','قرینه'],
   proverbs: ['proverbs','proverb','sayings','idioms','wisdom','ضرب المثل','ضرب‌المثل','مثل','پند','حکمت'],
   teatable: ['tea','tea tray','teatable','tea table','sweets','treats','chai','چای','سینی چای','شیرینی','سفره'],
+  // Iranian players know Hearts as Bi-del. Pasur is a different game, kept only as a search word.
+  hearts: ['bidel','bi del','بی دل','بیدل','دل‌ها','دل ها','دل'],
+  solitaire: ['klondike','patience','سالیتر','پاسور','پاسور تک‌نفره','فال ورق','ورق'],
   noughts: ['noughts and crosses','tic tac toe'],
   four: ['4 in a row','connect four','connect 4'],
   boxes: ['dots and boxes'], draughts: ['draughts'], pockets: ['billiards'],
-  solitaire: ['klondike'], slide: ['sliding puzzle'], bounce: ['brick breaker'],
+  slide: ['sliding puzzle'], bounce: ['brick breaker'],
 };
 const searchKey = text => normalized(text)
   .replace(/[۰-۹٠-٩]/g, digit => digit.charCodeAt(0) % 16)

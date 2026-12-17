@@ -270,15 +270,19 @@ export function tahdig(ctx) {
   const audio = makeWarmAudio();
   const saved = ctx.state?.kind === 'tahdig' && ctx.state.level === level ? ctx.state : null;
 
+  // Depth grows with the player: three dishes at first, then four and five,
+  // and from the middle stages the pantry tray carries more look-alikes.
+  const dishCount = level <= 5 ? 3 : level <= 13 ? 4 : 5;
+  const strangers = level <= 9 ? 0 : level <= 17 ? 2 : 3;
+
   function makePlan() {
-    const start = ((level - 1) * 3) % DISHES.length;
-    const order = [];
-    for (let i = 0; i < 3; i++) order.push(DISHES[(start + i) % DISHES.length].id);
-    return order;
+    return shuffleWith(DISHES.map(d => d.id), rng).slice(0, dishCount);
   }
 
   function makeTray(dish) {
-    return shuffleWith([...dish.need, ...dish.extra], rng);
+    const known = new Set([...dish.need, ...dish.extra]);
+    const more = shuffleWith(Object.keys(INGREDIENTS).filter(id => !known.has(id)), rng).slice(0, strangers);
+    return shuffleWith([...dish.need, ...dish.extra, ...more], rng);
   }
 
   const order = saved?.order || makePlan();
@@ -377,6 +381,7 @@ export function tahdig(ctx) {
             }
           } else {
             setAside.push(ingId);
+            ctx.assist?.('miss');
             audio.soft();
             msg = [
               ing.fa + ' را برای غذای دیگری نگه می‌داریم! یکی دیگر امتحان کنید.',
@@ -496,6 +501,28 @@ const SILK_MOTIFS = [
   },
 ];
 
+// Larger boards need more than ten kinds of tile. Each motif can also be woven
+// with a turquoise or a lapis thread, marked by a rim colour and a corner sign,
+// which gives thirty kinds. Every kind appears exactly twice on a board, so
+// taking any free pair can never block the game.
+const SILK_THREADS = {
+  t: { fa: 'فیروزه‌ای', en: 'Turquoise', color: '#0f8f89', sign: '◆' },
+  l: { fa: 'لاجوردی', en: 'Lapis', color: '#2f4fb5', sign: '●' },
+};
+function silkTile(kind) {
+  const [id, thread] = String(kind).split('~');
+  const base = SILK_MOTIFS.find(m => m.id === id) || SILK_MOTIFS[0];
+  const woven = SILK_THREADS[thread];
+  return woven
+    ? { ...base, thread: woven, fullFa: base.fa + ' ' + woven.fa, fullEn: woven.en + ' ' + base.en }
+    : { ...base, thread: null, fullFa: base.fa, fullEn: base.en };
+}
+function silkDeck(pairCount, rng) {
+  const ids = SILK_MOTIFS.map(m => m.id);
+  const kinds = [...shuffleWith(ids, rng), ...shuffleWith(ids, rng).map(id => id + '~t'), ...shuffleWith(ids, rng).map(id => id + '~l')];
+  return kinds.slice(0, pairCount);
+}
+
 function mahjongLayout(level) {
   if (level <= 2) {
     // 12 tiles (6 pairs): 4x2 base + 2x2 top
@@ -518,6 +545,23 @@ function mahjongLayout(level) {
         [0, 4, 0], [2, 4, 0], [4, 4, 0], [6, 4, 0],
         [2, 1, 1], [4, 1, 1], [2, 3, 1], [4, 3, 1],
       ],
+    };
+  }
+  if (level > 9) {
+    const grid = (xs, ys, z) => ys.flatMap(y => xs.map(x => [x, y, z]));
+    const five = [0, 2, 4, 6, 8];
+    if (level <= 13) {
+      // 28 tiles: 5x4 base with two raised columns
+      return { cols: 10, rows: 8, slots: [...grid(five, [0, 2, 4, 6], 0), ...grid([2, 6], [0, 2, 4, 6], 1)] };
+    }
+    if (level <= 17) {
+      // 36 tiles in three layers: 5x4 base, 3x4 middle, a spine of four on top
+      return { cols: 10, rows: 8, slots: [...grid(five, [0, 2, 4, 6], 0), ...grid([2, 4, 6], [0, 2, 4, 6], 1), ...grid([4], [0, 2, 4, 6], 2)] };
+    }
+    // 48 tiles in three layers: 5x6 base, 3x4 middle, a spine and two wings on top
+    return {
+      cols: 10, rows: 12,
+      slots: [...grid(five, [0, 2, 4, 6, 8, 10], 0), ...grid([2, 4, 6], [2, 4, 6, 8], 1), ...grid([4], [2, 4, 6, 8], 2), [2, 5, 2], [6, 5, 2]],
     };
   }
   // 20 tiles (10 pairs): 14 base + 6 centered top
@@ -550,25 +594,31 @@ function isTileFree(tile, activeTiles) {
   return !leftBlocked || !rightBlocked;
 }
 
+// Deal the board backwards: keep taking two tiles that are free right now and
+// give them one motif. Playing those pairs in the same order always clears it.
+// If a deal ever runs out of free pairs (a tile left sitting on its own partner),
+// throw it away and deal again, so no board is ever impossible.
 function assignSolvableMotifs(slots, motifIds, rng) {
-  const remaining = slots.map((s, idx) => ({ id: idx, x: s[0], y: s[1], z: s[2] }));
-  const assigned = new Map();
-  let pairIdx = 0;
-
-  while (remaining.length >= 2) {
-    const free = remaining.filter(t => isTileFree(t, remaining));
-    const pool = free.length >= 2 ? free : remaining;
-    const shuffled = shuffleWith(pool, rng);
-    const a = shuffled[0];
-    const b = shuffled[1];
-    const motif = motifIds[pairIdx % motifIds.length];
-    pairIdx += 1;
-    assigned.set(a.id, motif);
-    assigned.set(b.id, motif);
-    for (const pick of [a, b]) {
-      const pos = remaining.findIndex(r => r.id === pick.id);
-      if (pos !== -1) remaining.splice(pos, 1);
+  let assigned = new Map();
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const remaining = slots.map((s, idx) => ({ id: idx, x: s[0], y: s[1], z: s[2] }));
+    assigned = new Map();
+    let pairIdx = 0;
+    let stuck = false;
+    while (remaining.length >= 2) {
+      const free = remaining.filter(t => isTileFree(t, remaining));
+      if (free.length < 2) {
+        stuck = true;
+        break;
+      }
+      const [a, b] = shuffleWith(free, rng);
+      const motif = motifIds[pairIdx % motifIds.length];
+      pairIdx += 1;
+      assigned.set(a.id, motif);
+      assigned.set(b.id, motif);
+      for (const pick of [a, b]) remaining.splice(remaining.findIndex(r => r.id === pick.id), 1);
     }
+    if (!stuck) break;
   }
 
   return slots.map((s, idx) => ({
@@ -586,12 +636,14 @@ export function mahjong(ctx) {
 
   function buildBoard() {
     const pairCount = layout.slots.length / 2;
-    const motifPool = shuffleWith(SILK_MOTIFS.map(m => m.id), rng).slice(0, pairCount);
-    return assignSolvableMotifs(layout.slots, motifPool, rng);
+    return assignSolvableMotifs(layout.slots, silkDeck(pairCount, rng), rng);
   }
 
   let tiles = saved?.tiles ? saved.tiles.map(item => ({ ...item })) : buildBoard();
   let selectedId = saved?.selectedId ?? null;
+  // Pairs in the order they were taken, so any of them can be put back.
+  let taken = Array.isArray(saved?.taken) ? saved.taken.filter(pair => Array.isArray(pair) &&
+    pair.length === 2 && pair.every(id => tiles.some(item => item.id === id && item.cleared))) : [];
   let hintPair = null;
   let msg = null;
   let won = false;
@@ -600,7 +652,20 @@ export function mahjong(ctx) {
   root.replaceChildren(shell);
 
   function persist() {
-    save({ kind: 'mahjong', level, tiles, selectedId });
+    save({ kind: 'mahjong', level, tiles, selectedId, taken });
+  }
+
+  function undo() {
+    const pair = taken.pop();
+    if (!pair || won) return;
+    for (const item of tiles) if (pair.includes(item.id)) item.cleared = false;
+    selectedId = null;
+    hintPair = null;
+    ctx.assist?.('undo');
+    audio.tap();
+    msg = ['آخرین جفت به صفحه برگشت.', 'The last pair is back on the board.'];
+    persist();
+    render();
   }
 
   function findMatchingFreePair() {
@@ -663,7 +728,7 @@ export function mahjong(ctx) {
     // Sort by layer z then y then x so painting order is naturally 3D
     const sorted = active.slice().sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x);
     for (const tile of sorted) {
-      const motif = SILK_MOTIFS.find(m => m.id === tile.motif) || SILK_MOTIFS[0];
+      const motif = silkTile(tile.motif);
       const free = freeIds.has(tile.id);
       const isSelected = selectedId === tile.id;
       const isHint = hintPair && hintPair.includes(tile.id);
@@ -679,6 +744,8 @@ export function mahjong(ctx) {
         type: 'button',
         class: 'hrt-mj-tile'
           + (tile.z > 0 ? ' is-upper' : '')
+          + (tile.z > 1 ? ' is-top' : '')
+          + (motif.thread ? ' has-thread' : '')
           + (free ? ' is-free' : ' is-locked')
           + (isSelected ? ' is-selected' : '')
           + (isHint ? ' is-hint' : '')
@@ -689,6 +756,7 @@ export function mahjong(ctx) {
           width: widthPct + '%',
           height: heightPct + '%',
           '--motif-accent': motif.accent,
+          ...(motif.thread ? { '--thread': motif.thread.color } : {}),
         },
         'aria-pressed': free ? String(isSelected) : undefined,
         onClick: (ev) => {
@@ -722,6 +790,7 @@ export function mahjong(ctx) {
           if (prev && prev.motif === tile.motif) {
             prev.cleared = true;
             tile.cleared = true;
+            taken.push([prev.id, tile.id]);
             selectedId = null;
             audio.chime();
             burstEl(ctx, ev.currentTarget, 'spark');
@@ -739,6 +808,7 @@ export function mahjong(ctx) {
             }
           } else {
             selectedId = tile.id;
+            ctx.assist?.('miss');
             audio.soft();
             msg = ['نقش‌ها متفاوت بودند — اکنون ' + motif.fa + ' انتخاب شده است.', `Different motifs — now ${motif.en} is selected.`];
             persist();
@@ -748,6 +818,8 @@ export function mahjong(ctx) {
       },
         svgArt('0 0 48 48', 'hrt-mj-svg', motif.svg),
         h('span', { class: 'hrt-mj-name' }, t([motif.fa, motif.en])),
+        motif.thread && h('span', { class: 'hrt-mj-thread', 'aria-hidden': 'true' }, motif.thread.sign),
+        motif.thread && h('span', { class: 'sr-only' }, t([motif.thread.fa, motif.thread.en])),
       );
       board.append(btn);
     }
@@ -769,7 +841,7 @@ export function mahjong(ctx) {
               selectedId = null;
               ctx.assist?.('hint');
               audio.tap();
-              const m = SILK_MOTIFS.find(x => x.id === tiles.find(y => y.id === pair[0])?.motif);
+              const m = silkTile(tiles.find(y => y.id === pair[0])?.motif);
               msg = ['راهنما: جفت ' + (m ? m.fa : '') + ' با حاشیهٔ طلایی مشخص شد.', `Hint: Matching ${m ? m.en : ''} pair highlighted in gold.`];
               render();
             } else {
@@ -782,6 +854,12 @@ export function mahjong(ctx) {
           class: 'hrt-btn hrt-btn-ghost',
           onClick: shuffleRemaining,
         }, t(['چیدمان تازه', 'Shuffle'])),
+        h('button', {
+          type: 'button',
+          class: 'hrt-btn hrt-btn-ghost hrt-mj-undo',
+          disabled: !taken.length || won,
+          onClick: undo,
+        }, t(['برگردان', 'Undo'])),
       ),
     );
   }
@@ -805,10 +883,13 @@ const YARNS = [
 function carpetConfig(level) {
   if (level <= 2) return { rows: 4, cols: 4, colorCount: 3 };
   if (level <= 5) return { rows: 5, cols: 4, colorCount: 4 };
-  return { rows: 6, cols: 6, colorCount: 5 };
+  if (level <= 9) return { rows: 6, cols: 6, colorCount: 5 };
+  if (level <= 13) return { rows: 8, cols: 6, colorCount: 5, knots: 4 };
+  if (level <= 17) return { rows: 8, cols: 8, colorCount: 5, knots: 6 };
+  return { rows: 10, cols: 8, colorCount: 5, knots: 9 };
 }
 
-function buildCarpetPattern(rows, cols, palette, rng) {
+function buildCarpetPattern(rows, cols, palette, rng, knots = 2) {
   const half = cols / 2;
   const grid = Array.from({ length: rows }, () => Array(half).fill(palette[0]));
   const style = Math.floor(rng() * 3);
@@ -836,8 +917,9 @@ function buildCarpetPattern(rows, cols, palette, rng) {
       }
     }
   }
-  // Gently vary 1–2 inner knots using rng for freshness across levels
-  for (let k = 0; k < 2; k++) {
+  // Vary a few inner knots so no two carpets match. Larger carpets get more,
+  // which keeps the mirror from being read off a simple repeating rule.
+  for (let k = 0; k < knots; k++) {
     const r = Math.floor(rng() * rows);
     const c = Math.floor(rng() * half);
     grid[r][c] = palette[Math.floor(rng() * palette.length)];
@@ -853,7 +935,7 @@ export function carpet(ctx) {
   const saved = ctx.state?.kind === 'carpet' && ctx.state.level === level ? ctx.state : null;
 
   const palette = saved?.palette || shuffleWith(YARNS.map(y => y.id), rng).slice(0, cfg.colorCount);
-  const leftPattern = saved?.leftPattern || buildCarpetPattern(cfg.rows, cfg.cols, palette, rng);
+  const leftPattern = saved?.leftPattern || buildCarpetPattern(cfg.rows, cfg.cols, palette, rng, cfg.knots);
   const woven = saved?.woven
     ? saved.woven.map(row => row.slice())
     : Array.from({ length: cfg.rows }, () => Array(half).fill(null));
@@ -1230,6 +1312,118 @@ const PROVERBS = [
     noteFa: 'صبح زود و هوای تازه، روز را پر از آرامش و برکت می‌کند.',
     noteEn: 'Early morning quiet brings clarity and good cheer.',
   },
+  {
+    startFa: 'کار امروز را', endFa: 'به فردا میفکن',
+    startEn: 'Today’s work', endEn: 'do not leave for tomorrow.',
+    wrong: [['به باد بسپار', 'leave to the wind.'], ['از یاد ببر', 'put out of mind.']],
+    noteFa: 'کاری را که امروز می‌توان کرد، امروز باید کرد.',
+    noteEn: 'What can be done today is best done today.',
+  },
+  {
+    startFa: 'زبان سرخ', endFa: 'سرِ سبز می‌دهد بر باد',
+    startEn: 'A red tongue', endEn: 'costs the green head.',
+    wrong: [['دل را شاد می‌کند', 'gladdens the heart.'], ['راه را کوتاه می‌کند', 'shortens the road.']],
+    noteFa: 'سخنِ نسنجیده می‌تواند برای گوینده‌اش دردسر بسازد.',
+    noteEn: 'Careless words can bring trouble on the one who speaks them.',
+  },
+  {
+    startFa: 'عجله', endFa: 'کارِ شیطان است',
+    startEn: 'Haste', endEn: 'is the devil’s work.',
+    wrong: [['کلیدِ هر در است', 'is the key to every door.'], ['نشانهٔ دانایی است', 'is a sign of wisdom.']],
+    noteFa: 'کارِ خوب آرامش و حوصله می‌خواهد.',
+    noteEn: 'Good work asks for calm and patience.',
+  },
+  {
+    startFa: 'از این ستون به آن ستون', endFa: 'فرج است',
+    startEn: 'From this pillar to that pillar', endEn: 'there is relief.',
+    wrong: [['راه دراز است', 'the way is long.'], ['سایه نیست', 'there is no shade.']],
+    noteFa: 'تا لحظهٔ آخر امیدِ گشایش هست.',
+    noteEn: 'Until the very last moment there is hope of a way through.',
+  },
+  {
+    startFa: 'ماهی را هر وقت از آب بگیری', endFa: 'تازه است',
+    startEn: 'Whenever you take a fish from the water', endEn: 'it is fresh.',
+    wrong: [['شور است', 'it is salty.'], ['خواب است', 'it is asleep.']],
+    noteFa: 'برای شروعِ کارِ خوب هیچ‌وقت دیر نیست.',
+    noteEn: 'It is never too late to begin something good.',
+  },
+  {
+    startFa: 'شنیدن', endFa: 'کی بود مانندِ دیدن',
+    startEn: 'Hearing', endEn: 'is never the same as seeing.',
+    wrong: [['همیشه بس است', 'is always enough.'], ['کارِ گوش نیست', 'is not the ear’s work.']],
+    noteFa: 'هیچ تعریفی جای دیدن با چشمِ خود را نمی‌گیرد.',
+    noteEn: 'No description takes the place of seeing with your own eyes.',
+  },
+  {
+    startFa: 'هر سخن وقتی و', endFa: 'هر نکته مکانی دارد',
+    startEn: 'Every word has its time', endEn: 'and every point its place.',
+    wrong: [['هر کوچه نامی دارد', 'and every lane its name.'], ['هر شب ماهی دارد', 'and every night its moon.']],
+    noteFa: 'سخنِ خوب را باید در جا و زمانِ درست گفت.',
+    noteEn: 'Even a good word wants the right moment and the right place.',
+  },
+  {
+    startFa: 'آشپز که دو تا شد', endFa: 'آش یا شور می‌شود یا بی‌نمک',
+    startEn: 'When there are two cooks', endEn: 'the soup turns out too salty or with no salt at all.',
+    wrong: [['سفره رنگین‌تر می‌شود', 'the table grows richer.'], ['آش زودتر می‌پزد', 'the soup cooks sooner.']],
+    noteFa: 'هر کار یک مسئولِ روشن می‌خواهد.',
+    noteEn: 'Every job needs one person clearly in charge.',
+  },
+  {
+    startFa: 'با حلوا حلوا گفتن', endFa: 'دهان شیرین نمی‌شود',
+    startEn: 'Saying “halva, halva”', endEn: 'does not sweeten the mouth.',
+    wrong: [['مهمان سیر می‌شود', 'fills the guest.'], ['دیگ به جوش می‌آید', 'brings the pot to the boil.']],
+    noteFa: 'حرف زدن جای عمل کردن را نمی‌گیرد.',
+    noteEn: 'Talking about a thing is not the same as doing it.',
+  },
+  {
+    startFa: 'گر صبر کنی', endFa: 'ز غوره حلوا سازی',
+    startEn: 'If you are patient', endEn: 'you will make halva from sour grapes.',
+    wrong: [['باران می‌بارد', 'the rain will fall.'], ['راه گم می‌شود', 'the road is lost.']],
+    noteFa: 'با شکیبایی، حتی چیزِ ترش هم شیرین می‌شود.',
+    noteEn: 'With patience, even what is sour turns sweet.',
+  },
+  {
+    startFa: 'ادبِ مرد', endFa: 'به ز دولتِ اوست',
+    startEn: 'A person’s courtesy', endEn: 'is worth more than their wealth.',
+    wrong: [['در جیبِ اوست', 'is in their pocket.'], ['از همسایهٔ اوست', 'comes from their neighbour.']],
+    noteFa: 'رفتارِ نیک از دارایی ارزشمندتر است.',
+    noteEn: 'Good manners are worth more than riches.',
+  },
+  {
+    startFa: 'تو نیکی می‌کن و در دجله انداز', endFa: 'که ایزد در بیابانت دهد باز',
+    startEn: 'Do a kindness and cast it into the Tigris', endEn: 'for God will return it to you in the desert.',
+    wrong: [['که ماهی آن را می‌برد', 'for a fish will carry it off.'], ['که آب از سرچشمه گل‌آلود است', 'for the water is muddy at the spring.']],
+    noteFa: 'نیکیِ بی‌چشمداشت روزی به خودِ آدم بازمی‌گردد.',
+    noteEn: 'A kindness done without counting comes back when it is needed most.',
+  },
+  {
+    startFa: 'مرغِ همسایه', endFa: 'غاز است',
+    startEn: 'The neighbour’s hen', endEn: 'is a goose.',
+    wrong: [['بی‌پر است', 'has no feathers.'], ['همیشه خواب است', 'is always asleep.']],
+    noteFa: 'آنچه دیگران دارند اغلب بهتر از آنچه هست به چشم می‌آید.',
+    noteEn: 'What others have often looks better than it really is.',
+  },
+  {
+    startFa: 'کبوتر با کبوتر', endFa: 'باز با باز',
+    startEn: 'Pigeon with pigeon', endEn: 'hawk with hawk.',
+    wrong: [['شب با ماه', 'night with the moon.'], ['کوه با باد', 'mountain with the wind.']],
+    noteFa: 'هر کس با هم‌فکر و هم‌دلِ خود خوش‌تر است.',
+    noteEn: 'People are happiest among those who are like them.',
+  },
+  {
+    startFa: 'دو صد گفته', endFa: 'چون نیم کردار نیست',
+    startEn: 'Two hundred words', endEn: 'are not worth half a deed.',
+    wrong: [['چون یک لبخند نیست', 'are not worth one smile.'], ['در یک دفتر نیست', 'do not fit in one notebook.']],
+    noteFa: 'یک کارِ کوچک از حرف‌های بسیار باارزش‌تر است.',
+    noteEn: 'One small deed outweighs a great many words.',
+  },
+  {
+    startFa: 'دانا هم داند و هم پرسد', endFa: 'نادان نداند و نپرسد',
+    startEn: 'The wise know and still ask', endEn: 'the foolish neither know nor ask.',
+    wrong: [['نادان همیشه خندد', 'the foolish always laugh.'], ['دریا هرگز نخشکد', 'the sea never runs dry.']],
+    noteFa: 'پرسیدن نشانهٔ دانایی است، نه نادانی.',
+    noteEn: 'Asking is a sign of wisdom, never of ignorance.',
+  },
 ];
 
 export function proverbs(ctx) {
@@ -1237,26 +1431,40 @@ export function proverbs(ctx) {
   const audio = makeWarmAudio();
   const saved = ctx.state?.kind === 'proverbs' && ctx.state.level === level ? ctx.state : null;
 
+  // Three stages. First: five sayings with three endings each. Then six sayings
+  // with a fourth ending borrowed from a real proverb. Last: seven sayings, and
+  // every other one is turned round, so the ending is given and the opening is
+  // recalled from four real openings.
+  const tier = level <= 5 ? 0 : level <= 13 ? 1 : 2;
+  const turned = index => tier === 2 && index % 2 === 1;
+
   function makeOrder() {
-    const start = ((level - 1) * 5) % PROVERBS.length;
-    const out = [];
-    for (let i = 0; i < 5; i++) out.push((start + i) % PROVERBS.length);
-    return out;
+    return shuffleWith(PROVERBS.map((_, i) => i), rng).slice(0, 5 + tier);
   }
 
-  function makeChoices(pIdx) {
+  function makeChoices(pIdx, backwards) {
     const p = PROVERBS[pIdx];
+    const others = shuffleWith(PROVERBS.map((_, i) => i).filter(i => i !== pIdx), rng);
+    if (backwards) {
+      return shuffleWith([
+        { id: 'right', fa: p.startFa, en: p.startEn, correct: true },
+        ...others.slice(0, 3).map((i, k) => ({ id: 'w' + k, fa: PROVERBS[i].startFa, en: PROVERBS[i].startEn, correct: false })),
+      ], rng);
+    }
     const items = [
       { id: 'right', fa: p.endFa, en: p.endEn, correct: true },
       { id: 'w0', fa: p.wrong[0][0], en: p.wrong[0][1], correct: false },
       { id: 'w1', fa: p.wrong[1][0], en: p.wrong[1][1], correct: false },
     ];
+    if (tier > 0) items.push({ id: 'w2', fa: PROVERBS[others[0]].endFa, en: PROVERBS[others[0]].endEn, correct: false });
     return shuffleWith(items, rng);
   }
 
   const order = saved?.order || makeOrder();
   let step = saved?.step ?? 0;
-  let choices = saved?.choices || makeChoices(order[step]);
+  // A board saved before this stage existed keeps the kind of question it had.
+  let backwards = saved ? !!saved.backwards : turned(step);
+  let choices = saved?.choices || makeChoices(order[step], backwards);
   let tried = saved?.tried ? saved.tried.slice() : [];
   let solved = !!saved?.solved;
   let msg = null;
@@ -1266,7 +1474,7 @@ export function proverbs(ctx) {
   root.replaceChildren(shell);
 
   function persist() {
-    save({ kind: 'proverbs', level, order, step, choices, tried, solved });
+    save({ kind: 'proverbs', level, order, step, choices, tried, solved, backwards });
   }
 
   function render() {
@@ -1277,16 +1485,18 @@ export function proverbs(ctx) {
       ? t(msg)
       : solved
         ? t([p.noteFa, p.noteEn])
-        : t(['کدام پایان این ضرب‌المثل شیرین را کامل می‌کند؟', 'Which ending completes this beloved Persian proverb?']);
+        : backwards
+          ? t(['این ضرب‌المثل با کدام آغاز شروع می‌شود؟', 'Which opening begins this proverb?'])
+          : t(['کدام پایان این ضرب‌المثل شیرین را کامل می‌کند؟', 'Which ending completes this beloved Persian proverb?']);
 
     const card = h('div', { class: 'hrt-proverb-card' + (solved ? ' is-solved' : '') },
       h('div', { class: 'hrt-meta-row' },
         h('span', { class: 'hrt-pill' }, t(['ضرب‌المثل ', 'Proverb ']) + num(step + 1) + ' / ' + num(order.length)),
       ),
       h('p', { class: 'hrt-proverb-fa', lang: 'fa', dir: 'rtl' },
-        '«' + p.startFa + (solved ? '، ' + p.endFa + '»' : ' …»')),
+        solved ? '«' + p.startFa + '، ' + p.endFa + '»' : backwards ? '«… ' + p.endFa + '»' : '«' + p.startFa + ' …»'),
       !rtl && h('p', { class: 'hrt-proverb-en', lang: 'en', dir: 'ltr' },
-        '“' + p.startEn + (solved ? ' — ' + p.endEn + '”' : ' …”')),
+        solved ? '“' + p.startEn + ' — ' + p.endEn + '”' : backwards ? '“… ' + p.endEn + '”' : '“' + p.startEn + ' …”'),
       solved && h('p', { class: 'hrt-proverb-note' }, t([p.noteFa, p.noteEn])),
     );
 
@@ -1320,8 +1530,11 @@ export function proverbs(ctx) {
             }
           } else {
             tried.push(ch.id);
+            ctx.assist?.('miss');
             audio.soft();
-            msg = ['نزدیک بود! پایان دیگری را امتحان کنید.', 'Not quite that saying — try another ending!'];
+            msg = backwards
+              ? ['نزدیک بود! آغاز دیگری را امتحان کنید.', 'Not quite that saying — try another opening!']
+              : ['نزدیک بود! پایان دیگری را امتحان کنید.', 'Not quite that saying — try another ending!'];
             persist();
             render();
           }
@@ -1339,7 +1552,8 @@ export function proverbs(ctx) {
         class: 'hrt-btn hrt-btn-primary hrt-first',
         onClick: () => {
           step += 1;
-          choices = makeChoices(order[step]);
+          backwards = turned(step);
+          choices = makeChoices(order[step], backwards);
           tried = [];
           solved = false;
           msg = null;
@@ -1348,7 +1562,7 @@ export function proverbs(ctx) {
           render();
         },
       }, t(['ضرب‌المثل بعدی', 'Next Proverb'])));
-    } else if (!solved && tried.length < 2) {
+    } else if (!solved && tried.length < choices.length - 1) {
       footerActions.push(h('button', {
         type: 'button',
         class: 'hrt-btn hrt-btn-ghost',
@@ -1432,24 +1646,37 @@ const NAPKIN_SVG =
 export function teatable(ctx) {
   const { root, level, rng, t, num, save, win } = ctx;
   const audio = makeWarmAudio();
-  const trayCount = level <= 2 ? 4 : level <= 5 ? 5 : 6;
-  const totalRounds = 3;
+  // Six stages. The tray grows from four treats to eight. From the fourth stage
+  // the treats change places once the napkin is down, so the answer has to be
+  // remembered rather than read from the gap. The last stage hides two at once.
+  const cfg = level <= 2 ? { tray: 4, choices: 3, hidden: 1, mix: false, rounds: 3 }
+    : level <= 5 ? { tray: 5, choices: 3, hidden: 1, mix: false, rounds: 3 }
+    : level <= 9 ? { tray: 6, choices: 4, hidden: 1, mix: false, rounds: 3 }
+    : level <= 13 ? { tray: 7, choices: 4, hidden: 1, mix: true, rounds: 3 }
+    : level <= 17 ? { tray: 8, choices: 3, hidden: 1, mix: true, rounds: 4 }
+    : { tray: 8, choices: 4, hidden: 2, mix: true, rounds: 4 };
+  const trayCount = cfg.tray;
+  const totalRounds = cfg.rounds;
   const saved = ctx.state?.kind === 'teatable' && ctx.state.level === level ? ctx.state : null;
 
   function makeRound() {
     const picked = shuffleWith(TREATS.map(x => x.id), rng);
     const tray = picked.slice(0, trayCount);
-    const hiddenIdx = Math.floor(rng() * tray.length);
-    const hiddenId = tray[hiddenIdx];
-    const distractors = picked.slice(trayCount, trayCount + 2);
-    const choices = shuffleWith([hiddenId, ...distractors], rng);
-    return { tray, hiddenIdx, choices };
+    const hidden = shuffleWith(tray.map((_, i) => i), rng).slice(0, cfg.hidden);
+    const distractors = picked.slice(trayCount, trayCount + cfg.choices - cfg.hidden);
+    const choices = shuffleWith([...hidden.map(i => tray[i]), ...distractors], rng);
+    // Where each treat sits once the napkin is down.
+    const places = cfg.mix ? shuffleWith(tray.map((_, i) => i), rng) : null;
+    return { tray, hidden, choices, places };
   }
+  // A tray saved by an earlier version names its one hidden treat differently.
+  const hiddenOf = data => data.hidden || [data.hiddenIdx];
 
   let roundNum = saved?.roundNum ?? 0;
   let roundData = saved?.roundData || makeRound();
   let phase = saved?.phase || 'study'; // 'study' | 'guess' | 'found'
   let tried = saved?.tried ? saved.tried.slice() : [];
+  let found = saved?.found ? saved.found.slice() : [];
   let peeking = false;
   let peekTimer = null;
   let msg = null;
@@ -1459,29 +1686,37 @@ export function teatable(ctx) {
   root.replaceChildren(shell);
 
   function persist() {
-    save({ kind: 'teatable', level, roundNum, roundData, phase, tried });
+    save({ kind: 'teatable', level, roundNum, roundData, phase, tried, found });
   }
 
   function render() {
-    const hiddenId = roundData.tray[roundData.hiddenIdx];
-    const hiddenTreat = TREATS.find(x => x.id === hiddenId) || TREATS[0];
+    const hiddenIdx = hiddenOf(roundData);
+    const hiddenIds = hiddenIdx.map(i => roundData.tray[i]);
+    const hiddenTreats = hiddenIds.map(id => TREATS.find(x => x.id === id) || TREATS[0]);
+    const two = hiddenIds.length > 1;
+    const namesFa = hiddenTreats.map(x => x.fa).join(' و ');
+    const namesEn = hiddenTreats.map(x => x.en).join(' and ');
 
     const statusText = msg
       ? t(msg)
       : phase === 'study'
         ? t(['تا هر چقدر دوست دارید به خوراکی‌های سینی نگاه کنید، سپس «آماده‌ام» را بزنید.', 'Study the treats on the silver tray for as long as you like, then tap Ready.'])
         : phase === 'guess'
-          ? t(['کدام خوراکی زیر دستمال ابریشمی فیروزه‌ای پنهان شده است؟', 'Which treat was tucked under the turquoise silk napkin?'])
-          : t(['آفرین! ' + hiddenTreat.fa + ' زیر دستمال بود!', `Yes! ${hiddenTreat.en} was tucked under the napkin!`]);
+          ? two
+            ? t(['کدام دو خوراکی زیر دستمال‌های ابریشمی پنهان شده‌اند؟', 'Which two treats were tucked under the silk napkins?'])
+            : t(['کدام خوراکی زیر دستمال ابریشمی فیروزه‌ای پنهان شده است؟', 'Which treat was tucked under the turquoise silk napkin?'])
+          : t(['آفرین! ' + namesFa + ' زیر دستمال بود!', `Yes! ${namesEn} ${two ? 'were' : 'was'} tucked under the napkin!`]);
 
     const trayGrid = h('div', {
       class: 'hrt-tray',
       role: 'group',
       'aria-label': t(['سینی نقره‌ای چای', 'Silver tea tray']),
-    }, ...roundData.tray.map((treatId, idx) => {
+    }, ...(phase !== 'study' && roundData.places ? roundData.places : roundData.tray.map((_, i) => i)).map((idx) => {
+      const treatId = roundData.tray[idx];
       const treat = TREATS.find(x => x.id === treatId) || TREATS[0];
-      const covered = phase === 'guess' && idx === roundData.hiddenIdx && !peeking;
-      const revealed = phase === 'found' && idx === roundData.hiddenIdx;
+      const isHidden = hiddenIdx.includes(idx);
+      const covered = phase === 'guess' && isHidden && !found.includes(treatId) && !peeking;
+      const revealed = isHidden && (phase === 'found' || found.includes(treatId));
 
       if (covered) {
         return h('div', { class: 'hrt-treat is-covered' },
@@ -1504,7 +1739,12 @@ export function teatable(ctx) {
           onClick: () => {
             phase = 'guess';
             tried = [];
-            msg = ['یکی از خوراکی‌ها زیر دستمال ابریشمی پنهان شد!', 'One treat is now tucked beneath the silk napkin!'];
+            found = [];
+            msg = two
+              ? ['دو خوراکی زیر دستمال رفتند و بقیه جابه‌جا شدند!', 'Two treats are under napkins now, and the rest have changed places!']
+              : roundData.places
+                ? ['یکی زیر دستمال رفت و بقیه جابه‌جا شدند!', 'One treat is under the napkin now, and the rest have changed places!']
+                : ['یکی از خوراکی‌ها زیر دستمال ابریشمی پنهان شد!', 'One treat is now tucked beneath the silk napkin!'];
             audio.tap();
             persist();
             render();
@@ -1515,17 +1755,24 @@ export function teatable(ctx) {
       let firstAssigned = false;
       const choiceBtns = roundData.choices.map(cid => {
         const treat = TREATS.find(x => x.id === cid) || TREATS[0];
-        const wasTried = tried.includes(cid);
+        const wasTried = tried.includes(cid) || found.includes(cid);
         const isFirst = !wasTried && !firstAssigned;
         if (isFirst) firstAssigned = true;
 
         return h('button', {
           type: 'button',
-          class: 'hrt-treat-choice' + (isFirst ? ' hrt-first' : '') + (wasTried ? ' is-tried' : ''),
+          class: 'hrt-treat-choice' + (isFirst ? ' hrt-first' : '') + (tried.includes(cid) ? ' is-tried' : '') + (found.includes(cid) ? ' is-found' : ''),
           disabled: wasTried,
           onClick: (ev) => {
             if (won || wasTried) return;
-            if (cid === hiddenId) {
+            if (hiddenIds.includes(cid) && found.length + 1 < hiddenIds.length) {
+              found.push(cid);
+              audio.chime();
+              msg = ['آفرین! ' + treat.fa + ' یکی از آن دو بود. دیگری کدام است؟', `Yes, ${treat.en} was one of them. Which is the other?`];
+              persist();
+              render();
+            } else if (hiddenIds.includes(cid)) {
+              found.push(cid);
               phase = 'found';
               peeking = false;
               clearTimeout(peekTimer);
@@ -1541,6 +1788,7 @@ export function teatable(ctx) {
               }
             } else {
               tried.push(cid);
+              ctx.assist?.('miss');
               audio.soft();
               msg = [treat.fa + ' نبود — گزینهٔ دیگری را امتحان کنید!', `Not ${treat.en} — try another treat!`];
               persist();
@@ -1585,6 +1833,7 @@ export function teatable(ctx) {
             roundData = makeRound();
             phase = 'study';
             tried = [];
+            found = [];
             peeking = false;
             msg = null;
             audio.tap();
@@ -1611,3 +1860,6 @@ export function teatable(ctx) {
     audio.close();
   };
 }
+
+// The rules behind the boards, for the unit tests.
+export const hearthRules = { silkDeck, silkTile, mahjongLayout, isTileFree, assignSolvableMotifs, carpetConfig, buildCarpetPattern, PROVERBS, DISHES, INGREDIENTS, TREATS, SILK_MOTIFS };

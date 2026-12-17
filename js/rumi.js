@@ -697,14 +697,12 @@ export function rumi(ctx) {
     }, t(['خواندن این قطعه', 'Read This Passage']));
 
     return h('div', { class: 'rum-stage' },
-      portraitHero(portraitIdx, false),
       h('p', { class: 'rum-invocation', dir: 'rtl', lang: 'fa' },
-        'بشنو از نی چون حکایت می‌کند · از جدایی‌ها شکایت می‌کند'),
+        'بشنو این نی چون شکایت می‌کند · از جدایی‌ها حکایت می‌کند'),
       h('div', { class: 'rum-wish-wrap' },
         h('label', { class: 'sr-only', for: wishId }, t(['اندیشه یا پرسش شما', 'Your thought or longing'])),
         wishInput,
       ),
-      realmRow,
       dialStage,
       h('div', { class: 'rum-readout' },
         rayReadout,
@@ -717,6 +715,11 @@ export function rumi(ctx) {
           'Drag or flick the golden medallion of Shams, or tap Turn the Sun of Shams.',
         ])),
       h('div', { class: 'rum-actions' }, spinBtn, readBtn),
+      h('details', { class: 'room-more rum-more', ...(realmFocus !== 'all' ? { open: '' } : {}) },
+        h('summary', {}, t(['ساحت‌های حیاط', 'Choose a theme'])),
+        realmRow,
+      ),
+      portraitHero(portraitIdx, false),
       h('p', { class: 'rum-credit' },
         t([
           'نوای تار: سلمان محمدی (CC BY-SA 4.0)',

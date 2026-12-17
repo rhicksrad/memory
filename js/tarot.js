@@ -901,21 +901,25 @@ export function tarot(ctx) {
       )
       : null;
 
+    // The cards come first. Everything optional waits below them.
     return h('div', { class: 'trt-stage' },
-      banner,
-      h('div', { class: 'trt-meta-row' },
-        h('span', { class: 'trt-moon-pill' }, `${t([moon.fa, moon.en])} · ${num(moon.illum)}%`),
-        revToggle,
-      ),
       h('div', { class: 'trt-wish-wrap' },
         h('label', { class: 'sr-only', for: wishId }, t(['پرسش شما', 'Your question'])),
         wishInput,
       ),
-      spreadBar,
       prompt,
       slots,
       actionRow.childElementCount ? actionRow : null,
       fanSection,
+      h('details', { class: 'room-more trt-more', ...(sp.id !== 'past-present-future' ? { open: '' } : {}) },
+        h('summary', {}, t(['چیدمان‌های دیگر', 'More spreads'])),
+        spreadBar,
+        h('div', { class: 'trt-meta-row' },
+          h('span', { class: 'trt-moon-pill' }, `${t([moon.fa, moon.en])} · ${num(moon.illum)}%`),
+          revToggle,
+        ),
+      ),
+      banner,
       h('p', { class: 'trt-credit' },
         t([
           '۷۸ کارت تاروت کلاسیک · موسیقی: اریک ساتی، ژیمنوپدی شماره ۱ (CC0)',

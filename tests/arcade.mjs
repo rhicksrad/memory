@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { chromium, webkit } from 'playwright';
 import { lanternSolution } from '../js/logic.js';
 import { songs } from '../js/songs.js';
-import { games,shelves } from '../js/game-list.js';
+import { games,shelves,rooms } from '../js/game-list.js';
 import { serve } from '../tools/serve.mjs';
 import { buildSite } from '../tools/site.mjs';
 
@@ -50,7 +50,11 @@ async function check(engine, server) {
   page.setDefaultTimeout(6500);
   async function inspect(name, audit = false) {
     const excess = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    assert(excess <= 1, name + ' overflow ' + excess);
+    // Name what sticks out, so a failure on another machine's fonts is readable.
+    const wide = excess <= 1 ? '' : await page.evaluate(() => [...document.querySelectorAll('body *')]
+      .filter(el => el.getBoundingClientRect().right > innerWidth + 1).slice(0, 6)
+      .map(el => el.tagName.toLowerCase() + '.' + el.className + ' "' + el.textContent.trim().slice(0, 24) + '"').join(' | '));
+    assert(excess <= 1, name + ' overflow ' + excess + ' ' + wide);
     if (audit && engine === chromium) {
       if (!await page.evaluate(()=>!!window.axe)) await page.addScriptTag({path:axe});
       const violations = await page.evaluate(async() => (await window.axe.run()).violations
@@ -251,6 +255,13 @@ async function check(engine, server) {
       } else await enter(id);
       assert.equal(await $('.favorite').getAttribute('aria-pressed'),'true');
       await $('.favorite').click();
+      if (rooms.has(id)) {
+        // A reading has no level to choose and nothing to restart.
+        assert.equal(await $('.game-tools .level, .game-tools .restart').count(),0,id);
+        assert.match(await $('.room-note').innerText(),/does not foretell/);
+        await home();
+        continue;
+      }
       await $('.level').click();
       await $('.level-picker button').last().click();
       if (await $('.game-dialog[open] .primary').count()) await $('.game-dialog .primary').click();
