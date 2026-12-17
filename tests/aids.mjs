@@ -81,7 +81,14 @@ try {
     await voice.waitFor();
     const opening = await voice.textContent();
     assert.match(opening, /Choose 3 cards/, id + ' reader greets');
-    for (let i = 0; i < 3; i++) await $('.' + prefix + '-fan-card:not(.is-picked)').first().click();
+    // Nothing on the table moves when the reader speaks or a card is chosen.
+    const place = () => page.evaluate(q => Math.round(document.querySelector(q).getBoundingClientRect().top + scrollY), '.' + prefix + '-prompt');
+    const settled = await place();
+    for (let i = 0; i < 3; i++) {
+      await $('.' + prefix + '-fan-card:not(.is-picked)').first().click();
+      assert.equal(await place(), settled, id + ' table stays put after a choice');
+    }
+    assert.equal(await $('.dealer-arm').count(), 2, 'the dealer has two arms to deal with');
     assert.match(await voice.textContent(), /Turn them when you are ready/);
     await $('.' + prefix + '-slot-card').first().click();
     const name = (await $('.' + prefix + '-slot-card.is-turned .' + prefix + '-card-cap').first().textContent()).trim();

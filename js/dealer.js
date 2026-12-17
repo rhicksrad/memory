@@ -15,12 +15,29 @@ const LINES = {
   done: ['حالا بیایید با هم بخوانیم‌شان.', 'Now let us read them together.'],
 };
 
+// The dealer, drawn: robe, two sleeves, two hands and the deck between them.
+// Each arm and each half of the deck is its own group so CSS can move it.
+const HAND = '<g class="dealer-hand"><rect x="-13" y="-4" width="26" height="24" rx="10" fill="#e7c4a1"/>' +
+  [-10, -4, 2, 8].map((x, i) => '<rect x="' + x + '" y="' + (14 - (i === 1 || i === 2 ? 0 : 3)) + '" width="5.4" height="' + (i === 1 || i === 2 ? 15 : 12) + '" rx="2.7" fill="#e7c4a1" stroke="#b98f6b" stroke-width=".6"/>').join('') +
+  '<rect x="11" y="2" width="6" height="13" rx="3" transform="rotate(-28 14 8)" fill="#e7c4a1" stroke="#b98f6b" stroke-width=".6"/></g>';
+const ARM = side => '<g class="dealer-arm dealer-arm-' + side + '">' +
+  '<path d="M-18,-70 C-30,-40 -24,-18 -16,-2 L16,-2 C22,-20 22,-44 14,-70 Z" fill="#6d1f2e" stroke="#3d0f19" stroke-width="1.2"/>' +
+  '<path d="M-17,-8 L17,-8 L16,-1 L-16,-1 Z" fill="#d9b257" stroke="#8a5a12" stroke-width=".8"/>' + HAND + '</g>';
+const HALF = side => '<g class="dealer-half dealer-half-' + side + '">' + [3, 2, 1, 0].map(i =>
+  '<rect x="-17" y="' + (-24 - i * 1.6) + '" width="34" height="48" rx="4" fill="#1c2f5c" stroke="#d9b257" stroke-width="1.4"/>').join('') +
+  '<circle cx="0" cy="-4.800000000000001" r="7" fill="none" stroke="#d9b257" stroke-width="1.2"/><circle cx="0" cy="-4.8" r="2.4" fill="#f1d27a"/></g>';
+const FIGURE = '<svg viewBox="0 0 240 150" class="dealer-body" focusable="false">' +
+  '<path d="M64,150 C62,92 84,58 120,56 C156,58 178,92 176,150 Z" fill="#571624" stroke="#3d0f19" stroke-width="1.5"/>' +
+  '<path d="M104,58 L120,96 L136,58" fill="none" stroke="#d9b257" stroke-width="2"/>' +
+  '<g transform="translate(120 118)" class="dealer-deck">' + HALF('l') + HALF('r') + '</g>' +
+  '<g transform="translate(86 112)">' + ARM('l') + '</g><g transform="translate(154 112)">' + ARM('r') + '</g></svg>';
+
 const center = rect => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
 
 export function dealer({ shell, prefix, t, num, reduceMotion, guide }) {
   const q = (name, scope = shell) => scope.querySelector('.' + prefix + '-' + name);
   const all = (name, scope = shell) => [...scope.querySelectorAll('.' + prefix + '-' + name)];
-  let said = '', typing = 0, before = null, sparks = null;
+  let said = '', before = null, sparks = null;
 
   // What the table looks like now, measured before it is thrown away.
   function look() {
@@ -44,17 +61,9 @@ export function dealer({ shell, prefix, t, num, reduceMotion, guide }) {
   }
 
   function say(bubble, text) {
-    clearInterval(typing);
-    if (text === said || reduceMotion) { bubble.textContent = said = text; return; }
-    said = text;
-    const letters = [...text];
-    let shown = 0;
-    bubble.textContent = '';
-    typing = setInterval(() => {
-      shown = Math.min(letters.length, shown + 2);
-      bubble.textContent = letters.slice(0, shown).join('');
-      if (shown === letters.length) clearInterval(typing);
-    }, 24);
+    const changed = text !== said;
+    bubble.textContent = said = text;
+    if (changed && !reduceMotion) bubble.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' });
   }
 
   function burst(rect) {
@@ -91,7 +100,10 @@ export function dealer({ shell, prefix, t, num, reduceMotion, guide }) {
     if (!stage || !prompt) { before = null; said = ''; return; }
     const face = h('img', { class: 'dealer-face', src: guide().src, alt: '' });
     const bubble = h('p', { class: 'dealer-say', 'aria-hidden': 'true' });
-    const seat = h('div', { class: 'dealer-seat', 'data-room': prefix }, h('span', { class: 'dealer-halo', 'aria-hidden': 'true' }, face), bubble);
+    const figure = h('div', { class: 'dealer-figure', 'aria-hidden': 'true' });
+    figure.innerHTML = FIGURE;
+    figure.append(h('span', { class: 'dealer-halo' }, face));
+    const seat = h('div', { class: 'dealer-seat', 'data-room': prefix }, figure, bubble);
     prompt.before(seat);
     if (!q('motes')) stage.prepend(h('div', { class: prefix + '-motes dealer-motes', 'aria-hidden': 'true' }, Array.from({ length: 9 }, (_, i) => h('i', { style: { '--i': String(i) } }))));
 
@@ -116,11 +128,12 @@ export function dealer({ shell, prefix, t, num, reduceMotion, guide }) {
     q('fan')?.addEventListener('pointerdown', lean);
 
     if (reduceMotion || !before?.table) { before = null; return; }
-    const hands = face.getBoundingClientRect();
+    const hands = figure.querySelector('.dealer-deck').getBoundingClientRect();
     if (before.shuffling && !now.shuffling) {
       // The shuffle is over: each card leaves the reader's hands in turn.
       all('fan-card').forEach((card, i) => fly(card, hands, { delay: i * 34, duration: 460, spin: (i % 2 ? 1 : -1) * 24 }));
       seat.classList.add('is-dealing');
+      seat.style.setProperty('--dealt', String(all('fan-card').length));
     }
     if (now.slots.length > before.slots.length) {
       // A chosen card travels from its place in the fan to the cloth.
@@ -128,17 +141,17 @@ export function dealer({ shell, prefix, t, num, reduceMotion, guide }) {
       const origin = before.fan[index]?.rect;
       const landed = all('slot-card')[now.slots.length - 1];
       if (origin?.width && landed) fly(landed, origin, { duration: 480, spin: -8 });
-      seat.classList.add('is-nodding');
+      seat.classList.add('is-offering');
     }
     for (const i of fresh) {
       const card = all('slot-card')[i];
       if (!card) continue;
       burst(card.getBoundingClientRect());
       card.animate([{ filter: 'brightness(1.9) saturate(1.3)' }, { filter: 'none' }], { duration: 700, easing: 'ease-out' });
-      seat.classList.add('is-nodding');
+      seat.classList.add('is-presenting');
     }
     before = null;
   }
 
-  return { watch, play, stop() { clearInterval(typing); sparks?.remove(); } };
+  return { watch, play, stop() { sparks?.remove(); } };
 }
