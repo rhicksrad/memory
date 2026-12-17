@@ -66,6 +66,11 @@ self.addEventListener('install', (e) => {
   );
 });
 
+// The page asks for this only when the player is on Home with no game open.
+self.addEventListener('message', (e) => {
+  if (e.data?.type === 'apply-update') self.skipWaiting();
+});
+
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches
