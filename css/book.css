@@ -625,3 +625,12 @@ h1:focus,main:focus { outline:none; }
 .room-more[open] > summary::after { content: '\2212'; }
 .room-more > summary:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; border-radius: 1rem; }
 .room-more > :not(summary) { margin: 0 .75rem .75rem; }
+
+/* Home shelves: a quiet heading above each kind of game. */
+.mosaic-title {
+  grid-column:1 / -1; display:flex; align-items:baseline; gap:.6rem;
+  margin:.9rem 0 0; padding:0 .15rem .35rem; border-bottom:1px solid var(--line);
+  font-size:1.3rem; font-weight:700; line-height:1.25; color:var(--ink);
+}
+.mosaic-title:first-child { margin-top:0; }
+.mosaic-title span { font-size:.95rem; font-weight:600; opacity:.65; font-variant-numeric:tabular-nums; }

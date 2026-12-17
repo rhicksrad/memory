@@ -147,8 +147,9 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
           clearSearch();
         } else if (event.key === 'Enter') {
           event.preventDefault();
-          if (gallery.childElementCount === 1) gallery.firstChild.click();
-          else (gallery.firstChild || reset).focus();
+          const tiles = gallery.querySelectorAll('.tile');
+          if (tiles.length === 1) tiles[0].click();
+          else (tiles[0] || reset).focus();
         }
       }});
     const clear = button(glyph('clear'),clearSearch,'game-search-clear',{
@@ -177,7 +178,19 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
       count.textContent = !searching ? '' : n ? num(n) + t([' بازی', n === 1 ? ' game' : ' games']) :
         t(['بازی‌ای پیدا نشد','No games found']);
       gallery.classList.toggle('is-filtered',searching);
-      gallery.replaceChildren(...visible.map(cover));
+      // The whole library is shown by kind, favorites first, so 92 tiles read
+      // as a few short shelves. A search or a chosen shelf is one plain list.
+      if (category === 'all' && !searching) {
+        const groups = [
+          {name:['برگزیده‌ها','Favorites'],items:visible.filter(favorite)},
+          ...shelves.map(({name,items}) => ({name,items:visible.filter(game => !favorite(game) && items.includes(game.id))})),
+        ].filter(group => group.items.length);
+        let index = 0;
+        gallery.replaceChildren(...groups.flatMap(group => [
+          h('h3',{class:'mosaic-title'},t(group.name),h('span',{'aria-hidden':'true'},num(group.items.length))),
+          ...group.items.map(game => cover(game,index++)),
+        ]));
+      } else gallery.replaceChildren(...visible.map(cover));
     }
     showShelf();
     frame(title,home,[
