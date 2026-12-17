@@ -231,7 +231,11 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
     const summary=(result={})=>h('div',{class:'game-summary'},
       result.score!=null ? stat(['امتیاز','Score'],result.score) : stat(['بردها','Wins'],record.wins),
       result.moves!=null ? stat(['حرکت','Moves'],result.moves) : stat(['بالاترین مرحلهٔ برده','Highest win'],record.highest),
-      record.score!=null && stat(['بهترین','Best'],record.score));
+      record.score!=null && stat(['بهترین','Best'],record.score),
+      // Wins in a row, as the best solitaire and puzzle apps keep. It only
+      // appears once there is a run to be proud of, and is never a countdown.
+      record.run>1 && stat(['برد پیاپی','In a row'],record.run),
+      record.bestRun>2 && record.bestRun>record.run && stat(['بهترین پیاپی','Longest run'],record.bestRun));
     const tea=guests?.postcard || 'assets/art/parlor/tea.webp';
     const postcard=()=>h('div',{class:'keepsake'},
       h('img',{src:tea,alt:t(['دو گربه کنار یک استکان چای','Two cats beside a glass of tea'])}),
@@ -309,7 +313,9 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
     function restart(n) {
       if (n!==level) return start(n);
       // A confirmed restart of an unfinished board counts as one attempt.
-      const attempt = records.get(id).state ? recordAssist(round,'retry') : round;
+      const unfinished = records.get(id).state;
+      if (unfinished && record.run) { record.run = 0; store(recordKey,record); }
+      const attempt = unfinished ? recordAssist(round,'retry') : round;
       start(n,easierRound(attempt) || attempt);
     }
     function choose(n) {
@@ -401,6 +407,8 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
         const best=result.score!=null && result.score>(record.score??0);
         if (!round.replay) {
           record.wins++;
+          record.run=(record.run||0)+1;
+          record.bestRun=Math.max(record.bestRun||0,record.run);
           record.highest=Math.max(record.highest,level);
           if (best) record.score=result.score;
           store(recordKey,record);

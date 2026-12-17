@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node tools/serve.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:rounds": "node tests/parlor.mjs && node tests/parlor-continuity.mjs && node tests/study.mjs && node tests/club.mjs && node tests/movement.mjs && node tests/bloom.mjs && node tests/action-polish.mjs && node tests/board-gestures.mjs && node tests/shiraz.mjs && node tests/action-rounds.mjs && node tests/puzzle-detours.mjs && node tests/club-turns.mjs && node tests/club-rounds.mjs && node tests/game-search.mjs && node tests/hearth.mjs",
+    "test:rounds": "node tests/parlor.mjs && node tests/parlor-continuity.mjs && node tests/study.mjs && node tests/club.mjs && node tests/movement.mjs && node tests/bloom.mjs && node tests/action-polish.mjs && node tests/board-gestures.mjs && node tests/shiraz.mjs && node tests/action-rounds.mjs && node tests/puzzle-detours.mjs && node tests/club-turns.mjs && node tests/club-rounds.mjs && node tests/game-search.mjs && node tests/hearth.mjs && node tests/aids.mjs",
     "test:e2e": "node tests/arcade.mjs && node tests/family.mjs && node tests/cards.mjs"
   },
   "devDependencies": {

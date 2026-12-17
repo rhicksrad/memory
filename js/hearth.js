@@ -641,6 +641,9 @@ export function mahjong(ctx) {
 
   let tiles = saved?.tiles ? saved.tiles.map(item => ({ ...item })) : buildBoard();
   let selectedId = saved?.selectedId ?? null;
+  // Pairs in the order they were taken, so any of them can be put back.
+  let taken = Array.isArray(saved?.taken) ? saved.taken.filter(pair => Array.isArray(pair) &&
+    pair.length === 2 && pair.every(id => tiles.some(item => item.id === id && item.cleared))) : [];
   let hintPair = null;
   let msg = null;
   let won = false;
@@ -649,7 +652,20 @@ export function mahjong(ctx) {
   root.replaceChildren(shell);
 
   function persist() {
-    save({ kind: 'mahjong', level, tiles, selectedId });
+    save({ kind: 'mahjong', level, tiles, selectedId, taken });
+  }
+
+  function undo() {
+    const pair = taken.pop();
+    if (!pair || won) return;
+    for (const item of tiles) if (pair.includes(item.id)) item.cleared = false;
+    selectedId = null;
+    hintPair = null;
+    ctx.assist?.('undo');
+    audio.tap();
+    msg = ['آخرین جفت به صفحه برگشت.', 'The last pair is back on the board.'];
+    persist();
+    render();
   }
 
   function findMatchingFreePair() {
@@ -774,6 +790,7 @@ export function mahjong(ctx) {
           if (prev && prev.motif === tile.motif) {
             prev.cleared = true;
             tile.cleared = true;
+            taken.push([prev.id, tile.id]);
             selectedId = null;
             audio.chime();
             burstEl(ctx, ev.currentTarget, 'spark');
@@ -837,6 +854,12 @@ export function mahjong(ctx) {
           class: 'hrt-btn hrt-btn-ghost',
           onClick: shuffleRemaining,
         }, t(['چیدمان تازه', 'Shuffle'])),
+        h('button', {
+          type: 'button',
+          class: 'hrt-btn hrt-btn-ghost hrt-mj-undo',
+          disabled: !taken.length || won,
+          onClick: undo,
+        }, t(['برگردان', 'Undo'])),
       ),
     );
   }

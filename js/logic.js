@@ -322,7 +322,17 @@ export function nonogram(ctx) {
     const checked = lines.filter(line => line.cells.some(i => stroke.includes(i)) && !impossible(line));
     stroke.forEach(j => { values[j] = value; });
     if (value && checked.some(impossible)) ctx.assist?.('miss');
+    tidy();
     finish(history.save({ mode }), draw());
+  }
+  // When a row or column is painted exactly right, cross out the rest of it,
+  // as the best picture-puzzle apps do. Nothing is crossed on a line that
+  // only looks finished, so this never hides a mistake.
+  function tidy() {
+    for (const { cells: indices } of lines) {
+      if (!indices.every(i => (values[i] === 1) === !!answer[i])) continue;
+      for (const i of indices) if (!values[i]) values[i] = 2;
+    }
   }
   function impossible({ cells, options }) {
     return !options.some(bits => cells.every((i, j) => !values[i] || bits[j] === Number(values[i] === 1)));
@@ -369,6 +379,7 @@ export function nonogram(ctx) {
     guide(i);
     history.remember({ mode });
     values[i] = answer[i] ? 1 : 2;
+    tidy();
     finish(history.save({ mode }), draw(i));
   }
   function draw(hinted) {
@@ -509,6 +520,8 @@ export function sudoku(ctx) {
       cell.disabled = !!given[i];
       cell.classList.toggle('logic-given', !!given[i]);
       cell.classList.toggle('logic-near', peers[selected]?.includes(i) || false);
+      // Show every copy of the chosen number, as the leading sudoku apps do.
+      cell.classList.toggle('logic-same', i !== selected && !!values[selected] && values[i] === values[selected]);
       cell.classList.toggle('logic-tip', i === hinted);
       cell.setAttribute('aria-pressed', String(i === selected));
       cell.textContent = values[i] ? num(values[i]) : '';

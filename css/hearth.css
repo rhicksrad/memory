@@ -789,3 +789,7 @@
 .hrt-mj-thread { position: absolute; top: 1px; inset-inline-end: 4px; font-size: 13px; line-height: 1; color: var(--thread); }
 .contrast .hrt-mj-thread { color: #000; }
 .contrast .hrt-mj-tile.has-thread { border-style: dashed; }
+
+/* Three aids fit one row on a small phone. A spent Undo stays readable. */
+.hrt-mahjong .hrt-actions .hrt-btn { flex: 1 1 0; min-width: 0; padding-inline: 8px; }
+.hrt-btn:disabled { opacity: .55; cursor: default; }
