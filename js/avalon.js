@@ -10,8 +10,8 @@ const AVALON_COUNCIL = [
   { moves: true, file: 'faces/merlin.webp', moonAt: [37, 15, 22], candle: [5, 39], focus: [650, 130], name: ['مرلینِ بلوط و ستارگان', 'Merlin of the Oak'] },
   { moves: true, file: 'faces/viviane.webp', moonAt: [88, 14, 22], candle: [86, 51], focus: [320, 115], name: ['ویویان، بانوی دریاچه', 'Viviane, Lady of the Lake'] },
   { moves: true, file: 'faces/morgan.webp', moonAt: [67, 30, 22], candle: [86.7, 60], focus: [340, 140], name: ['مورگان، بانوی درمان', 'Morgan, Sister of Healing'] },
-  { file: 'faces/taliesin.webp', moonAt: [66, 24, 18], candle: [78, 41], focus: [320, 140], name: ['تالیسین، چنگ‌نواز', 'Taliesin the Bard'] },
-  { file: 'faces/arthur.webp', moonAt: [82.5, 16, 24], candle: [71, 36], focus: [550, 105], name: ['آرتور در آرامش گرگ‌ومیش', 'Arthur in Twilight Rest'] },
+  { moves: true, file: 'faces/taliesin.webp', moonAt: [66, 24, 18], candle: [78, 41], focus: [320, 140], name: ['تالیسین، چنگ‌نواز', 'Taliesin the Bard'] },
+  { moves: true, file: 'faces/arthur.webp', moonAt: [82.5, 16, 24], candle: [71, 36], focus: [550, 105], name: ['آرتور در آرامش گرگ‌ومیش', 'Arthur in Twilight Rest'] },
 ];
 
 const LIVE_ORACLE = typeof location !== 'undefined' && location.protocol === 'https:' && navigator.onLine !== false ? (document.querySelector('meta[name="oracle-origin"]')?.content || '') : '';

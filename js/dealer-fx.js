@@ -103,12 +103,15 @@ function fly(src, from, to, { delay = 0, duration = 520, turn = 0, onLand } = {}
 // The reader moves. Each reader has eight poses painted from their own
 // portrait (docs/art/dealer-poses.md); an act is a run of poses, each held
 // for some milliseconds and cross-faded into the next, like a flip-book.
-export const POSES = ['pickup', 'shuffle-a', 'shuffle-b', 'square', 'spread', 'offer', 'turn', 'speak'];
+export const POSES = [
+  'pickup', 'shuffle-a', 'shuffle-b', 'square', 'spread', 'offer', 'turn', 'speak',
+  'reach', 'lift', 'shuffle-c', 'cut', 'spread-start', 'spread-end', 'offer-b', 'turn-b', 'speak-b', 'nod',
+];
 const ACTS = {
-  shuffle: [['pickup', 240], ['shuffle-a', 210], ['shuffle-b', 210], ['shuffle-a', 210], ['shuffle-b', 210], ['square', 400]],
-  deal: [['spread', 520], ['offer', 500]],
-  turn: [['turn', 1100], ['speak', 1500]],
-  speak: [['speak', 1700]],
+  shuffle: [['reach', 200], ['pickup', 200], ['lift', 200], ['shuffle-a', 180], ['shuffle-b', 180], ['shuffle-c', 220], ['shuffle-a', 180], ['shuffle-b', 180], ['cut', 240], ['square', 300]],
+  deal: [['spread-start', 240], ['spread', 280], ['spread-end', 300], ['offer', 500]],
+  turn: [['turn', 650], ['turn-b', 750], ['speak', 800], ['speak-b', 900]],
+  speak: [['speak', 800], ['speak-b', 900], ['nod', 900]],
 };
 // 'faces/face-01.webp' -> '.../poses/face-01-offer.webp'
 export const poseUrl = (face, pose) => face.replace(/(?:faces\/)?([^/]+)\.webp$/, `poses/$1-${pose}.webp`);
