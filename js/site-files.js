@@ -15,7 +15,6 @@ export const sharedFiles = [
   'js/khayyam.js','js/khayyam-deck.js','css/khayyam.css',
   'js/rumi.js','js/rumi-deck.js','css/rumi.css',
   'js/tarot.js','js/tarot-deck.js','css/tarot.css',
-  'js/dealer.js','css/dealer.css',
   'js/iching.js','js/iching-deck.js','css/iching.css',
   'js/hearth.js','css/hearth.css',
   'assets/art/hafez/book-cover.webp','assets/art/hafez/banner.webp','assets/art/hafez/portrait.webp','assets/art/hafez/offer.webp','assets/art/hafez/divan.json',
