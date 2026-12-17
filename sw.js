@@ -1,10 +1,28 @@
 import { audioFile } from './js/voice-files.js';
 import clips from './js/george-index.js?packed';
-import { publicFiles } from './js/site-files.js';
+import { publicFiles, optionalFile } from './js/site-files.js';
 const VERSION = 'kim-v41';
 const checks = /* SHA256 */ {};
-const SHELL = ['./', ...publicFiles, 'js/george-index.js']
+const FILES = ['./', ...publicFiles, 'js/george-index.js']
   .filter(path => !path.startsWith('assets/music/travels/'));
+// Everything needed to open and play. A failure here keeps the old release.
+const SHELL = FILES.filter(path => !optionalFile(path));
+// Reading-room art and music. Fetched after activation; never blocks an install.
+const LATER = FILES.filter(optionalFile);
+async function cacheLater() {
+  const cache = await caches.open(VERSION);
+  for (let i = 0; i < LATER.length; i += 6) {
+    await Promise.all(LATER.slice(i, i + 6).map(async (path) => {
+      try {
+        const url = new URL(path, self.registration.scope);
+        if (await cache.match(url)) return;
+        const response = await fetch(url);
+        const html = /^text\/html\b/i.test(response.headers.get('Content-Type') || '');
+        if (response.ok && !response.redirected && !html) await cache.put(url, response);
+      } catch { /* Tried again when the room is opened. */ }
+    }));
+  }
+}
 
 // A transient error should retry only that file and leave the previous
 // release in control if the new cache cannot be completed.
@@ -55,7 +73,8 @@ self.addEventListener('activate', (e) => {
       .then((keys) =>
         Promise.all(keys.filter((k) => k.startsWith('kim-') && k !== VERSION).map((k) => caches.delete(k))),
       )
-      .then(() => self.clients.claim()),
+      .then(() => self.clients.claim())
+      .then(() => cacheLater().catch(() => {})),
   );
 });
 
@@ -75,7 +94,14 @@ self.addEventListener('fetch', (e) => {
       const cached = await cache.match(e.request, { ignoreSearch: true, ignoreVary: audio });
       // Install is the update boundary. Revalidating individual modules here
       // used to mix releases and download the app again on every visit.
-      return cached || fetch(e.request);
+      if (cached) return cached;
+      const response = await fetch(e.request);
+      // Keep a reading room's art and music the first time it is opened online.
+      const path = new URL(e.request.url).href.slice(self.registration.scope.length).split('?')[0];
+      if (optionalFile(path) && response.status === 200 && !response.redirected &&
+          !/^text\/html\b/i.test(response.headers.get('Content-Type') || ''))
+        cache.put(e.request.url.split('?')[0], response.clone()).catch(() => {});
+      return response;
     }),
   );
 });
