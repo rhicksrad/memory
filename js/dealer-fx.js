@@ -17,6 +17,13 @@ const FX = {
   // Loops play forward then back, so the seam never shows.
   'gold-swirl': 900, 'moon-swirl': 1000,
   'candle-flame': 1500, 'incense-smoke': 4200, 'fireflies': 3600,
+  'gold-motes': 3600, 'violet-mist': 5600, 'moon-mist': 5600, 'gold-aura': 1700, 'moon-aura': 1700,
+};
+const THEMES = {
+  gold: { reveal: 'gold-reveal', major: 'gold-sigil', dust: 'gold-dust', swirl: 'gold-swirl',
+    mist: 'violet-mist', motes: 'gold-motes', aura: 'gold-aura', twinkle: 'gold-twinkle' },
+  moon: { reveal: 'moon-reveal', major: 'moon-knot', dust: 'moon-dust', swirl: 'moon-swirl',
+    mist: 'moon-mist', motes: 'fireflies', aura: 'moon-aura', twinkle: 'gold-twinkle' },
 };
 const FRAMES = 16;
 const url = name => new URL(`../assets/art/fx/${name}.webp`, import.meta.url).href;
@@ -35,6 +42,19 @@ export function flipbook(name, cls = '', { loop = false } = {}) {
   if (loop) style.animationDelay = -(performance.now() % (ms * 2)) + 'ms';
   return h('span', { class: 'kfx ' + (loop ? 'kfx-loop ' : '') + cls, 'aria-hidden': 'true', style });
 }
+
+// One frame of a flip-book held still: the seal at its brightest, say.
+export function still(name, frame, cls = '') {
+  return h('span', {
+    class: 'kfx kfx-still ' + cls, 'aria-hidden': 'true',
+    style: { '--fx-n': FRAMES, backgroundImage: `url("${url(name)}")`, backgroundPositionX: (frame / (FRAMES - 1) * 100) + '%' },
+  });
+}
+
+// A glowing seal that turns slowly under an empty place on the cloth.
+export const seal = theme => still(THEMES[theme].major, theme === 'moon' ? 9 : 9, 'kfx-seal');
+// Light rising round a card that is waiting to be turned.
+export const aura = theme => flipbook(THEMES[theme].aura, 'kfx-aura', { loop: true });
 
 const live = new Set();
 // Play an effect once, centred on an element or a rectangle, `size` times its width.
@@ -92,26 +112,68 @@ export function dealerSeat({ face, focus = [480, 140], name, say, theme, sayClas
   });
   const text = h('p', { class: `kfx-say ${sayClass}`, role: 'status' }, h('span', { class: 'kfx-said' }, say));
   return h('div', { class: `kfx-seat kfx-${theme}` },
-    h('div', { class: 'kfx-face' }, portrait, flipbook('incense-smoke', 'kfx-smoke', { loop: true })),
+    h('div', { class: 'kfx-face' },
+      still(THEMES[theme].major, 9, 'kfx-halo'),
+      portrait,
+      flipbook('incense-smoke', 'kfx-smoke', { loop: true })),
     h('div', { class: 'kfx-bubble' }, text),
   );
 }
 
-// Candles at the table's top corners, and fireflies over the Avalon cloth.
+// The room around the cards: candles in the corners, a slow veil of mist,
+// and drifting motes of light (gold dust at the tarot table, fireflies in Avalon).
 export function ambience(theme) {
-  return h('div', { class: 'kfx-ambience', 'aria-hidden': 'true' },
+  const t = THEMES[theme];
+  return h('div', { class: 'kfx-ambience kfx-amb-' + theme, 'aria-hidden': 'true' },
+    flipbook(t.mist, 'kfx-mist kfx-mist-a', { loop: true }),
+    flipbook(t.mist, 'kfx-mist kfx-mist-b', { loop: true }),
+    flipbook(t.motes, 'kfx-motes kfx-motes-a', { loop: true }),
+    flipbook(t.motes, 'kfx-motes kfx-motes-b', { loop: true }),
+    h('span', { class: 'kfx-halo-light kfx-candle-l' }),
+    h('span', { class: 'kfx-halo-light kfx-candle-r' }),
     flipbook('candle-flame', 'kfx-candle kfx-candle-l', { loop: true }),
     flipbook('candle-flame', 'kfx-candle kfx-candle-r', { loop: true }),
-    theme === 'moon' ? flipbook('fireflies', 'kfx-fireflies', { loop: true }) : null,
   );
+}
+
+// Slide a finger along the fan: the card under it rises and glows, and
+// letting go chooses it, like running a hand along a real spread. A plain
+// tap still chooses the card tapped.
+export function fanGestures(fan, prefix, choose) {
+  let over = null, moved = false;
+  const cardAt = (x, y) => document.elementFromPoint(x, y)?.closest(`.${prefix}-fan-card:not(.is-picked)`);
+  const mark = card => {
+    if (card === over) return;
+    over?.classList.remove('is-over');
+    over = card;
+    over?.classList.add('is-over');
+  };
+  fan.addEventListener('pointerdown', e => { moved = false; mark(cardAt(e.clientX, e.clientY)); });
+  fan.addEventListener('pointermove', e => {
+    if (!over && e.pointerType !== 'mouse') return;
+    const card = cardAt(e.clientX, e.clientY);
+    if (card && card !== over && over) moved = true;
+    if (card || e.pointerType === 'mouse') mark(card);
+  });
+  fan.addEventListener('pointerleave', () => mark(null));
+  fan.addEventListener('pointercancel', () => mark(null));
+  fan.addEventListener('pointerup', e => {
+    const card = over;
+    mark(null);
+    if (moved && card) {
+      e.preventDefault();
+      choose(Number(card.dataset.fan));
+      // The browser's own click would land on the card the finger started on.
+      fan.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); }, { capture: true, once: true });
+      setTimeout(() => { moved = false; }, 0);
+    }
+  });
 }
 
 // One table's effects. The game redraws its whole table on every change, so
 // it tells this object what just happened, redraws, then calls `after()`.
 export function tableFx({ shell, prefix, theme, back }) {
-  const fx = theme === 'moon'
-    ? { reveal: 'moon-reveal', major: 'moon-knot', dust: 'moon-dust', swirl: 'moon-swirl' }
-    : { reveal: 'gold-reveal', major: 'gold-sigil', dust: 'gold-dust', swirl: 'gold-swirl' };
+  const fx = THEMES[theme];
   const q = sel => shell.querySelector(sel);
   const all = sel => [...shell.querySelectorAll(sel)];
   let pending = [];
@@ -148,7 +210,13 @@ export function tableFx({ shell, prefix, theme, back }) {
 
   const api = {
     // The reader deals the fan from their hand.
-    deal() { pending.push({ kind: 'deal' }); },
+    deal() {
+      // From the shuffled deck if it is on the table, else from the reader's hand.
+      const deck = q(`.${prefix}-riffle-stage`) || q('.kfx-face');
+      const r = deck?.getBoundingClientRect();
+      const from = r && { left: r.left + r.width / 2 - 30, top: r.top + r.height / 2 - 45, width: 60, height: 90 };
+      pending.push({ kind: 'deal', from });
+    },
     // A fan card was chosen: remember where it was before the redraw.
     pick(fanIdx, slotIdx) {
       const from = q(`.${prefix}-fan-card[data-fan="${fanIdx}"]`);
@@ -171,16 +239,18 @@ export function tableFx({ shell, prefix, theme, back }) {
 
   function run(job) {
     if (job.kind === 'deal') {
-      const hand = q('.kfx-face');
       const cards = all(`.${prefix}-fan-card`);
-      if (!hand || !cards.length) return;
-      const from = hand.getBoundingClientRect();
+      const from = job.from || q('.kfx-face')?.getBoundingClientRect();
+      if (!from || !cards.length) return;
       cards.forEach((card, i) => {
         const to = card.getBoundingClientRect();
         card.classList.add('kfx-hidden');
         fly(back, from, to, {
-          delay: 120 + i * 70, duration: 460, turn: (i % 2 ? 1 : -1) * 14,
-          onLand: () => card.classList.remove('kfx-hidden'),
+          delay: 60 + i * 85, duration: 520, turn: (i % 2 ? 1 : -1) * 24,
+          onLand: () => {
+            card.classList.remove('kfx-hidden');
+            if (i === cards.length - 1) play(fx.dust, card.parentElement, { size: 0.9, dy: 0.25 });
+          },
         });
       });
     } else if (job.kind === 'pick') {
@@ -201,15 +271,34 @@ export function tableFx({ shell, prefix, theme, back }) {
     } else if (job.kind === 'turn') {
       const slot = q(`.${prefix}-slot-card[data-slot="${job.slotIdx}"]`);
       if (!slot) return;
-      if (job.major) play(fx.major, slot, { size: 2.3, delay: 120 });
-      play(fx.reveal, slot, { size: 2.2, delay: 260 });
+      spotlight(slot);
+      slot.classList.add('kfx-lift');
+      setTimeout(() => slot.classList.remove('kfx-lift'), 1300);
+      if (job.major) play(fx.major, slot, { size: 2.6, delay: 80 });
+      play(fx.reveal, slot, { size: 2.5, delay: 300 });
+      play(fx.dust, slot, { size: 2.2, delay: 700, dy: 0.4 });
     } else if (job.kind === 'shuffle') {
       const stage = q(`.${prefix}-riffle-stage`);
       if (stage) play(fx.swirl, stage, { size: 0.9, square: true });
     } else if (job.kind === 'open') {
       const cards = q(`.${prefix}-triptych`);
       if (cards) play(fx.major, cards, { size: 1.05 });
+      all(`.${prefix}-trip-card`).forEach((card, i) => {
+        card.style.setProperty('--kfx-d', 250 + i * 260 + 'ms');
+        card.classList.add('kfx-rise');
+      });
     }
+  }
+
+  // The room darkens for a moment around the card being turned.
+  function spotlight(el) {
+    const r = el.getBoundingClientRect();
+    const dim = h('span', { class: 'kfx-spot', 'aria-hidden': 'true', style: {
+      '--x': Math.round(r.left + r.width / 2) + 'px', '--y': Math.round(r.top + r.height / 2) + 'px',
+      '--r': Math.round(r.height * 0.9) + 'px',
+    } });
+    document.body.append(dim);
+    setTimeout(() => dim.remove(), 1700);
   }
   return api;
 }

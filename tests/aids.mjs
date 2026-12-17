@@ -88,13 +88,15 @@ try {
     await moving.locator('.tile[data-game="'+id+'"]').click();
     const say = moving.locator('.kfx-say .kfx-said');
     await say.waitFor();
-    assert.match(await say.textContent(), /Choose 3 cards/, id + ' reader greets');
+    assert.match(await say.textContent(), /shuffle/i, id + ' reader shuffles first');
+    await moving.waitForFunction(() => /choose 3/.test(document.querySelector('.kfx-say .kfx-said')?.textContent || ''), null, {timeout: 6000});
     assert.equal(await moving.locator('.kfx-seat [role=img]').count(), 1, id + ' reader has a face');
     const top = () => moving.locator('.' + p + '-slots').evaluate(el => Math.round(el.getBoundingClientRect().top + scrollY));
-    await moving.waitForTimeout(1300); // the deal from the reader's hand
+    await moving.waitForTimeout(3200); // the shuffle, then the deal from the deck
     const at = await top();
     for (let i = 0; i < 3; i++) {
-      await moving.locator('.' + p + '-fan-card:not(.is-picked)').first().click();
+      // The fan breathes, so it is never still enough for a plain click.
+      await moving.locator('.' + p + '-fan-card:not(.is-picked)').first().click({force:true});
       assert.equal(await moving.locator('.kfx-fly').count(), 1, id + ' card flies to the cloth');
       await moving.waitForTimeout(800);
       assert.equal(await top(), at, id + ' slots hold still while choosing');

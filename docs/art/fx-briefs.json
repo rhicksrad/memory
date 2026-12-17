@@ -61,6 +61,31 @@
       "id": "fireflies",
       "use": "Fairy lights drift over the Avalon table",
       "prompt": "Five small soft fireflies, glowing green-gold points of light with soft round halos, spread loosely across the cell. Across the 16 frames each firefly drifts slowly along its own gentle curving path and softly pulses brighter and dimmer at its own pace. Only the glowing lights, no insects' bodies visible. Pale green-gold and warm white light only."
+    },
+    {
+      "id": "gold-motes",
+      "use": "Gold dust drifts over the tarot cloth",
+      "prompt": "About twelve tiny glittering golden dust motes and small four-pointed sparkles scattered loosely across the cell, each with a soft warm glow. Across the 16 frames every mote drifts slowly upward and a little sideways along its own gentle path and twinkles brighter and dimmer at its own pace; a few sparkle into small star shapes for a frame or two. Warm gold, amber and soft white light only."
+    },
+    {
+      "id": "violet-mist",
+      "use": "Mystic mist drifts across the tarot cloth",
+      "prompt": "A soft glowing veil of mystical mist filling the middle of the cell: translucent wisps of violet, rose and faint gold smoke with a few tiny sparkles caught in them. Across the 16 frames the wisps slowly drift and curl to the right and change shape gently and continuously, always the same overall size and brightness. Soft, dreamy, low contrast, violet, rose and pale gold light only."
+    },
+    {
+      "id": "moon-mist",
+      "use": "Lake mist drifts across the Avalon cloth",
+      "prompt": "A soft glowing veil of lake mist filling the middle of the cell: translucent wisps of silver, pale moss green and faint blue smoke with a few tiny silver sparkles caught in them. Across the 16 frames the wisps slowly drift and curl to the right and change shape gently and continuously, always the same overall size and brightness. Soft, dreamy, low contrast, silver, pale green and pale blue light only."
+    },
+    {
+      "id": "gold-aura",
+      "use": "A chosen or revealed card glows",
+      "prompt": "A tall rectangular glowing aura of warm golden light, the shape of an empty playing card outline with soft rounded corners, standing upright in the middle of each cell and filling about two thirds of its height: a soft bright golden rim glow with gentle flame-like rays of light rising from its edges and a few sparkles drifting up. Across the 16 frames the rays and sparkles flicker and rise gently and continuously while the rim pulses softly, always the same size and position. The inside of the card shape stays black and empty. Warm gold and white light only."
+    },
+    {
+      "id": "moon-aura",
+      "use": "A chosen or revealed Avalon card glows",
+      "prompt": "A tall rectangular glowing aura of pale silver-green moonlight, the shape of an empty playing card outline with soft rounded corners, standing upright in the middle of each cell and filling about two thirds of its height: a soft bright silver rim glow with gentle wisps of light and tiny white petals rising from its edges. Across the 16 frames the wisps and petals flicker and rise gently and continuously while the rim pulses softly, always the same size and position. The inside of the card shape stays black and empty. Silver, white and pale green light only."
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { h } from './ui.js';
 import { TAROT_DECK } from './tarot-deck.js';
-import { tableFx, dealerSeat, ambience } from './dealer-fx.js';
+import { tableFx, dealerSeat, ambience, seal, aura, fanGestures } from './dealer-fx.js';
 
 const JOURNAL_KEY = 'keep-in-mind-tarot-journal-v1';
 const QUIZ_KEY = 'keep-in-mind-tarot-academy-v1';
@@ -449,7 +449,7 @@ export function tarot(ctx) {
           fx.deal();
           render();
         }
-      }, 900);
+      }, 1350);
       timers.push(tid);
     } else {
       shuffling = false;
@@ -687,8 +687,8 @@ export function tarot(ctx) {
     if (shuffling) return t(['بگذارید برایتان بُر بزنم. پرسش‌تان را در دل نگه دارید.', 'Let me shuffle for you. Hold your question in mind.']);
     if (!picked.length) {
       return n === 1
-        ? t(['یک کارت بردارید؛ هر کدام که دلتان خواست. عجله‌ای نیست.', 'Choose one card, whichever one calls to you. There is no hurry.'])
-        : t([`${num(n)} کارت بردارید؛ هر کدام که دلتان خواست. عجله‌ای نیست.`, `Choose ${num(n)} cards, whichever ones call to you. There is no hurry.`]);
+        ? t(['انگشت‌تان را روی کارت‌ها بکشید و روی کارتی که صدایتان می‌زند رها کنید.', 'Run your finger along the cards. Let go on the one that calls to you.'])
+        : t([`انگشت‌تان را روی کارت‌ها بکشید و ${num(n)} کارت بردارید. عجله‌ای نیست.`, `Run your finger along the cards and choose ${num(n)}. There is no hurry.`]);
     }
     if (remaining > 0) {
       return remaining === 1
@@ -698,8 +698,9 @@ export function tarot(ctx) {
     if (!turned) return t(['این کارت‌ها مال شماست. هر وقت آماده بودید، برشان گردانید.', 'These cards are yours. Turn them over when you are ready.']);
     const last = picked[lastTurned]?.turned ? picked[lastTurned] : null;
     const card = last && cardById(last.id);
-    const named = card ? t([`${t(sp.positions[lastTurned]?.label || ['', ''])}: ${card.nameFa}.`, `${t(sp.positions[lastTurned]?.label || ['', ''])}: ${card.name}.`]) + ' ' : '';
-    if (turned < n) return named + t(['کارت بعدی را هم برگردانید.', 'Turn the next one when you like.']);
+    const tone = card && (last.reversed ? t([card.reversedFa, card.reversedEn]) : t([card.uprightFa, card.uprightEn])).split(/[،,]/)[0].trim();
+    const named = card ? `${t([card.nameFa, card.name])}: ${tone}. ` : '';
+    if (turned < n) return named || t(['کارت بعدی را برگردانید.', 'Turn the next one when you like.']);
     return named + (n > 1
       ? t(['بیایید با هم بخوانیمشان.', 'Shall we read them together?'])
       : t(['بیایید با هم بخوانیمش.', 'Shall we read it together?']));
@@ -842,7 +843,7 @@ export function tarot(ctx) {
         if (!item) {
           return h('div', { class: 'trt-slot-col' },
             h('span', { class: 'trt-slot-label' }, t(pos.label)),
-            h('div', { class: 'trt-slot-empty' }, num(idx + 1)),
+            h('div', { class: 'trt-slot-empty' }, seal('gold'), num(idx + 1)),
           );
         }
         const slotBtnAttrs = {
@@ -860,6 +861,7 @@ export function tarot(ctx) {
         return h('div', { class: 'trt-slot-col' },
           h('span', { class: 'trt-slot-label' }, t(pos.label)),
           h('button', slotBtnAttrs,
+            !item.turned ? aura('gold') : null,
             h('span', { class: 'trt-flip-inner' },
               h('span', { class: 'trt-side trt-card-back', 'aria-hidden': item.turned ? 'true' : null },
                 h('img', { src: cardBackUrl(), alt: '' }),
@@ -916,6 +918,7 @@ export function tarot(ctx) {
                 type: 'button',
                 class: 'trt-fan-card' + (isPicked ? ' is-picked' : '') + (i === firstUnpickedIdx ? ' trt-first' : ''),
                 'data-fan': String(i),
+                style: { '--k': String(i - (fanIds.length - 1) / 2), '--step': (56 / Math.max(1, fanIds.length - 1)).toFixed(2) + 'deg' },
                 disabled: isPicked,
                 'aria-label': t([`انتخاب کارت ${num(i + 1)}`, `Pick card ${num(i + 1)}`]),
                 onClick: () => pickFanCard(i),
@@ -1501,11 +1504,13 @@ export function tarot(ctx) {
     const modal = renderInspectModal();
     shell.replaceChildren(renderTopBar(), body, ...(modal ? [modal] : []));
     fx.after();
+    const fan = shell.querySelector('.trt-fan');
+    if (fan) fanGestures(fan, 'trt', pickFanCard);
   }
 
   // The reader deals a fresh fan when the table opens.
-  if (view === 'table' && !picked.length) fx.deal();
-  render();
+  if (view === 'table' && !picked.length && !reduceMotion) triggerShuffleDeal(true);
+  else render();
 
   if (view === 'reading' && picked.length && !aiReading && LIVE_ORACLE && navigator.onLine !== false) {
     requestLiveTarot(picked);

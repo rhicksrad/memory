@@ -854,5 +854,50 @@
     "tries": 1,
     "date": "2026-12-17",
     "sha256": "6616a8efb81f983cded6aec72f5f728cb686598b97be7236233d52720fb3fae0"
+  },
+  {
+    "id": "fx-gold-motes",
+    "path": "assets/art/fx/gold-motes.webp",
+    "prompt": "A sprite sheet for a 2D game visual effect: a 4 by 4 grid of 16 equal square cells on a pure flat black background (#000000), no grid lines, no borders, no text, no letters, no numbers, no symbols of any script, no watermark. The cells are animation frames of one effect, read left to right, top to bottom, smoothly changing a little from each frame to the next. Every frame is centered in its own cell, at the same scale, and nothing crosses into a neighbouring cell; keep a clear black margin around every frame. Painterly and luminous, like light painted in gouache, glowing on black.\n\nAbout twelve tiny glittering golden dust motes and small four-pointed sparkles scattered loosely across the cell, each with a soft warm glow. Across the 16 frames every mote drifts slowly upward and a little sideways along its own gentle path and twinkles brighter and dimmer at its own pace; a few sparkle into small star shapes for a frame or two. Warm gold, amber and soft white light only.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent), 4x4 sprite sheet cut into a 16-frame strip",
+    "tries": 1,
+    "date": "2026-12-17",
+    "sha256": "394683cecf85b7cf4ef95dfe44281f0324bb3dff0b47e3e2a501db8f1fa0f3a2"
+  },
+  {
+    "id": "fx-violet-mist",
+    "path": "assets/art/fx/violet-mist.webp",
+    "prompt": "A sprite sheet for a 2D game visual effect: a 4 by 4 grid of 16 equal square cells on a pure flat black background (#000000), no grid lines, no borders, no text, no letters, no numbers, no symbols of any script, no watermark. The cells are animation frames of one effect, read left to right, top to bottom, smoothly changing a little from each frame to the next. Every frame is centered in its own cell, at the same scale, and nothing crosses into a neighbouring cell; keep a clear black margin around every frame. Painterly and luminous, like light painted in gouache, glowing on black.\n\nA soft glowing veil of mystical mist filling the middle of the cell: translucent wisps of violet, rose and faint gold smoke with a few tiny sparkles caught in them. Across the 16 frames the wisps slowly drift and curl to the right and change shape gently and continuously, always the same overall size and brightness. Soft, dreamy, low contrast, violet, rose and pale gold light only.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent), 4x4 sprite sheet cut into a 16-frame strip",
+    "tries": 1,
+    "date": "2026-12-17",
+    "sha256": "09c510d3e0163cc97e6335bc6a9b617d6f135849285f12e096ce65c792f9e6af"
+  },
+  {
+    "id": "fx-moon-mist",
+    "path": "assets/art/fx/moon-mist.webp",
+    "prompt": "A sprite sheet for a 2D game visual effect: a 4 by 4 grid of 16 equal square cells on a pure flat black background (#000000), no grid lines, no borders, no text, no letters, no numbers, no symbols of any script, no watermark. The cells are animation frames of one effect, read left to right, top to bottom, smoothly changing a little from each frame to the next. Every frame is centered in its own cell, at the same scale, and nothing crosses into a neighbouring cell; keep a clear black margin around every frame. Painterly and luminous, like light painted in gouache, glowing on black.\n\nA soft glowing veil of lake mist filling the middle of the cell: translucent wisps of silver, pale moss green and faint blue smoke with a few tiny silver sparkles caught in them. Across the 16 frames the wisps slowly drift and curl to the right and change shape gently and continuously, always the same overall size and brightness. Soft, dreamy, low contrast, silver, pale green and pale blue light only.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent), 4x4 sprite sheet cut into a 16-frame strip",
+    "tries": 1,
+    "date": "2026-12-17",
+    "sha256": "ac5c2e8264d7fda93b4e49cd1cec0f3198bbdeef3e282ebe6d959a22902854f0"
+  },
+  {
+    "id": "fx-gold-aura",
+    "path": "assets/art/fx/gold-aura.webp",
+    "prompt": "A sprite sheet for a 2D game visual effect: a 4 by 4 grid of 16 equal square cells on a pure flat black background (#000000), no grid lines, no borders, no text, no letters, no numbers, no symbols of any script, no watermark. The cells are animation frames of one effect, read left to right, top to bottom, smoothly changing a little from each frame to the next. Every frame is centered in its own cell, at the same scale, and nothing crosses into a neighbouring cell; keep a clear black margin around every frame. Painterly and luminous, like light painted in gouache, glowing on black.\n\nA tall rectangular glowing aura of warm golden light, the shape of an empty playing card outline with soft rounded corners, standing upright in the middle of each cell and filling about two thirds of its height: a soft bright golden rim glow with gentle flame-like rays of light rising from its edges and a few sparkles drifting up. Across the 16 frames the rays and sparkles flicker and rise gently and continuously while the rim pulses softly, always the same size and position. The inside of the card shape stays black and empty. Warm gold and white light only.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent), 4x4 sprite sheet cut into a 16-frame strip",
+    "tries": 1,
+    "date": "2026-12-17",
+    "sha256": "59a1e0a3e28dc997933feedaf82e3291e4c74bb7a3b6aa60b7a0329e85b9fea8"
+  },
+  {
+    "id": "fx-moon-aura",
+    "path": "assets/art/fx/moon-aura.webp",
+    "prompt": "A sprite sheet for a 2D game visual effect: a 4 by 4 grid of 16 equal square cells on a pure flat black background (#000000), no grid lines, no borders, no text, no letters, no numbers, no symbols of any script, no watermark. The cells are animation frames of one effect, read left to right, top to bottom, smoothly changing a little from each frame to the next. Every frame is centered in its own cell, at the same scale, and nothing crosses into a neighbouring cell; keep a clear black margin around every frame. Painterly and luminous, like light painted in gouache, glowing on black.\n\nA tall rectangular glowing aura of pale silver-green moonlight, the shape of an empty playing card outline with soft rounded corners, standing upright in the middle of each cell and filling about two thirds of its height: a soft bright silver rim glow with gentle wisps of light and tiny white petals rising from its edges. Across the 16 frames the wisps and petals flicker and rise gently and continuously while the rim pulses softly, always the same size and position. The inside of the card shape stays black and empty. Silver, white and pale green light only.",
+    "model": "Gemini image generation via Antigravity CLI (agy, gemini-4-neon-low agent), 4x4 sprite sheet cut into a 16-frame strip",
+    "tries": 1,
+    "date": "2026-12-17",
+    "sha256": "63853b90ddac0969e6aaad43e11559d06513a8d13610792f689a739c24969767"
   }
 ]
