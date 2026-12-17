@@ -202,3 +202,195 @@
   78% { opacity: 1; }
   to { rotate: 240deg; opacity: 0; }
 }
+
+/* ── Round two: the table comes alive ──────────────────────────────── */
+
+.kfx-still { animation: none; }
+
+/* A seal of light turns slowly behind the reader's face. */
+.kfx-halo {
+  position: absolute;
+  width: 128px;
+  height: 128px;
+  left: -26px;
+  top: -26px;
+  opacity: 0.85;
+  animation: kfx-turn-slow 22s linear infinite, kfx-breathe 4s ease-in-out infinite;
+}
+.kfx-face { isolation: isolate; }
+.kfx-face .kfx-portrait { z-index: 1; }
+@keyframes kfx-turn-slow { to { rotate: 360deg; } }
+@keyframes kfx-breathe {
+  0%, 100% { opacity: 0.55; scale: 0.96; }
+  50% { opacity: 0.95; scale: 1.03; }
+}
+
+/* Mist drifting across the cloth and motes of light rising through it. */
+.kfx-mist {
+  position: absolute;
+  width: 115%;
+  aspect-ratio: 1;
+  opacity: 0.42;
+  mix-blend-mode: screen;
+}
+.kfx-mist-a { left: -30%; top: 6%; animation-name: kfx-run, kfx-drift-a; animation-duration: 5600ms, 26s; animation-timing-function: steps(16, jump-none), ease-in-out; animation-iteration-count: infinite; animation-direction: alternate; }
+.kfx-mist-b { right: -35%; top: 48%; opacity: 0.32; animation-name: kfx-run, kfx-drift-b; animation-duration: 5600ms, 31s; animation-timing-function: steps(16, jump-none), ease-in-out; animation-iteration-count: infinite; animation-direction: alternate; }
+@keyframes kfx-drift-a { from { translate: 0 0; } to { translate: 28% 6%; } }
+@keyframes kfx-drift-b { from { translate: 0 0; } to { translate: -30% -8%; } }
+.kfx-motes {
+  position: absolute;
+  width: 90%;
+  aspect-ratio: 1;
+  opacity: 0.9;
+  mix-blend-mode: screen;
+}
+.kfx-motes-a { left: -10%; top: 12%; }
+.kfx-motes-b { right: -12%; top: 52%; animation-duration: 4300ms; }
+.kfx-candle { width: 58px; height: 80px; top: -10px; }
+.kfx-candle-l { left: -2px; }
+.kfx-candle-r { right: -2px; left: auto; }
+.kfx-halo-light {
+  position: absolute;
+  top: -50px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 196, 92, 0.42), rgba(255, 170, 60, 0.12) 45%, transparent 70%);
+  animation: kfx-flicker 2.3s ease-in-out infinite alternate;
+}
+.kfx-halo-light.kfx-candle-l { left: -48px; }
+.kfx-halo-light.kfx-candle-r { right: -48px; animation-delay: -1.1s; }
+@keyframes kfx-flicker {
+  0% { opacity: 0.7; scale: 0.94; }
+  40% { opacity: 1; scale: 1.04; }
+  70% { opacity: 0.8; scale: 0.98; }
+  100% { opacity: 0.95; scale: 1.02; }
+}
+
+/* Empty places on the cloth hold a slowly turning seal. */
+.trt-slot-empty, .avl-slot-empty { position: relative; overflow: visible; }
+.kfx-seal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  opacity: 0.55;
+  animation: kfx-turn-slow 30s linear infinite, kfx-breathe 5s ease-in-out infinite;
+}
+
+/* A chosen card waiting to be turned has light rising round it. */
+.trt-slot-col, .avl-slot-col { position: relative; }
+.kfx-aura {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 245%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  z-index: -1;
+  mix-blend-mode: screen;
+}
+.trt-slot-card, .avl-slot-card { z-index: 1; isolation: isolate; }
+.kfx-lift { animation: kfx-lift 1.2s cubic-bezier(0.3, 0.8, 0.3, 1); z-index: 5; }
+@keyframes kfx-lift {
+  0% { translate: 0 0; scale: 1; }
+  35% { translate: 0 -14px; scale: 1.16; filter: drop-shadow(0 0 18px rgba(255, 220, 140, 0.9)); }
+  100% { translate: 0 0; scale: 1; }
+}
+
+/* The room darkens around the card being turned. */
+.kfx-spot {
+  position: fixed;
+  inset: 0;
+  z-index: 1280;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--x) var(--y), transparent calc(var(--r) * 0.7), rgba(8, 2, 14, 0.62) calc(var(--r) * 1.6));
+  animation: kfx-spot 1.7s ease both;
+}
+@keyframes kfx-spot {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  65% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* The fan: cards spread in an arc on the cloth, breathing gently, with a
+   glint passing over their backs. The card under a finger rises. */
+.trt-fan, .avl-fan {
+  display: block;
+  position: relative;
+  height: 196px;
+  width: 100%;
+  touch-action: pan-y;
+  overflow-x: clip; /* the outermost cards tilt past narrow screens */
+}
+.trt-fan-card, .avl-fan-card {
+  position: absolute;
+  left: calc(50% - 34px);
+  top: 26px;
+  bottom: auto;
+  width: 68px;
+  max-width: none;
+  transform-origin: 50% 300%;
+  rotate: calc(var(--k) * var(--step));
+  transition: translate 0.18s ease, scale 0.18s ease, box-shadow 0.18s ease, opacity 0.3s ease;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+  animation: kfx-bob 3.6s ease-in-out infinite;
+  animation-delay: calc(var(--k) * -0.45s);
+}
+.trt-fan-card::after, .avl-fan-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 240, 200, 0.55) 50%, transparent 65%);
+  background-size: 260% 100%;
+  background-position: 130% 0;
+  animation: kfx-glint 6s ease-in-out infinite;
+  animation-delay: calc(var(--k) * 0.18s);
+  pointer-events: none;
+}
+@keyframes kfx-glint {
+  0%, 70% { background-position: 130% 0; }
+  90%, 100% { background-position: -30% 0; }
+}
+@keyframes kfx-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+.trt-fan-card.trt-first, .avl-fan-card.avl-first { z-index: 20; }
+.trt-fan-card:hover:not(:disabled), .avl-fan-card:hover:not(:disabled) { transform: none; }
+.trt-fan-card.is-over, .avl-fan-card.is-over,
+.trt-fan-card:focus-visible, .avl-fan-card:focus-visible {
+  z-index: 30;
+  translate: 0 -26px;
+  scale: 1.12;
+  animation: none;
+  box-shadow: 0 0 0 2px #ffe7a6, 0 0 22px 6px rgba(255, 208, 110, 0.75), 0 14px 24px rgba(0, 0, 0, 0.5);
+}
+.avl-fan-card.is-over, .avl-fan-card:focus-visible {
+  box-shadow: 0 0 0 2px #e6fff0, 0 0 22px 6px rgba(190, 255, 220, 0.7), 0 14px 24px rgba(0, 0, 0, 0.5);
+}
+.trt-fan-card.is-picked, .avl-fan-card.is-picked { opacity: 0; pointer-events: none; }
+
+/* The shuffle takes the same room as the fan, so nothing moves. */
+.trt-riffle-stage, .avl-riffle-stage { height: 196px; }
+.trt-riffle-leaf, .avl-riffle-leaf { animation-duration: 0.66s; animation-iteration-count: 2; }
+
+/* The cards of a reading rise into place one by one. */
+.kfx-rise { animation: kfx-rise 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) var(--kfx-d, 0ms) both; }
+@keyframes kfx-rise {
+  from { opacity: 0; translate: 0 34px; scale: 0.9; filter: brightness(2.2) drop-shadow(0 0 20px rgba(255, 220, 150, 0.9)); }
+  to { opacity: 1; translate: 0 0; scale: 1; filter: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kfx-halo, .kfx-seal, .kfx-aura, .kfx-spot, .kfx-halo-light { display: none; }
+  .trt-fan-card, .avl-fan-card, .trt-fan-card::after, .avl-fan-card::after { animation: none; transition: none; }
+  .kfx-lift, .kfx-rise { animation: none; }
+}
+:root.contrast .kfx-halo-light, :root.contrast .kfx-spot { display: none; }
+:root.contrast .trt-fan-card::after, :root.contrast .avl-fan-card::after { display: none; }

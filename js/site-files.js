@@ -29,7 +29,7 @@ export const sharedFiles = [
   'assets/art/tarot.webp','assets/art/tarot/backdrop.webp','assets/art/tarot/card-back.webp',
   ...['face-01','face-02','face-03'].map(n => 'assets/art/tarot/faces/' + n + '.webp'),
   ...Array.from({length:78}, (_,i) => 'assets/art/tarot/cards/' + (i+1) + '.webp'),
-  ...['gold-reveal','gold-sigil','gold-swirl','gold-dust','gold-twinkle','candle-flame','incense-smoke','moon-reveal','moon-knot','moon-swirl','moon-dust','fireflies'].map(n => 'assets/art/fx/' + n + '.webp'),
+  ...['gold-reveal','gold-sigil','gold-swirl','gold-dust','gold-twinkle','candle-flame','incense-smoke','moon-reveal','moon-knot','moon-swirl','moon-dust','fireflies','gold-motes','violet-mist','moon-mist','gold-aura','moon-aura'].map(n => 'assets/art/fx/' + n + '.webp'),
   'assets/art/iching.webp',
   'assets/art/tahdig.webp','assets/art/mahjong.webp','assets/art/carpet.webp','assets/art/proverbs.webp','assets/art/teatable.webp',
   ...['pavilion','sage-01','sage-02'].map(n => 'assets/art/iching/' + n + '.webp'),

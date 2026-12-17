@@ -1,6 +1,6 @@
 import { h } from './ui.js';
 import { AVALON_DECK } from './avalon-deck.js';
-import { tableFx, dealerSeat, ambience } from './dealer-fx.js';
+import { tableFx, dealerSeat, ambience, seal, aura, fanGestures } from './dealer-fx.js';
 
 const JOURNAL_KEY = 'keep-in-mind-avalon-journal-v1';
 const QUIZ_KEY = 'keep-in-mind-avalon-academy-v1';
@@ -442,7 +442,7 @@ export function avalon(ctx) {
           fx.deal();
           render();
         }
-      }, 920);
+      }, 1350);
       timers.push(tid);
     } else {
       shuffling = false;
@@ -673,8 +673,8 @@ export function avalon(ctx) {
     if (shuffling) return t(['بگذارید کارت‌ها را برایتان بُر بزنم. پرسش‌تان را در دل نگه دارید.', 'Let me shuffle the cards for you. Hold your question in mind.']);
     if (!picked.length) {
       return n === 1
-        ? t(['یک کارت بردارید؛ هر کدام که دلتان خواست. عجله‌ای نیست.', 'Choose one card, whichever one calls to you. There is no hurry.'])
-        : t([`${num(n)} کارت بردارید؛ هر کدام که دلتان خواست. عجله‌ای نیست.`, `Choose ${num(n)} cards, whichever ones call to you. There is no hurry.`]);
+        ? t(['انگشت‌تان را روی کارت‌ها بکشید و روی کارتی که صدایتان می‌زند رها کنید.', 'Run your finger along the cards. Let go on the one that calls to you.'])
+        : t([`انگشت‌تان را روی کارت‌ها بکشید و ${num(n)} کارت بردارید. عجله‌ای نیست.`, `Run your finger along the cards and choose ${num(n)}. There is no hurry.`]);
     }
     if (remaining > 0) {
       return remaining === 1
@@ -684,8 +684,8 @@ export function avalon(ctx) {
     if (!turned) return t(['این کارت‌ها مال شماست. هر وقت آماده بودید، برشان گردانید.', 'These cards are yours. Turn them over when you are ready.']);
     const last = picked[lastTurned]?.turned ? picked[lastTurned] : null;
     const card = last && cardById(last.id);
-    const named = card ? `${t(sp.positions[lastTurned]?.label || ['', ''])}: ${t(card.name)}. ` : '';
-    if (turned < n) return named + t(['کارت بعدی را هم برگردانید.', 'Turn the next one when you like.']);
+    const named = card ? `${t(card.name)}: ${t(card.epithet)}. ` : '';
+    if (turned < n) return named || t(['کارت بعدی را برگردانید.', 'Turn the next one when you like.']);
     return named + (n > 1
       ? t(['بیایید با هم بخوانیمشان.', 'Shall we read them together?'])
       : t(['بیایید با هم بخوانیمش.', 'Shall we read it together?']));
@@ -840,7 +840,7 @@ export function avalon(ctx) {
         if (!item) {
           return h('div', { class: 'avl-slot-col' },
             h('span', { class: 'avl-slot-label' }, t(pos.label)),
-            h('div', { class: 'avl-slot-empty' }, num(idx + 1)),
+            h('div', { class: 'avl-slot-empty' }, seal('moon'), num(idx + 1)),
           );
         }
         const slotBtnAttrs = {
@@ -858,6 +858,7 @@ export function avalon(ctx) {
         return h('div', { class: 'avl-slot-col' },
           h('span', { class: 'avl-slot-label' }, t(pos.label)),
           h('button', slotBtnAttrs,
+            !item.turned ? aura('moon') : null,
             h('span', { class: 'avl-flip-inner' },
               h('span', { class: 'avl-side avl-card-back', 'aria-hidden': item.turned ? 'true' : null },
                 h('img', { src: cardBackUrl(), alt: '' }),
@@ -907,6 +908,7 @@ export function avalon(ctx) {
                 type: 'button',
                 class: 'avl-fan-card' + (isPicked ? ' is-picked' : '') + (i === firstUnpickedIdx ? ' avl-first' : ''),
                 'data-fan': String(i),
+                style: { '--k': String(i - (fanIds.length - 1) / 2), '--step': (56 / Math.max(1, fanIds.length - 1)).toFixed(2) + 'deg' },
                 disabled: isPicked,
                 'aria-label': t([`انتخاب کارت ${num(i + 1)}`, `Pick card ${num(i + 1)}`]),
                 onClick: () => pickFanCard(i),
@@ -1451,11 +1453,13 @@ export function avalon(ctx) {
     const modal = renderInspectModal();
     shell.replaceChildren(renderTopBar(), body, ...(modal ? [modal] : []));
     fx.after();
+    const fan = shell.querySelector('.avl-fan');
+    if (fan) fanGestures(fan, 'avl', pickFanCard);
   }
 
   // The keeper deals a fresh fan when the table opens.
-  if (view === 'table' && !picked.length) fx.deal();
-  render();
+  if (view === 'table' && !picked.length && !reduceMotion) triggerShuffleDeal(true);
+  else render();
 
   if (view === 'reading' && picked.length && !aiReading && LIVE_ORACLE && navigator.onLine !== false) {
     requestLiveAvalon(picked.map((p) => cardById(p.id)));
