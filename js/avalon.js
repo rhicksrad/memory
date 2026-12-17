@@ -1081,22 +1081,15 @@ export function avalon(ctx) {
       },
     }, inJournal ? t(['در دفترچه ذخیره شد ✓', 'Saved in Journal ✓']) : t(['ذخیره در دفترچه', 'Save to Journal']));
 
-    const newDrawBtn = h('button', {
-      type: 'button',
-      class: 'avl-btn-primary avl-first',
-      onClick: ask,
-    }, t(['چیدمان و فال تازه', 'Draw a New Spread']));
-
     const finishBtn = h('button', {
       type: 'button',
       class: 'avl-btn-ghost',
       onClick: () => win({ score: Math.max(1, spreadCount) }),
     }, t(['پایان و ثبت یادگاری', 'Finish & Collect Keepsake']));
 
-    return h('article', { class: 'avl-paper' },
+    return h('article', { class: 'avl-paper kfx-scene kfx-reading' },
       ambience('moon'),
-      seat(t(['این است آنچه در کارت‌هایتان می‌بینم. با آرامش بخوانید.', 'Here is what I see in your cards. Read at your own pace.']), 'speak'),
-      renderMoonPill(),
+      seat(t(['این است آنچه در کارت‌هایتان می‌بینم. برای شروع دوباره، شمع را لمس کنید.', 'Here is what I see in your cards. Touch the candle to begin again.']), 'speak'),
       h('h2', { class: 'avl-reading-title' }, readingHeadline),
       wish.trim()
         ? h('p', { class: 'avl-wish-echo' },
@@ -1105,7 +1098,7 @@ export function avalon(ctx) {
       // The reflection sits right under the reader, ahead of the cards.
       h('div', { class: 'avl-prose' }, ...proseNodes),
       triptych,
-      h('div', { class: 'avl-actions' }, saveBtn, newDrawBtn, finishBtn),
+      h('div', { class: 'avl-actions kfx-quiet' }, saveBtn, finishBtn),
       h('p', { class: 'avl-credit' },
         t(['۷۸ کارت نقاشی‌شدهٔ آوالون · موسیقی چنگ: فرانک شروتر (CC BY 4.0)', '78 Illuminated Cards of Avalon · Harp: Medieval Dream by Frank Schröter (CC BY 4.0)'])),
     );

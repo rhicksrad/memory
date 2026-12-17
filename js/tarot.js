@@ -1099,21 +1099,15 @@ export function tarot(ctx) {
       },
     }, inJournal ? t(['در دفترچه ذخیره شد ✓', 'Saved in Journal ✓']) : t(['ذخیره در دفترچه', 'Save to Journal']));
 
-    const newDrawBtn = h('button', {
-      type: 'button',
-      class: 'trt-btn-primary trt-first',
-      onClick: ask,
-    }, t(['چیدمان تازه', 'Draw a New Spread']));
-
     const finishBtn = h('button', {
       type: 'button',
       class: 'trt-btn-ghost',
       onClick: () => win({ score: Math.max(1, spreadCount) }),
     }, t(['پایان و ثبت یادگاری', 'Finish & Collect Keepsake']));
 
-    return h('article', { class: 'trt-paper' },
+    return h('article', { class: 'trt-paper kfx-scene kfx-reading' },
       ambience('gold'),
-      seat(t(['این است آنچه در کارت‌هایتان می‌بینم. با آرامش بخوانید.', 'Here is what I see in your cards. Read at your own pace.']), 'speak'),
+      seat(t(['این است آنچه در کارت‌هایتان می‌بینم. برای شروع دوباره، شمع را لمس کنید.', 'Here is what I see in your cards. Touch the candle to begin again.']), 'speak'),
       h('h2', { class: 'trt-reading-title' }, readingHeadline),
       wish.trim()
         ? h('p', { class: 'trt-wish-echo', dir: 'auto' },
@@ -1122,7 +1116,7 @@ export function tarot(ctx) {
       // The reflection sits right under the reader, ahead of the cards.
       h('div', { class: 'trt-prose' }, ...proseNodes),
       triptych,
-      h('div', { class: 'trt-actions' }, saveBtn, newDrawBtn, finishBtn),
+      h('div', { class: 'trt-actions kfx-quiet' }, saveBtn, finishBtn),
       h('p', { class: 'trt-credit' },
         t([
           '۷۸ کارت تاروت کلاسیک · موسیقی: اریک ساتی، ژیمنوپدی شماره ۱ (CC0)',
