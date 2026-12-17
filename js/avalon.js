@@ -1,17 +1,17 @@
 import { h } from './ui.js';
 import { AVALON_DECK } from './avalon-deck.js';
-import { tableFx, dealerSeat, ambience, seal, aura, fanGestures } from './dealer-fx.js';
+import { tableFx, dealerSeat, ambience, seal, aura, fanGestures, portal } from './dealer-fx.js';
 
 const JOURNAL_KEY = 'keep-in-mind-avalon-journal-v1';
 const QUIZ_KEY = 'keep-in-mind-avalon-academy-v1';
 
 const AVALON_COUNCIL = [
-  { file: 'keeper.webp', focus: [650, 175], name: ['نگهبان گذرگاه آوالون', 'The Keeper of the Causeway'] },
-  { file: 'faces/merlin.webp', focus: [650, 130], name: ['مرلینِ بلوط و ستارگان', 'Merlin of the Oak'] },
-  { file: 'faces/viviane.webp', focus: [320, 115], name: ['ویویان، بانوی دریاچه', 'Viviane, Lady of the Lake'] },
-  { file: 'faces/morgan.webp', focus: [340, 140], name: ['مورگان، بانوی درمان', 'Morgan, Sister of Healing'] },
-  { file: 'faces/taliesin.webp', focus: [320, 140], name: ['تالیسین، چنگ‌نواز', 'Taliesin the Bard'] },
-  { file: 'faces/arthur.webp', focus: [550, 105], name: ['آرتور در آرامش گرگ‌ومیش', 'Arthur in Twilight Rest'] },
+  { moves: true, file: 'keeper.webp', moonAt: [26, 18, 26], candle: [82.5, 73], focus: [650, 175], name: ['نگهبان گذرگاه آوالون', 'The Keeper of the Causeway'] },
+  { moves: true, file: 'faces/merlin.webp', moonAt: [37, 15, 22], candle: [5, 39], focus: [650, 130], name: ['مرلینِ بلوط و ستارگان', 'Merlin of the Oak'] },
+  { moves: true, file: 'faces/viviane.webp', moonAt: [90, 7, 24], candle: [86, 51], focus: [320, 115], name: ['ویویان، بانوی دریاچه', 'Viviane, Lady of the Lake'] },
+  { moves: true, file: 'faces/morgan.webp', moonAt: [67, 30, 22], candle: [86.7, 60], focus: [340, 140], name: ['مورگان، بانوی درمان', 'Morgan, Sister of Healing'] },
+  { file: 'faces/taliesin.webp', moonAt: [66, 24, 18], candle: [78, 41], focus: [320, 140], name: ['تالیسین، چنگ‌نواز', 'Taliesin the Bard'] },
+  { file: 'faces/arthur.webp', moonAt: [82.5, 16, 24], candle: [71, 36], focus: [550, 105], name: ['آرتور در آرامش گرگ‌ومیش', 'Arthur in Twilight Rest'] },
 ];
 
 const LIVE_ORACLE = typeof location !== 'undefined' && location.protocol === 'https:' && navigator.onLine !== false ? (document.querySelector('meta[name="oracle-origin"]')?.content || '') : '';
@@ -302,6 +302,10 @@ export function avalon(ctx) {
   let spreadCount = saved?.spreadCount || 0;
   let inspectId = null;
   let shuffling = false;
+  // The reader opens by asking how many cards to lay out.
+  let asking = false;
+  // Each visit begins outside, at the portal.
+  let entered = false;
   let lastTurned = -1; // the slot the keeper names
 
   // Gallery state
@@ -451,9 +455,24 @@ export function avalon(ctx) {
   }
 
   function selectSpread(nextId) {
-    if (nextId === spreadId && picked.length === 0) return;
     spreadId = nextId;
+    asking = false;
     triggerShuffleDeal(true);
+  }
+
+  // Clear the table and have the reader ask again.
+  function ask() {
+    clearTimers();
+    abortAi();
+    picked = [];
+    aiReading = null;
+    view = 'table';
+    shuffling = false;
+    asking = true;
+    lastTurned = -1;
+    fx.reset();
+    persist();
+    render();
   }
 
   function pickFanCard(fanIdx) {
@@ -652,11 +671,19 @@ export function avalon(ctx) {
 
   const shell = h('div', { class: 'avl-shell', 'data-game': 'avalon' });
   root.replaceChildren(shell);
-  const fx = tableFx({ shell, prefix: 'avl', theme: 'moon', back: cardBackUrl() });
+  // The reader is not chosen: a different one keeps the table each day.
+  const councilIdx = (() => {
+    const now = new Date();
+    return Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000) % AVALON_COUNCIL.length;
+  })();
+  const fx = tableFx({ shell, prefix: 'avl', theme: 'moon', back: cardBackUrl(),
+    // Only readers whose poses are painted can move.
+    face: AVALON_COUNCIL[councilIdx % AVALON_COUNCIL.length].moves ? new URL(`../assets/art/avalon/${AVALON_COUNCIL[councilIdx % AVALON_COUNCIL.length].file}`, import.meta.url).href : '' });
 
   // What the keeper says at each moment of the table. It is also the
   // table's status line, so screen readers hear the same words.
   function keeperLine() {
+    if (asking) return t(['خوش آمدید. امروز چند کارت برایتان بچینم؟', 'Welcome. How many cards shall I lay out for you today?']);
     const sp = currentSpread();
     const n = sp.count;
     const remaining = n - picked.length;
@@ -681,7 +708,8 @@ export function avalon(ctx) {
       ? t(['بیایید با هم بخوانیمشان.', 'Shall we read them together?'])
       : t(['بیایید با هم بخوانیمش.', 'Shall we read it together?']));
   }
-  function seat(say) {
+  // `reader` is what touching the reader does now: { run, label, first }.
+  function seat(say, rest = 'idle', reader = null) {
     const guide = AVALON_COUNCIL[councilIdx % AVALON_COUNCIL.length];
     return dealerSeat({
       face: new URL(`../assets/art/avalon/${guide.file}`, import.meta.url).href,
@@ -690,6 +718,11 @@ export function avalon(ctx) {
       say,
       theme: 'moon',
       sayClass: 'avl-prompt',
+      artClass: 'avl-keeper-art',
+      rest: guide.moves ? rest : 'idle',
+      moon, moonAt: guide.moonAt, candle: guide.candle,
+      onCandle: ask, candleLabel: t(['شروع دوباره', 'Begin again']),
+      onReader: reader?.run, readerLabel: reader?.label, readerClass: reader?.first ? 'avl-first' : '',
     });
   }
 
@@ -754,25 +787,12 @@ export function avalon(ctx) {
     );
   }
 
-  // The reader is not chosen: a different one keeps the table each day.
-  const councilIdx = (() => {
-    const now = new Date();
-    return Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000) % AVALON_COUNCIL.length;
-  })();
 
   function renderTableView() {
     const sp = currentSpread();
     const donePicking = picked.length >= sp.count;
     const doneTurning = donePicking && picked.every((p) => p.turned);
     const guide = AVALON_COUNCIL[councilIdx % AVALON_COUNCIL.length];
-
-    const banner = h('div', { class: 'avl-keeper-art' },
-      h('img', {
-        src: new URL(`../assets/art/avalon/${guide.file}`, import.meta.url).href,
-        alt: t(guide.name),
-      }),
-      h('span', { class: 'avl-face-cycle' }, `✦ ${t(guide.name)}`),
-    );
 
     const wishId = 'avl-wish-input';
     const wishInput = h('input', {
@@ -787,24 +807,32 @@ export function avalon(ctx) {
     });
 
     const spreadBar = h('div', {
-      class: 'avl-spread-bar',
+      class: 'avl-spread-bar kfx-answers',
       role: 'group',
       'aria-label': t(['انتخاب چیدمان کارت‌ها', 'Choose card spread']),
     },
       ...SPREADS.map((opt) =>
         h('button', {
           type: 'button',
-          class: 'avl-spread-pill' + (opt.id === sp.id ? ' is-active' : ''),
-          'aria-pressed': String(opt.id === sp.id),
+          class: 'avl-spread-pill kfx-answer' + (opt.id === 'causeway' ? ' avl-first' : ''),
           onClick: () => selectSpread(opt.id),
         },
-          h('span', { class: 'avl-spread-count' }, t(opt.short)),
+          h('span', { class: 'kfx-answer-seal' }, seal('moon'), h('b', {}, num(opt.count))),
           h('strong', {}, t(opt.name)),
         ),
       ),
     );
 
-    const prompt = seat(keeperLine());
+    // Touching the reader asks them to do the next thing for you.
+    const fate = () => {
+      const avail = fanIds.map((_, i) => i).filter((i) => !picked.some((p) => p.fanIdx === i));
+      if (avail.length) pickFanCard(avail[0]);
+    };
+    const reader = asking || shuffling ? null
+      : !donePicking ? { run: fate, label: t(['برایم برگزین', 'Choose for me']) }
+        : !doneTurning ? { run: turnAll, label: t(['همه را برگردان', 'Turn them all']), first: true }
+          : { run: openReading, label: t(['برایم بخوان', 'Read them to me']), first: true };
+    const prompt = seat(keeperLine(), !shuffling && !donePicking && !asking ? 'offer' : 'idle', reader);
 
     const slotsCls = 'avl-slots avl-slots-' + sp.count;
     const slots = h('div', { class: slotsCls },
@@ -848,21 +876,6 @@ export function avalon(ctx) {
       }),
     );
 
-    const actionRow = h('div', { class: 'avl-actions' });
-    if (donePicking && !doneTurning) {
-      actionRow.append(
-        h('button', { type: 'button', class: 'avl-btn-primary avl-first', onClick: turnAll },
-          sp.count === 1
-            ? t(['برگرداندن کارت ✦', 'Turn Card ✦'])
-            : t([`برگرداندن هر ${num(sp.count)} کارت ✦`, `Turn All ${num(sp.count)} Cards ✦`])),
-      );
-    } else if (doneTurning) {
-      actionRow.append(
-        h('button', { type: 'button', class: 'avl-btn-primary avl-first', onClick: openReading },
-          t([`خواندن ${sp.name[0]} →`, `Read the ${sp.name[1]} →`])),
-      );
-    }
-
     const firstUnpickedIdx = fanIds.findIndex((_, i) => !picked.some((p) => p.fanIdx === i));
     const fanSection = !donePicking
       ? h('div', { class: 'avl-fan-section' },
@@ -889,45 +902,17 @@ export function avalon(ctx) {
               }, h('img', { src: cardBackUrl(), alt: '' }));
             }),
           ),
-        h('div', { class: 'avl-actions' },
-          h('button', {
-            type: 'button',
-            class: 'avl-btn-ghost' + (shuffling || firstUnpickedIdx === -1 ? ' avl-first' : ''),
-            disabled: shuffling,
-            onClick: () => {
-              const avail = fanIds.map((_, i) => i).filter((i) => !picked.some((p) => p.fanIdx === i));
-              if (avail.length) pickFanCard(avail[0]);
-            },
-          }, t(['انتخاب با سرنوشت ✦', 'Let Fate Pick Next ✦'])),
-          h('button', {
-            type: 'button',
-            class: 'avl-btn-ghost',
-            disabled: shuffling,
-            onClick: () => triggerShuffleDeal(true),
-          }, t(['بُر زدن ۷۸ کارت', 'Reshuffle 78 Cards'])),
-        ),
       )
       : null;
 
-    // The cards come first. Everything optional waits below them.
-    return h('div', { class: 'avl-stage' },
-      ambience('moon'),
-      prompt,
-      slots,
-      actionRow.childElementCount ? actionRow : null,
-      fanSection,
-      // The question is optional, so it waits below the cards.
-      h('div', { class: 'avl-wish-wrap' },
-        h('label', { class: 'sr-only', for: wishId }, t(['پرسش شما', 'Your question'])),
-        wishInput,
-      ),
-      h('details', { class: 'room-more avl-more', ...(sp.id !== 'causeway' ? { open: '' } : {}) },
-        h('summary', {}, t(['چیدمان‌های دیگر', 'More spreads'])),
-        spreadBar,
-        renderMoonPill(),
-      ),
-      banner,
-    );
+    // Outside: only the portal. Inside: the reader asks, then the cards.
+    if (!entered) {
+      return h('div', { class: 'avl-stage kfx-scene is-outside' }, ambience('moon'),
+        portal({ theme: 'moon', cls: 'avl-first', say: t(['مُهر را لمس کنید و وارد شوید', 'Touch the seal to enter']),
+          onEnter: () => { entered = true; render(); } }));
+    }
+    if (asking) return h('div', { class: 'avl-stage kfx-scene' }, ambience('moon'), prompt, spreadBar);
+    return h('div', { class: 'avl-stage kfx-scene' }, ambience('moon'), prompt, slots, fanSection);
   }
 
   function renderReadingView() {
@@ -953,13 +938,6 @@ export function avalon(ctx) {
       : cards.length === 1
         ? t(cards[0].name)
         : t(cards[0].name) + ' · ' + t(cards[cards.length - 1].name);
-
-    const chamberBanner = h('div', { class: 'avl-keeper-art avl-chamber-sm' },
-      h('img', {
-        src: new URL('../assets/art/avalon/chamber.webp', import.meta.url).href,
-        alt: t(['تالار شمع‌آجین آوالون در مهتاب', 'Candlelit reading chamber of Avalon under moonlight']),
-      }),
-    );
 
     const triptychCls = 'avl-triptych' + (cards.length === 1 ? ' is-single' : cards.length === 2 ? ' is-two' : '');
     const triptych = h('div', { class: triptychCls },
@@ -1106,7 +1084,7 @@ export function avalon(ctx) {
     const newDrawBtn = h('button', {
       type: 'button',
       class: 'avl-btn-primary avl-first',
-      onClick: () => triggerShuffleDeal(true),
+      onClick: ask,
     }, t(['چیدمان و فال تازه', 'Draw a New Spread']));
 
     const finishBtn = h('button', {
@@ -1117,16 +1095,16 @@ export function avalon(ctx) {
 
     return h('article', { class: 'avl-paper' },
       ambience('moon'),
-      chamberBanner,
-      seat(t(['این است آنچه در کارت‌هایتان می‌بینم. با آرامش بخوانید.', 'Here is what I see in your cards. Read at your own pace.'])),
+      seat(t(['این است آنچه در کارت‌هایتان می‌بینم. با آرامش بخوانید.', 'Here is what I see in your cards. Read at your own pace.']), 'speak'),
       renderMoonPill(),
       h('h2', { class: 'avl-reading-title' }, readingHeadline),
       wish.trim()
         ? h('p', { class: 'avl-wish-echo' },
           h('strong', {}, t(['پرسش شما: ', 'Your question: '])), wish.trim())
         : null,
-      triptych,
+      // The reflection sits right under the reader, ahead of the cards.
       h('div', { class: 'avl-prose' }, ...proseNodes),
+      triptych,
       h('div', { class: 'avl-actions' }, saveBtn, newDrawBtn, finishBtn),
       h('p', { class: 'avl-credit' },
         t(['۷۸ کارت نقاشی‌شدهٔ آوالون · موسیقی چنگ: فرانک شروتر (CC BY 4.0)', '78 Illuminated Cards of Avalon · Harp: Medieval Dream by Frank Schröter (CC BY 4.0)'])),
@@ -1432,7 +1410,7 @@ export function avalon(ctx) {
   }
 
   // The keeper deals a fresh fan when the table opens.
-  if (view === 'table' && !picked.length) triggerShuffleDeal(true);
+  if (view === 'table' && !picked.length) ask();
   else render();
 
   if (view === 'reading' && picked.length && !aiReading && LIVE_ORACLE && navigator.onLine !== false) {
