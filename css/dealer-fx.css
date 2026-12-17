@@ -528,3 +528,28 @@
   .kfx-scene:not(.is-outside) .kfx-seat { animation: none; }
 }
 .kfx-scene .trt-slot-empty, .kfx-scene .avl-slot-empty { border: 0; background: none; box-shadow: none; }
+
+/* The reading is words on the air, not a sheet of paper. */
+.kfx-reading :is(.trt-prose, .avl-prose) { padding: 0 4px; background: none; border: 0; border-radius: 0; box-shadow: none; color: #f6ecd6; }
+.kfx-reading :is(.trt-prose, .avl-prose) p { font-size: 1.02rem; line-height: 1.75; text-shadow: 0 1px 5px rgba(0, 0, 0, 0.85); }
+.kfx-reading :is(.trt-prose, .avl-prose) :is(h3, h4, strong, [class$="-subhead"], [class$="-ai-kicker"], [class$="-kw-line"], [class$="-followup-label"]) { color: #fbe2a2; }
+.kfx-reading [class$="-step-box"] { padding: 0; background: none; border: 0; border-radius: 0; }
+.kfx-reading [class$="-ai-bar"] { border-bottom-color: rgba(226, 187, 102, 0.3); }
+.kfx-reading .kfx-quiet { justify-content: center; gap: 4px 22px; }
+.kfx-reading .kfx-quiet button {
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #e9cf8e;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgba(233, 207, 142, 0.45);
+  text-underline-offset: 5px;
+  text-shadow: 0 1px 5px #000;
+}
+.kfx-reading .kfx-quiet button:disabled { opacity: 0.6; text-decoration: none; }
+:root.contrast .kfx-reading :is(.trt-prose, .avl-prose) { color: #fff; }
+:root.contrast .kfx-reading .kfx-quiet button { color: #ffdc61; }
