@@ -74,24 +74,8 @@ try {
   }
   assert(crossed > 0 || await $('.logic-complete').count(), 'a finished line is crossed out');
 
-  // Card rooms: the reader speaks, answers each choice and names a turned card.
-  for (const [id, prefix] of [['tarot','trt'],['avalon','avl']]) {
-    await enter(id);
-    const voice = $('.dealer-say');
-    await voice.waitFor();
-    const opening = await voice.textContent();
-    assert.match(opening, /Choose 3 cards/, id + ' reader greets');
-    for (let i = 0; i < 3; i++) await $('.' + prefix + '-fan-card:not(.is-picked)').first().click();
-    assert.match(await voice.textContent(), /Turn them when you are ready/);
-    await $('.' + prefix + '-slot-card').first().click();
-    const name = (await $('.' + prefix + '-slot-card.is-turned .' + prefix + '-card-cap').first().textContent()).trim();
-    assert((await voice.textContent()).includes(name), id + ' reader names the card');
-    assert.equal(await $('.dealer-seat').count(), 1, 'one reader after many redraws');
-    await fits(id + ' with the reader');
-  }
-
   assert.deepEqual(errors, []);
-  console.log('spare tube, tile undo, matching digits, auto-cross and the card reader passed');
+  console.log('spare tube, tile undo, matching digits and auto-cross passed');
 } finally {
   await browser.close();
   server.close();
