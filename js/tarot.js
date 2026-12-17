@@ -1,6 +1,6 @@
 import { h } from './ui.js';
 import { TAROT_DECK } from './tarot-deck.js';
-import { tableFx, dealerSeat, ambience, seal, aura, fanGestures, portal } from './dealer-fx.js';
+import { tableFx, dealerSeat, ambience, seal, aura, fanGestures, portal, frameScene, endCandle } from './dealer-fx.js';
 
 const JOURNAL_KEY = 'keep-in-mind-tarot-journal-v1';
 const QUIZ_KEY = 'keep-in-mind-tarot-academy-v1';
@@ -454,6 +454,7 @@ export function tarot(ctx) {
   function selectSpread(nextId) {
     spreadId = nextId;
     asking = false;
+    frameScene();
     triggerShuffleDeal(true);
   }
 
@@ -466,6 +467,7 @@ export function tarot(ctx) {
     view = 'table';
     shuffling = false;
     asking = true;
+    if (entered) frameScene();
     lastTurned = -1;
     fx.reset();
     persist();
@@ -661,6 +663,7 @@ export function tarot(ctx) {
     const sp = currentSpread();
     if (picked.length < sp.count || !picked.every((p) => p.turned)) return;
     spreadCount += 1;
+    frameScene();
     aiReading = null;
     followUpDraft = '';
     followUpError = false;
@@ -682,7 +685,7 @@ export function tarot(ctx) {
   // What the reader says at each moment of the table. It is also the
   // table's status line, so screen readers hear the same words.
   function readerLine() {
-    if (asking) return t(['خوش آمدید. امروز چند کارت برایتان بچینم؟', 'Welcome. How many cards shall I lay out for you today?']);
+    if (asking) return t(['خوش آمدید. چند کارت برایتان بچینم؟ یکی از مُهرها را لمس کنید.', 'Welcome. How many cards shall I lay out for you? Touch a seal.']);
     const sp = currentSpread();
     const n = sp.count;
     const remaining = n - picked.length;
@@ -691,22 +694,22 @@ export function tarot(ctx) {
     if (!picked.length) {
       return n === 1
         ? t(['انگشت‌تان را روی کارت‌ها بکشید و روی کارتی که صدایتان می‌زند رها کنید.', 'Run your finger along the cards. Let go on the one that calls to you.'])
-        : t([`انگشت‌تان را روی کارت‌ها بکشید و ${num(n)} کارت بردارید. عجله‌ای نیست.`, `Run your finger along the cards and choose ${num(n)}. There is no hurry.`]);
+        : t([`انگشت‌تان را روی کارت‌ها بکشید و ${num(n)} کارت بردارید. یا مرا لمس کنید تا من برگزینم.`, `Run your finger along the cards and choose ${num(n)}. Or touch me, and I will choose.`]);
     }
     if (remaining > 0) {
       return remaining === 1
         ? t(['انتخاب خوبی بود. فقط یک کارت دیگر.', 'A good choice. Just one more.'])
         : t([`انتخاب خوبی بود. ${num(remaining)} کارت دیگر.`, `A good choice. ${num(remaining)} more.`]);
     }
-    if (!turned) return t(['این کارت‌ها مال شماست. هر وقت آماده بودید، برشان گردانید.', 'These cards are yours. Turn them over when you are ready.']);
+    if (!turned) return t(['این کارت‌ها مال شماست. هر کدام را لمس کنید تا برگردد، یا مرا لمس کنید.', 'These cards are yours. Touch each to turn it, or touch me.']);
     const last = picked[lastTurned]?.turned ? picked[lastTurned] : null;
     const card = last && cardById(last.id);
     const tone = card && (last.reversed ? t([card.reversedFa, card.reversedEn]) : t([card.uprightFa, card.uprightEn])).split(/[،,]/)[0].trim();
     const named = card ? `${t([card.nameFa, card.name])}: ${tone}. ` : '';
     if (turned < n) return named || t(['کارت بعدی را برگردانید.', 'Turn the next one when you like.']);
     return named + (n > 1
-      ? t(['بیایید با هم بخوانیمشان.', 'Shall we read them together?'])
-      : t(['بیایید با هم بخوانیمش.', 'Shall we read it together?']));
+      ? t(['مرا لمس کنید تا برایتان بخوانم.', 'Touch me, and I will read them.'])
+      : t(['مرا لمس کنید تا برایتان بخوانم.', 'Touch me, and I will read it.']));
   }
   // `reader` is what touching the reader does now: { run, label, first }.
   function seat(say, rest = 'idle', reader = null) {
@@ -919,7 +922,7 @@ export function tarot(ctx) {
     if (!entered) {
       return h('div', { class: 'trt-stage kfx-scene is-outside' }, ambience('gold'),
         portal({ theme: 'gold', cls: 'trt-first', say: t(['مُهر را لمس کنید و وارد شوید', 'Touch the seal to enter']),
-          onEnter: () => { entered = true; render(); } }));
+          onEnter: () => { entered = true; render(); frameScene(); } }));
     }
     if (asking) return h('div', { class: 'trt-stage kfx-scene' }, ambience('gold'), prompt, spreadBar);
     return h('div', { class: 'trt-stage kfx-scene' }, ambience('gold'), prompt, slots, fanSection);
@@ -1116,6 +1119,7 @@ export function tarot(ctx) {
       // The reflection sits right under the reader, ahead of the cards.
       h('div', { class: 'trt-prose' }, ...proseNodes),
       triptych,
+      endCandle({ say: t(['برای شروع دوباره، شمع را لمس کنید', 'Touch the candle to begin again']), onClick: ask }),
       h('div', { class: 'trt-actions kfx-quiet' }, saveBtn, finishBtn),
       h('p', { class: 'trt-credit' },
         t([

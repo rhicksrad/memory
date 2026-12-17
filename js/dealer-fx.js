@@ -152,6 +152,24 @@ export function dealerSeat({ face, focus = [480, 140], name, say, theme, sayClas
   );
 }
 
+// Bring the reader to the top of the screen, so the whole table is in view.
+export function frameScene() {
+  requestAnimationFrame(() => {
+    const scene = document.querySelector('.kfx-scene');
+    if (!scene) return;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scene.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  });
+}
+
+// At the foot of a reading: a second candle, so beginning again never means
+// scrolling back up to find the one beside the reader.
+export function endCandle({ say, onClick }) {
+  return h('button', { type: 'button', class: 'kfx-end', onClick },
+    h('span', { class: 'kfx-end-candle', 'aria-hidden': 'true' }, flipbook('candle-flame', 'kfx-end-flame', { loop: true })),
+    h('span', { class: 'kfx-end-say' }, say));
+}
+
 // The way in: a seal of light hanging in the dark. Touch it to step through.
 export function portal({ theme, say, onEnter, cls = '' }) {
   return h('button', { type: 'button', class: 'kfx-portal ' + cls, onClick: onEnter },
