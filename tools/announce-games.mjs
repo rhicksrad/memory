@@ -60,4 +60,8 @@ const res = await fetch(bell.replace(/\/$/, '') + '/announce', {
 });
 const json = await res.json().catch(() => ({}));
 console.log(JSON.stringify({ status: res.status, ...json }, null, 2));
+if (res.status === 409 && json.error === 'reminder_window') {
+  const minutes = Math.ceil((json.retryAfterSeconds || 600) / 60);
+  console.error('Too close to a scheduled reminder. Nothing was sent. Try again in about ' + minutes + ' minutes.');
+}
 if (!res.ok) process.exit(1);
