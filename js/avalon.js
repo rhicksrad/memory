@@ -1,6 +1,6 @@
 import { h } from './ui.js';
 import { AVALON_DECK } from './avalon-deck.js';
-import { tableFx, dealerSeat, ambience, seal, aura, fanGestures, portal } from './dealer-fx.js';
+import { tableFx, dealerSeat, ambience, seal, aura, fanGestures, portal, frameScene, endCandle } from './dealer-fx.js';
 
 const JOURNAL_KEY = 'keep-in-mind-avalon-journal-v1';
 const QUIZ_KEY = 'keep-in-mind-avalon-academy-v1';
@@ -8,7 +8,7 @@ const QUIZ_KEY = 'keep-in-mind-avalon-academy-v1';
 const AVALON_COUNCIL = [
   { moves: true, file: 'keeper.webp', moonAt: [26, 18, 26], candle: [82.5, 73], focus: [650, 175], name: ['نگهبان گذرگاه آوالون', 'The Keeper of the Causeway'] },
   { moves: true, file: 'faces/merlin.webp', moonAt: [37, 15, 22], candle: [5, 39], focus: [650, 130], name: ['مرلینِ بلوط و ستارگان', 'Merlin of the Oak'] },
-  { moves: true, file: 'faces/viviane.webp', moonAt: [90, 7, 24], candle: [86, 51], focus: [320, 115], name: ['ویویان، بانوی دریاچه', 'Viviane, Lady of the Lake'] },
+  { moves: true, file: 'faces/viviane.webp', moonAt: [88, 14, 22], candle: [86, 51], focus: [320, 115], name: ['ویویان، بانوی دریاچه', 'Viviane, Lady of the Lake'] },
   { moves: true, file: 'faces/morgan.webp', moonAt: [67, 30, 22], candle: [86.7, 60], focus: [340, 140], name: ['مورگان، بانوی درمان', 'Morgan, Sister of Healing'] },
   { file: 'faces/taliesin.webp', moonAt: [66, 24, 18], candle: [78, 41], focus: [320, 140], name: ['تالیسین، چنگ‌نواز', 'Taliesin the Bard'] },
   { file: 'faces/arthur.webp', moonAt: [82.5, 16, 24], candle: [71, 36], focus: [550, 105], name: ['آرتور در آرامش گرگ‌ومیش', 'Arthur in Twilight Rest'] },
@@ -457,6 +457,7 @@ export function avalon(ctx) {
   function selectSpread(nextId) {
     spreadId = nextId;
     asking = false;
+    frameScene();
     triggerShuffleDeal(true);
   }
 
@@ -469,6 +470,7 @@ export function avalon(ctx) {
     view = 'table';
     shuffling = false;
     asking = true;
+    if (entered) frameScene();
     lastTurned = -1;
     fx.reset();
     persist();
@@ -657,6 +659,7 @@ export function avalon(ctx) {
     const sp = currentSpread();
     if (picked.length < sp.count || !picked.every((p) => p.turned)) return;
     spreadCount += 1;
+    frameScene();
     aiReading = null;
     followUpDraft = '';
     followUpError = false;
@@ -683,7 +686,7 @@ export function avalon(ctx) {
   // What the keeper says at each moment of the table. It is also the
   // table's status line, so screen readers hear the same words.
   function keeperLine() {
-    if (asking) return t(['خوش آمدید. امروز چند کارت برایتان بچینم؟', 'Welcome. How many cards shall I lay out for you today?']);
+    if (asking) return t(['خوش آمدید. چند کارت برایتان بچینم؟ یکی از مُهرها را لمس کنید.', 'Welcome. How many cards shall I lay out for you? Touch a seal.']);
     const sp = currentSpread();
     const n = sp.count;
     const remaining = n - picked.length;
@@ -692,21 +695,21 @@ export function avalon(ctx) {
     if (!picked.length) {
       return n === 1
         ? t(['انگشت‌تان را روی کارت‌ها بکشید و روی کارتی که صدایتان می‌زند رها کنید.', 'Run your finger along the cards. Let go on the one that calls to you.'])
-        : t([`انگشت‌تان را روی کارت‌ها بکشید و ${num(n)} کارت بردارید. عجله‌ای نیست.`, `Run your finger along the cards and choose ${num(n)}. There is no hurry.`]);
+        : t([`انگشت‌تان را روی کارت‌ها بکشید و ${num(n)} کارت بردارید. یا مرا لمس کنید تا من برگزینم.`, `Run your finger along the cards and choose ${num(n)}. Or touch me, and I will choose.`]);
     }
     if (remaining > 0) {
       return remaining === 1
         ? t(['انتخاب خوبی بود. فقط یک کارت دیگر.', 'A good choice. Just one more.'])
         : t([`انتخاب خوبی بود. ${num(remaining)} کارت دیگر.`, `A good choice. ${num(remaining)} more.`]);
     }
-    if (!turned) return t(['این کارت‌ها مال شماست. هر وقت آماده بودید، برشان گردانید.', 'These cards are yours. Turn them over when you are ready.']);
+    if (!turned) return t(['این کارت‌ها مال شماست. هر کدام را لمس کنید تا برگردد، یا مرا لمس کنید.', 'These cards are yours. Touch each to turn it, or touch me.']);
     const last = picked[lastTurned]?.turned ? picked[lastTurned] : null;
     const card = last && cardById(last.id);
     const named = card ? `${t(card.name)}: ${t(card.epithet)}. ` : '';
     if (turned < n) return named || t(['کارت بعدی را برگردانید.', 'Turn the next one when you like.']);
     return named + (n > 1
-      ? t(['بیایید با هم بخوانیمشان.', 'Shall we read them together?'])
-      : t(['بیایید با هم بخوانیمش.', 'Shall we read it together?']));
+      ? t(['مرا لمس کنید تا برایتان بخوانم.', 'Touch me, and I will read them.'])
+      : t(['مرا لمس کنید تا برایتان بخوانم.', 'Touch me, and I will read it.']));
   }
   // `reader` is what touching the reader does now: { run, label, first }.
   function seat(say, rest = 'idle', reader = null) {
@@ -909,7 +912,7 @@ export function avalon(ctx) {
     if (!entered) {
       return h('div', { class: 'avl-stage kfx-scene is-outside' }, ambience('moon'),
         portal({ theme: 'moon', cls: 'avl-first', say: t(['مُهر را لمس کنید و وارد شوید', 'Touch the seal to enter']),
-          onEnter: () => { entered = true; render(); } }));
+          onEnter: () => { entered = true; render(); frameScene(); } }));
     }
     if (asking) return h('div', { class: 'avl-stage kfx-scene' }, ambience('moon'), prompt, spreadBar);
     return h('div', { class: 'avl-stage kfx-scene' }, ambience('moon'), prompt, slots, fanSection);
@@ -1098,6 +1101,7 @@ export function avalon(ctx) {
       // The reflection sits right under the reader, ahead of the cards.
       h('div', { class: 'avl-prose' }, ...proseNodes),
       triptych,
+      endCandle({ say: t(['برای شروع دوباره، شمع را لمس کنید', 'Touch the candle to begin again']), onClick: ask }),
       h('div', { class: 'avl-actions kfx-quiet' }, saveBtn, finishBtn),
       h('p', { class: 'avl-credit' },
         t(['۷۸ کارت نقاشی‌شدهٔ آوالون · موسیقی چنگ: فرانک شروتر (CC BY 4.0)', '78 Illuminated Cards of Avalon · Harp: Medieval Dream by Frank Schröter (CC BY 4.0)'])),

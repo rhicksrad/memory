@@ -107,7 +107,7 @@ try {
       assert.equal(await top(), at, id + ' slots hold still while choosing');
     }
     assert.equal(await moving.locator('.kfx-hidden').count(), 0, id + ' every landed card shows');
-    assert.match(await say.textContent(), /Turn them over when you are ready/);
+    assert.match(await say.textContent(), /Touch each to turn it, or touch me/);
     await moving.locator('.' + p + '-slot-card').first().click();
     await moving.locator('.kfx-once').first().waitFor();
     await moving.waitForTimeout(1200);

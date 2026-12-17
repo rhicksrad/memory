@@ -553,3 +553,32 @@
 .kfx-reading .kfx-quiet button:disabled { opacity: 0.6; text-decoration: none; }
 :root.contrast .kfx-reading :is(.trt-prose, .avl-prose) { color: #fff; }
 :root.contrast .kfx-reading .kfx-quiet button { color: #ffdc61; }
+
+/* Walking through a reading at phone size. */
+.kfx-scene { scroll-margin-top: 78px; }
+.kfx-scene :is(.trt-slots, .avl-slots) { align-items: end; }
+.kfx-end {
+  all: unset;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 18px auto 0;
+  padding: 8px 20px 4px;
+  cursor: pointer;
+}
+.kfx-end-candle {
+  position: relative;
+  width: 14px;
+  height: 34px;
+  margin-top: 30px;
+  border-radius: 3px 3px 2px 2px;
+  background: linear-gradient(90deg, #b9a47a, #f3e6c4 45%, #a8926a);
+  box-shadow: 0 0 26px 10px rgba(255, 200, 110, 0.28);
+}
+.kfx-end-flame { position: absolute; left: 50%; bottom: 100%; width: 34px; height: 34px; translate: -50% 4px; mix-blend-mode: screen; }
+.kfx-end-say { font-size: 0.95rem; font-weight: 600; color: #e9cf8e; text-shadow: 0 1px 5px #000; }
+.kfx-end:focus-visible { outline: 3px solid #ffdc61; outline-offset: 4px; }
+:root.contrast .kfx-end-say { color: #ffdc61; }
