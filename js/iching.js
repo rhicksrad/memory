@@ -672,7 +672,6 @@ export function iching(ctx) {
     }
 
     return h('div', { class: 'ich-stage' },
-      sageHero(sageIdx, false),
       h('p', { class: 'ich-invocation' },
         t([
           '«تغییر تنها قانونِ استوارِ جهان است؛ با آرامش به آبِ جاری بنگر.»',
@@ -690,6 +689,7 @@ export function iching(ctx) {
         }),
       ),
       actions,
+      sageHero(sageIdx, false),
       h('p', { class: 'ich-credit' },
         t([
           'موسیقی گوژنگ: Antti Luode — Guzheng Morning (CC BY 3.0)',

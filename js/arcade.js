@@ -3,7 +3,7 @@ import { burst } from './flipbook.js';
 import { observeMoves } from './movement.js';
 import { bloom } from './bloom.js';
 import { h } from './ui.js';
-import { games, shelves, searchGames, newGames } from './game-list.js';
+import { games, shelves, searchGames, newGames, rooms } from './game-list.js';
 import { endpaper, sceneProperties, tableScene } from './illumination.js';
 import { glyph, illustration, coverObserver } from './tiles.js';
 import { shiraz } from './shiraz.js';
@@ -315,8 +315,9 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
         button(close,dismiss));
     }
     const help = ['راهنما','How to play'];
-    const toolbar = h('nav',{class:'game-tools','aria-label': t(['گزینه‌ها','Game options'])},
-      button(h('span',{class:'with-icon'},stage(level),glyph('down')),levels,'level'),
+    const room = rooms.has(id);
+    const toolbar = h('nav',{class:'game-tools' + (room ? ' room-tools' : ''),'aria-label': t(['گزینه‌ها','Game options'])},
+      !room && button(h('span',{class:'with-icon'},stage(level),glyph('down')),levels,'level'),
       button(help, () => popup(t(game.title), gameArt(), h('p',{},t(game.help)),
         id==='shiraz' && h('details',{class:'score-rules'},
           h('summary',{},t(['حرکت‌های ویژه','Special matches'])),
@@ -334,8 +335,12 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
           h('p',{class:'guest-info'},t(['هم‌بازی‌های این میز را برنامه هدایت می‌کند.','The game plays the other seats at this table.'])),
         button(h('span',{class:'with-icon'},glyph('sound'), t(['شنیدن انگلیسی','Listen in English'])), () => speak(game.help[1]), 'listen'),
         button(close,dismiss,'primary')),'help'),
-      button(glyph('again'),() => choose(level),'restart',{'aria-label':t(['از نو','Restart'])}),favoriteButton);
-    frame(game.title,redraw,[toolbar,root],'playing');
+      !room && button(glyph('again'),() => choose(level),'restart',{'aria-label':t(['از نو','Restart'])}),favoriteButton);
+    // A reading is a moment of reflection. Say so plainly, in both languages' own words.
+    const roomNote = room && h('p',{class:'room-note'},t([
+      'این خلوت برای تأمل و لذت است و آینده را پیش‌گویی نمی‌کند.',
+      'For reflection and enjoyment. A reading does not foretell anything.']));
+    frame(game.title,redraw,[toolbar,root,roomNote],'playing');
     document.body.style.setProperty('--game-paper',endpaper(games.indexOf(game)));
     const scene=illustrated && tableScene(id,level);
     if(scene){

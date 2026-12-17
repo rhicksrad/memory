@@ -696,14 +696,12 @@ export function khayyam(ctx) {
     }, t(['خواندن این اختر', 'Read This Star']));
 
     return h('div', { class: 'khy-stage' },
-      portraitHero(portraitIdx, false),
       h('p', { class: 'khy-invocation', dir: 'rtl', lang: 'fa' },
         'این قافلهٔ عمر عجب می‌گذرد · دریاب دمی که با طرب می‌گذرد'),
       h('div', { class: 'khy-wish-wrap' },
         h('label', { class: 'sr-only', for: wishId }, t(['اندیشه یا پرسش شما', 'Your thought or question'])),
         wishInput,
       ),
-      realmRow,
       dialStage,
       h('div', { class: 'khy-readout' },
         degReadout,
@@ -716,6 +714,11 @@ export function khayyam(ctx) {
           'Drag or flick the brass astrolabe wheel, or tap Spin the Astrolabe.',
         ])),
       h('div', { class: 'khy-actions' }, spinBtn, readBtn),
+      h('details', { class: 'room-more khy-more', ...(realmFocus !== 'all' ? { open: '' } : {}) },
+        h('summary', {}, t(['ساحت‌های آسمان', 'Choose a theme'])),
+        realmRow,
+      ),
+      portraitHero(portraitIdx, false),
       h('p', { class: 'khy-credit' },
         t([
           'نوای سنتور: استاد محمدرضا آزاده فر (CC BY-SA 4.0)',

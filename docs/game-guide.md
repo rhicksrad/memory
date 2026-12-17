@@ -12,12 +12,12 @@ Moves are silent. A soft two-note phrase marks a win. Chimes and Sound Pairs use
 
 | Game | فارسی | How to play |
 | --- | --- | --- |
-| Solitaire | پاسور تک‌نفره | Build each suit from the ace up. On the table, stack cards down in alternating colors. Drag a card or a run to a gold outline. Tap the pack for another card. |
+| Solitaire | ورق تک‌نفره | Build each suit from the ace up. On the table, stack cards down in alternating colors. Drag a card or a run to a gold outline. Tap the pack for another card. |
 | FreeCell | خانه‌های آزاد | Bring each suit home from the ace up. Park one card in each free space. Drag an ordered group when there is enough room to move it. Stack down in alternating colors on the table. |
 | Spider | عنکبوت | Stack cards in descending order. Tap the top of a run or drag it onto a highlighted column. A complete run down to the ace clears away. |
 | Pyramid | هرم | Choose two free cards that add up to ten. Tap the pack to turn over extra cards. Clear the pyramid. |
 | Petal Pairs | جفت گل‌ها | Turn over two tiles to look for matching flowers. Find all the pairs at your own pace. |
-| Hearts | دل‌ها | Follow the first suit if you can. The highest card of that suit takes the trick. Try to collect as few hearts as possible. |
+| Hearts | بی‌دل | Follow the first suit if you can. The highest card of that suit takes the trick. Try to collect as few hearts as possible. |
 | Spades | پیک‌ها | Choose a bid. Dimmed bids are out of reach for this hand. Follow suit if possible. Spades beat the other suits. Reach your bid. |
 | Color Cards | رنگ و نشان | Match the color or the symbol. Draw a card if nothing fits. Empty your hand before the computer. |
 
@@ -44,6 +44,7 @@ Moves are silent. A soft two-note phrase marks a win. Chimes and Sound Pairs use
 | Table Curling | کرلینگ | Choose a direction and power, then slide your stone toward the rings. Each side gets three stones. Closest to the center wins. |
 | Table Football | فوتبال رومیزی | Tap the pitch to aim or adjust the angle. Kick the ball past the bumpers into the goal at the top. You can bounce it off the walls. |
 | Center Spot | وسط خال | Tap the button when the moving rings line up with the fixed dot. The closer you are to the center, the more you score. Take as many turns as you like. |
+| Tea Tray | سفرهٔ چای و شیرینی | Look at the treats on the silver tea tray for as long as you like, then tap Ready and spot which treat was tucked under the silk napkin. |
 
 ## Puzzles · معما
 
@@ -73,6 +74,9 @@ Moves are silent. A soft two-note phrase marks a win. Chimes and Sound Pairs use
 | Thread Spools | قرقره‌ها | Choose a spindle, then a destination. Move the top spool onto an empty spindle or a matching color. Gather each color on its own spindle. |
 | Hidden Boats | قایق‌های پنهان | Tap the water to find the boats. The numbers along the edges tell you how many boats are still hidden in each row and column. |
 | Garden Cats | گربه‌های باغ | Put a cat beside each house. Each cat needs exactly one house next to it. Cats cannot touch, even at the corners. The numbers count cats in each row and column. |
+| Saffron Kitchen | آشپزخانهٔ زعفرانی | Look at the Persian dish at the top, then tap the right ingredients from the pantry tray to cook it together. Take your time. |
+| Silk Tiles | کاشی ابریشم | Tap two matching silk tiles that have a free edge to clear them from the board. Use a hint whenever you like. |
+| Persian Loom | قالیبافی شیراز | Weave the right side of the Persian carpet to mirror the colors on the left side. Tap any square to paint its thread. |
 
 ## Numbers · عددها
 
@@ -118,3 +122,17 @@ Moves are silent. A soft two-note phrase marks a win. Chimes and Sound Pairs use
 | Word Finder | واژه‌یاب | Find the hidden word across or down. Swipe along it in either direction or tap the two ends. |
 | Jumbled Words | حرف‌های درهم | Look at the picture and put the letters in order. Tap a letter in your answer to take it back. |
 | Who’s Here? | مهمان کیست؟ | Use three clues to find the guest. Look at their hat, glasses and shirt. |
+| Sweet Proverbs | ضرب‌المثل‌های شیرین | Read the first half of a beloved Persian proverb, then choose the ending that completes it. |
+
+## Reading rooms · خلوت‌ها
+
+Six quiet rooms for poetry and reflection. There is nothing to win or lose, and no level. Each room has its own music, a shelf to browse and a journal kept on this device. Readings are for reflection and enjoyment. They do not foretell anything.
+
+| Room | فارسی | How it works |
+| --- | --- | --- |
+| Fal-e Hafez | فال حافظ | Hold a quiet wish in your heart, press or slide the golden edge of the book to riffle the pages, then release to open your poem. |
+| Omar Khayyam | رباعیات خیام | Hold a thought in mind, spin the brass astrolabe under the stars of Nishapur, and read your quatrain from Omar Khayyam. |
+| Mowlana Rumi | مولانا رومی | Hold a thought in your heart, turn the golden medallion of Shams in the Konya courtyard, and read your passage from Rumi. |
+| I Ching | ای‌چینگ | Hold a question in mind, toss the three antique brass coins six times to build your hexagram, and read your counsel from the Book of Changes. |
+| Classical Tarot | تاروت کلاسیک | Hold a question in mind, choose your face-down Tarot cards onto the velvet cloth, then turn them over to reveal your reading. |
+| Cards of Avalon | کارت‌های آوالون | Hold a question in mind, choose three face-down cards onto the velvet cloth, then turn them all together to reveal your reading. |

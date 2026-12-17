@@ -892,18 +892,22 @@ export function avalon(ctx) {
       )
       : null;
 
+    // The cards come first. Everything optional waits below them.
     return h('div', { class: 'avl-stage' },
-      banner,
-      renderMoonPill(),
       h('div', { class: 'avl-wish-wrap' },
         h('label', { class: 'sr-only', for: wishId }, t(['پرسش شما', 'Your question'])),
         wishInput,
       ),
-      spreadBar,
       prompt,
       slots,
       actionRow.childElementCount ? actionRow : null,
       fanSection,
+      h('details', { class: 'room-more avl-more', ...(sp.id !== 'causeway' ? { open: '' } : {}) },
+        h('summary', {}, t(['چیدمان‌های دیگر', 'More spreads'])),
+        spreadBar,
+        renderMoonPill(),
+      ),
+      banner,
     );
   }
 

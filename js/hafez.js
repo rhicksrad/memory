@@ -1020,7 +1020,6 @@ export function hafez(ctx) {
 
     return h('div', { class: 'hfz-stage' },
       renderCircleBanner(),
-      heroImg,
       invocation,
       h('div', { class: 'hfz-wish-wrap' },
         h('label', { class: 'sr-only', for: wishId }, t(['نیت شما', 'Your intention'])),
@@ -1030,6 +1029,8 @@ export function hafez(ctx) {
       whisper,
       status,
       h('div', { class: 'hfz-actions' }, openBtn),
+      // The painting follows the book, so the Divān is in reach on a phone.
+      heroImg,
     );
   }
 

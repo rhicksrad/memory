@@ -77,7 +77,8 @@ function frame(name, redraw, content, cls = '') {
     h('p', {class:'save-warning',role:'alert',hidden:!warning},
       t(['ذخیره روی این دستگاه امکان‌پذیر نیست.', 'This device can’t save changes right now.'])), content));
   music.screen(cls === 'playing');
-  document.title = t(name) + ' · ' + t(book === sample ? title : book.title);
+  const shelf = t(book === sample ? title : book.title);
+  document.title = t(name) === shelf ? shelf : t(name) + ' · ' + shelf;
   scrollTo(0,0);
   heading.focus({preventScroll:true});
 }
