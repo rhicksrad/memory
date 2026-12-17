@@ -4,7 +4,6 @@ import { tableFx, dealerSeat, ambience, seal, aura, fanGestures } from './dealer
 
 const JOURNAL_KEY = 'keep-in-mind-tarot-journal-v1';
 const QUIZ_KEY = 'keep-in-mind-tarot-academy-v1';
-const FACE_KEY = 'keep-in-mind-tarot-face-v1';
 const REV_KEY = 'keep-in-mind-tarot-reversals-v1';
 
 const TAROT_COUNCIL = [
@@ -316,21 +315,11 @@ export function tarot(ctx) {
   let musicAudio = null;
   let musicOn = false;
 
-  let councilIdx = (() => {
-    try {
-      const prev = Number(localStorage.getItem(FACE_KEY));
-      const next = Number.isInteger(prev) && prev >= 0 ? (prev + 1) % TAROT_COUNCIL.length : 0;
-      localStorage.setItem(FACE_KEY, String(next));
-      return next;
-    } catch {
-      return 0;
-    }
+  // The reader is not chosen: a different one keeps the table each day.
+  const councilIdx = (() => {
+    const now = new Date();
+    return Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000) % TAROT_COUNCIL.length;
   })();
-
-  function nextGuide() {
-    councilIdx = (councilIdx + 1) % TAROT_COUNCIL.length;
-    try { localStorage.setItem(FACE_KEY, String(councilIdx)); } catch { /* ignore */ }
-  }
 
   function currentSpread() {
     return spreadById(spreadId);
@@ -771,14 +760,7 @@ export function tarot(ctx) {
         src: new URL(`../assets/art/tarot/${guide.file}`, import.meta.url).href,
         alt: t(guide.name),
       }),
-      h('button', {
-        type: 'button',
-        class: 'trt-face-cycle',
-        onClick: () => {
-          nextGuide();
-          render();
-        },
-      }, `✦ ${t(guide.name)} (${num((councilIdx % TAROT_COUNCIL.length) + 1)}/${num(TAROT_COUNCIL.length)}) ↻`),
+      h('span', { class: 'trt-face-cycle' }, `✦ ${t(guide.name)}`),
     );
 
     const revToggle = h('button', {

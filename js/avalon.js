@@ -4,7 +4,6 @@ import { tableFx, dealerSeat, ambience, seal, aura, fanGestures } from './dealer
 
 const JOURNAL_KEY = 'keep-in-mind-avalon-journal-v1';
 const QUIZ_KEY = 'keep-in-mind-avalon-academy-v1';
-const FACE_KEY = 'keep-in-mind-avalon-face-v1';
 
 const AVALON_COUNCIL = [
   { file: 'keeper.webp', focus: [650, 175], name: ['نگهبان گذرگاه آوالون', 'The Keeper of the Causeway'] },
@@ -755,21 +754,11 @@ export function avalon(ctx) {
     );
   }
 
-  let councilIdx = (() => {
-    try {
-      const prev = Number(localStorage.getItem(FACE_KEY));
-      const next = Number.isInteger(prev) && prev >= 0 ? (prev + 1) % AVALON_COUNCIL.length : 0;
-      localStorage.setItem(FACE_KEY, String(next));
-      return next;
-    } catch {
-      return 0;
-    }
+  // The reader is not chosen: a different one keeps the table each day.
+  const councilIdx = (() => {
+    const now = new Date();
+    return Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000) % AVALON_COUNCIL.length;
   })();
-
-  function nextGuide() {
-    councilIdx = (councilIdx + 1) % AVALON_COUNCIL.length;
-    try { localStorage.setItem(FACE_KEY, String(councilIdx)); } catch {}
-  }
 
   function renderTableView() {
     const sp = currentSpread();
@@ -782,14 +771,7 @@ export function avalon(ctx) {
         src: new URL(`../assets/art/avalon/${guide.file}`, import.meta.url).href,
         alt: t(guide.name),
       }),
-      h('button', {
-        type: 'button',
-        class: 'avl-face-cycle',
-        onClick: () => {
-          nextGuide();
-          render();
-        },
-      }, `✦ ${t(guide.name)} (${num((councilIdx % AVALON_COUNCIL.length) + 1)}/${num(AVALON_COUNCIL.length)}) ↻`),
+      h('span', { class: 'avl-face-cycle' }, `✦ ${t(guide.name)}`),
     );
 
     const wishId = 'avl-wish-input';
