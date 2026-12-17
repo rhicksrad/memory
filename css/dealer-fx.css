@@ -148,8 +148,10 @@
   opacity: 0.7;
 }
 
+/* Reduced motion keeps the painted light, which glows in place, and stops
+   everything that travels, turns or sways. */
 @media (prefers-reduced-motion: reduce) {
-  .kfx, .kfx-fly, .kfx-ambience { display: none; }
+  .kfx-fly { display: none; }
   .kfx-hidden { visibility: visible; }
   .kfx-portrait { transition: none; }
 }
@@ -388,9 +390,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kfx-halo, .kfx-seal, .kfx-aura, .kfx-spot, .kfx-halo-light { display: none; }
+  .kfx-halo, .kfx-seal { animation: kfx-glow 2.5s ease-in-out infinite alternate; }
+  .kfx-halo-light { animation-name: kfx-glow; }
+  .kfx-mist-a, .kfx-mist-b { animation-name: kfx-run, none; }
+  .kfx-spin { animation: kfx-run var(--fx-ms) steps(var(--fx-n), jump-none) both, kfx-fade var(--fx-ms) linear both; }
   .trt-fan-card, .avl-fan-card, .trt-fan-card::after, .avl-fan-card::after { animation: none; transition: none; }
   .kfx-lift, .kfx-rise { animation: none; }
 }
 :root.contrast .kfx-halo-light, :root.contrast .kfx-spot { display: none; }
 :root.contrast .trt-fan-card::after, :root.contrast .avl-fan-card::after { display: none; }
+
+/* Under reduced motion light brightens and dims without growing or turning. */
+@keyframes kfx-glow { from { opacity: 0.7; } to { opacity: 1; } }
+@keyframes kfx-fade { from { opacity: 0; } 18%, 78% { opacity: 1; } to { opacity: 0; } }

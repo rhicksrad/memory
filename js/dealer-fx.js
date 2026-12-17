@@ -7,7 +7,9 @@
 // stepped through with a single CSS animation. Nothing here changes the size
 // or place of anything on the table: effects float above it, fixed to the
 // screen, and ambient ones sit inside boxes whose size never changes.
-// Reduced motion and high contrast keep the words and drop everything else.
+// High contrast keeps the words and drops everything else. Reduced motion
+// keeps the light, which glows in place, and drops what travels or sways:
+// cards appear where they land instead of flying there.
 import { h } from './ui.js';
 
 const FX = {
@@ -30,9 +32,10 @@ const url = name => new URL(`../assets/art/fx/${name}.webp`, import.meta.url).hr
 const center = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
 export function quiet() {
-  return matchMedia('(prefers-reduced-motion: reduce)').matches ||
-    document.documentElement.classList.contains('contrast') || document.hidden;
+  return document.documentElement.classList.contains('contrast') || document.hidden;
 }
+// Reduced motion: light still glows in place, but nothing travels.
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // A flip-book element. Loops keep their place in the cycle across the
 // table's redraws, so a candle never restarts its flicker on a tap.
@@ -241,7 +244,8 @@ export function tableFx({ shell, prefix, theme, back }) {
     if (job.kind === 'deal') {
       const cards = all(`.${prefix}-fan-card`);
       const from = job.from || q('.kfx-face')?.getBoundingClientRect();
-      if (!from || !cards.length) return;
+      if (!cards.length) return;
+      if (calm() || !from) { play(fx.dust, cards[0].parentElement, { size: 0.9, dy: 0.25 }); return; }
       cards.forEach((card, i) => {
         const to = card.getBoundingClientRect();
         card.classList.add('kfx-hidden');
@@ -257,6 +261,7 @@ export function tableFx({ shell, prefix, theme, back }) {
       const slot = q(`.${prefix}-slot-card[data-slot="${job.slotIdx}"]`);
       if (!slot) return;
       play('gold-twinkle', job.from, { size: 1.1 });
+      if (calm()) { play(fx.dust, slot, { size: 2.1, dy: 0.32 }); return; }
       landing.add(job.slotIdx);
       slot.classList.add('kfx-hidden');
       fly(back, job.from, slot.getBoundingClientRect(), {
@@ -272,7 +277,7 @@ export function tableFx({ shell, prefix, theme, back }) {
       const slot = q(`.${prefix}-slot-card[data-slot="${job.slotIdx}"]`);
       if (!slot) return;
       spotlight(slot);
-      slot.classList.add('kfx-lift');
+      if (!calm()) slot.classList.add('kfx-lift');
       setTimeout(() => slot.classList.remove('kfx-lift'), 1300);
       if (job.major) play(fx.major, slot, { size: 2.6, delay: 80 });
       play(fx.reveal, slot, { size: 2.5, delay: 300 });
