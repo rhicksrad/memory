@@ -1,0 +1,769 @@
+/* Warm, gentle, dignity-preserving calm games (js/hearth.js) */
+
+.hrt-shell {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+  color: var(--ink);
+}
+
+.hrt-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.hrt-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: .86rem;
+  font-weight: 700;
+}
+
+.hrt-pill-warm {
+  background: #f7e6bf;
+  border-color: #c2913a;
+  color: #3d2404;
+}
+
+.hrt-status {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  text-align: center;
+  font-size: .95rem;
+  font-weight: 600;
+  line-height: 1.38;
+  text-wrap: balance;
+}
+
+.hrt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.hrt-btn {
+  min-height: 50px;
+  min-width: 120px;
+  padding: 10px 18px;
+  border-radius: 16px;
+  font-weight: 700;
+  font-size: .96rem;
+  border: 2px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .14s ease, border-color .14s ease, background-color .14s ease;
+}
+
+.hrt-btn-primary {
+  background: var(--sea);
+  border-color: var(--sea);
+  color: #ffffff;
+  width: min(100%, 340px);
+}
+
+.hrt-btn-ghost {
+  background: var(--paper);
+  border-color: #b59254;
+  color: var(--ink);
+}
+
+.hrt-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* ---- 1. TAHDIG (Saffron Kitchen) ---- */
+
+.hrt-dish-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px 12px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #fffaf0, #f9ebd0);
+  border: 2px solid #c99a49;
+  box-shadow: 0 4px 12px #3b220914;
+  text-align: center;
+  color: #261708;
+}
+
+.hrt-dish-card.is-done {
+  border-color: #167a6e;
+  box-shadow: 0 0 0 3px #f3c44d88, 0 6px 18px #3b22091c;
+}
+
+.hrt-dish-title {
+  font-size: clamp(1.22rem, 5vw, 1.5rem);
+  color: #261708;
+  margin: 0;
+}
+
+.hrt-dish-sub {
+  font-size: .88rem;
+  color: #52391c;
+  margin: 0;
+}
+
+.hrt-pot-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 2px 0;
+}
+
+.hrt-pot-svg {
+  width: min(170px, 56%);
+  height: auto;
+  display: block;
+}
+
+.hrt-slots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.hrt-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 3px;
+  border-radius: 14px;
+  min-height: 66px;
+  background: #fffdf7;
+  border: 2px dashed #c49b5a;
+  color: #4f371b;
+}
+
+.hrt-slot.is-filled {
+  border-style: solid;
+  border-color: #15756b;
+  background: #edf9f6;
+  color: #0e3d39;
+}
+
+.hrt-slot-dot {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #8c6326;
+}
+
+.hrt-slot-name {
+  font-size: .74rem;
+  font-weight: 700;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.hrt-pantry {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hrt-pantry-btn {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 58px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  border: 2px solid #c9b58e;
+  background: var(--card);
+  color: var(--ink);
+  text-align: start;
+  box-shadow: 0 2px 0 var(--shade);
+}
+
+.hrt-pantry-btn.is-in-pot {
+  background: #e6f5f2;
+  border-color: #167a6e;
+  color: #0d3d38;
+  opacity: .72;
+}
+
+.hrt-pantry-btn.is-aside {
+  opacity: .48;
+  border-style: dashed;
+}
+
+.hrt-pantry-btn.is-hint,
+.hrt-mj-tile.is-hint,
+.hrt-knot.is-hint {
+  outline: 4px solid #e09c19;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #f5cb5c66;
+}
+
+.hrt-ing-svg {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: block;
+}
+
+.hrt-ing-label {
+  font-size: .92rem;
+  font-weight: 700;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+
+/* ---- 2. MAHJONG (Silk Tiles) ---- */
+
+.hrt-mj-board {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  aspect-ratio: calc(var(--mj-cols, 8) / var(--mj-rows, 6) * 0.88);
+  min-height: 220px;
+  border-radius: 22px;
+  background: radial-gradient(circle at 50% 40%, #1c5f5a, #0e3b3a);
+  border: 3px solid #c99c4d;
+  box-shadow: inset 0 3px 14px #061c1d88, 0 5px 14px #102a2926;
+  padding: 10px;
+  overflow: visible;
+}
+
+.hrt-mj-tile {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 3px 2px;
+  border-radius: 13px;
+  border: 2px solid #b88a3b;
+  background: linear-gradient(155deg, #fffdf7, #f7e6c4);
+  color: #241609;
+  box-shadow: 0 4px 0 #8f6422, 0 6px 10px #061b1c55;
+  transform: scale(.93);
+  transition: transform .15s ease, box-shadow .15s ease;
+  z-index: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.hrt-mj-tile.is-upper {
+  z-index: 3;
+  transform: translate(-3px, -5px) scale(.93);
+  box-shadow: 3px 6px 0 #7a5216, 4px 10px 14px #04131480;
+}
+
+.hrt-mj-tile.is-locked {
+  background: linear-gradient(155deg, #d8ceb8, #c4b597);
+  border-color: #7c694a;
+  color: #3b2d1c;
+  box-shadow: 0 3px 0 #665438;
+}
+
+.hrt-mj-tile.is-selected {
+  background: linear-gradient(155deg, #fff9d6, #ffe394);
+  border-color: #b83227;
+  box-shadow: 0 0 0 3px #f5ca5c, 0 5px 0 #8a231b;
+  z-index: 4;
+}
+
+.hrt-mj-tile.is-upper.is-selected {
+  transform: translate(-3px, -8px) scale(.96);
+}
+
+.hrt-mj-tile.is-free:not(.is-upper).is-selected {
+  transform: translateY(-3px) scale(.96);
+}
+
+.hrt-mj-svg {
+  width: min(44px, 68%);
+  height: auto;
+  display: block;
+}
+
+.hrt-mj-name {
+  font-size: clamp(.62rem, 2.5vw, .76rem);
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- 3. CARPET (Persian Loom) ---- */
+
+.hrt-loom-frame {
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  padding: 10px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #754621, #4f2c11);
+  border: 3px solid #c99746;
+  box-shadow: inset 0 2px 8px #261204aa, 0 6px 16px #2a180828;
+}
+
+.hrt-loom-frame.is-complete {
+  border-color: #f5ca5c;
+  box-shadow: 0 0 0 4px #f5ca5c99, 0 8px 20px #2a180838;
+}
+
+.hrt-loom-fringe {
+  height: 7px;
+  margin: 0 6px;
+  background: repeating-linear-gradient(90deg, #f3e4c3 0 4px, transparent 4px 10px);
+  opacity: .85;
+}
+
+.hrt-loom-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--loom-cols, 4), minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #2f1a0a;
+}
+
+.hrt-knot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 8px;
+  border: 2px solid #ffffff26;
+  font-weight: 800;
+  background-image: repeating-linear-gradient(135deg, #ffffff12 0 3px, transparent 3px 6px);
+}
+
+.hrt-knot.is-empty {
+  background: #f5ebd4;
+  border: 2px dashed #99794b;
+  color: #5c4322;
+}
+
+.hrt-knot.is-seam-left {
+  border-inline-end: 3px solid #f5ca5c;
+}
+
+.hrt-knot.is-seam-right {
+  border-inline-start: 3px solid #f5ca5c;
+}
+
+.hrt-knot-mark {
+  font-size: clamp(.85rem, 3.4vw, 1.15rem);
+  line-height: 1;
+}
+
+.hrt-spools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.hrt-spool {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: .88rem;
+  font-weight: 700;
+}
+
+.hrt-spool.is-active {
+  border-color: var(--sea);
+  box-shadow: 0 0 0 3px #147d7a44;
+  background: var(--paper);
+}
+
+.hrt-spool-swatch {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: .82rem;
+  border: 1px solid #00000033;
+  flex: none;
+}
+
+/* ---- 4. PROVERBS (Sweet Proverbs) ---- */
+
+.hrt-proverb-card {
+  display: grid;
+  gap: 10px;
+  padding: 18px 14px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #fffdf5, #f6e8cb);
+  border: 2px solid #c99a49;
+  box-shadow: inset 0 0 0 3px #fffaf0, 0 5px 14px #33200a14;
+  text-align: center;
+  color: #241608;
+}
+
+.hrt-proverb-card.is-solved {
+  border-color: #167a6e;
+  box-shadow: inset 0 0 0 3px #fffaf0, 0 0 0 3px #f5ca5c88;
+}
+
+.hrt-proverb-fa {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: clamp(1.32rem, 5.4vw, 1.72rem);
+  font-weight: 700;
+  line-height: 1.55;
+  color: #1e1307;
+  margin: 0;
+}
+
+.hrt-proverb-en {
+  font-family: Fraunces, 'Atkinson Hyperlegible', serif;
+  font-size: clamp(1.04rem, 4vw, 1.24rem);
+  font-weight: 600;
+  line-height: 1.38;
+  color: #3c2a14;
+  margin: 0;
+}
+
+.hrt-proverb-note {
+  margin: 2px 0 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #edf7f5;
+  color: #0e3f3b;
+  font-size: .9rem;
+  font-weight: 600;
+}
+
+.hrt-choices {
+  display: grid;
+  gap: 9px;
+}
+
+.hrt-choice-btn {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  width: 100%;
+  min-height: 58px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  border: 2px solid #c2aa7e;
+  background: var(--card);
+  color: var(--ink);
+  text-align: center;
+  box-shadow: 0 2px 0 var(--shade);
+}
+
+.hrt-choice-btn.is-correct {
+  background: #e5f6f2;
+  border-color: #13786d;
+  color: #0b3a35;
+}
+
+.hrt-choice-btn.is-tried {
+  opacity: .46;
+  border-style: dashed;
+}
+
+.hrt-choice-main {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.hrt-choice-sub {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: .94rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* ---- 5. TEATABLE (Tea Tray) ---- */
+
+.hrt-tray-rim {
+  padding: 10px;
+  border-radius: 26px;
+  background: linear-gradient(145deg, #d7dfe3, #adbac2 48%, #dce4e8);
+  border: 2px solid #768894;
+  box-shadow: inset 0 2px 4px #ffffffcc, 0 6px 16px #192a3326;
+}
+
+.hrt-tray {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 45%, #f6f9fa, #dce4e8);
+  border: 1px solid #96a8b3;
+}
+
+.hrt-treat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 15px;
+  background: #ffffff;
+  border: 2px solid #c9d4da;
+  color: #1c3138;
+  text-align: center;
+  min-height: 92px;
+}
+
+.hrt-treat.is-covered {
+  background: linear-gradient(145deg, #e7f6f5, #cdebe8);
+  border-color: #147d7a;
+  color: #0b3d3b;
+}
+
+.hrt-treat.is-revealed {
+  background: #fff9df;
+  border-color: #d49b27;
+  box-shadow: 0 0 0 3px #f5ca5c88;
+}
+
+.hrt-treat-svg {
+  width: 48px;
+  height: 48px;
+  display: block;
+}
+
+.hrt-treat-label {
+  font-size: .88rem;
+  font-weight: 700;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+
+.hrt-treat-choices {
+  display: grid;
+  gap: 8px;
+}
+
+.hrt-treat-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  border: 2px solid #c2aa7e;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 2px 0 var(--shade);
+}
+
+.hrt-treat-choice.is-tried {
+  opacity: .46;
+  border-style: dashed;
+}
+
+@media (min-width: 460px) {
+  .hrt-pantry {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hrt-tray {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 350px) {
+  .hrt-slots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hrt-loom-grid {
+    gap: 3px;
+    padding: 4px;
+  }
+  .hrt-knot {
+    min-height: 36px;
+  }
+}
+
+/* ---- Dark & High-Contrast Support ---- */
+
+.dark .hrt-dish-card,
+.dark .hrt-proverb-card {
+  background: linear-gradient(180deg, #1e3f3e, #163030);
+  border-color: #c99c4d;
+  color: #f6f5e6;
+  box-shadow: none;
+}
+
+.dark .hrt-dish-title,
+.dark .hrt-proverb-fa {
+  color: #fff6dc;
+}
+
+.dark .hrt-dish-sub,
+.dark .hrt-proverb-en {
+  color: #d9ece4;
+}
+
+.dark .hrt-slot {
+  background: #173332;
+  border-color: #8ab2a9;
+  color: #f0f5ef;
+}
+
+.dark .hrt-slot.is-filled {
+  background: #104d48;
+  border-color: #63d1c2;
+  color: #ffffff;
+}
+
+.dark .hrt-proverb-note {
+  background: #124542;
+  color: #f6f5e6;
+}
+
+.dark .hrt-pill-warm {
+  background: #47330c;
+  border-color: #e3ad32;
+  color: #fff3cc;
+}
+
+.dark .hrt-tray-rim {
+  background: #234245;
+  border-color: #628a8c;
+}
+
+.dark .hrt-tray {
+  background: #173235;
+  border-color: #466e70;
+}
+
+.dark .hrt-treat {
+  background: #1f4245;
+  border-color: #5b8688;
+  color: #f6f5e6;
+}
+
+.dark .hrt-treat.is-covered {
+  background: #124d4c;
+  border-color: #6bd4cb;
+  color: #ffffff;
+}
+
+.dark .hrt-treat.is-revealed {
+  background: #47350e;
+  border-color: #f5ca5c;
+  color: #fff8de;
+}
+
+.contrast .hrt-dish-card,
+.contrast .hrt-proverb-card,
+.contrast .hrt-tray-rim,
+.contrast .hrt-tray,
+.contrast .hrt-treat,
+.contrast .hrt-slot,
+.contrast .hrt-status,
+.contrast .hrt-pill,
+.contrast .hrt-btn,
+.contrast .hrt-pantry-btn,
+.contrast .hrt-choice-btn,
+.contrast .hrt-treat-choice,
+.contrast .hrt-spool {
+  background: #000000;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  box-shadow: none;
+}
+
+.contrast .hrt-btn-primary {
+  background: #ffdc61;
+  color: #000000;
+  border-color: #ffdc61;
+}
+
+.contrast .hrt-dish-title,
+.contrast .hrt-dish-sub,
+.contrast .hrt-proverb-fa,
+.contrast .hrt-proverb-en,
+.contrast .hrt-proverb-note,
+.contrast .hrt-choice-sub {
+  color: #ffffff;
+  background: #000000;
+}
+
+.contrast .hrt-mj-board,
+.contrast .hrt-loom-frame,
+.contrast .hrt-loom-grid {
+  background: #000000;
+  border-color: #ffffff;
+  box-shadow: none;
+}
+
+.contrast .hrt-mj-tile {
+  background: #ffffff;
+  color: #000000;
+  border: 2px solid #ffffff;
+  box-shadow: none;
+}
+
+.contrast .hrt-mj-tile.is-locked {
+  background: #2b2b2b;
+  color: #ffffff;
+  border: 2px dashed #ffffff;
+}
+
+.contrast .hrt-mj-tile.is-selected,
+.contrast .hrt-spool.is-active {
+  outline: 3px solid #ffdc61;
+  outline-offset: 2px;
+}
+
+.contrast .hrt-knot.is-empty {
+  background: #000000;
+  color: #ffffff;
+  border: 2px dashed #ffffff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hrt-steam {
+    animation: hrt-steam-rise 2.4s ease-in-out infinite;
+  }
+  @keyframes hrt-steam-rise {
+    0%, 100% { transform: translateY(0); opacity: .55; }
+    50% { transform: translateY(-3px); opacity: .95; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hrt-btn,
+  .hrt-mj-tile {
+    transition: none;
+  }
+}

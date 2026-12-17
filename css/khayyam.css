@@ -1,0 +1,1105 @@
+/* Omar Khayyām — Nishapur Astrolabe Observatory & 64 Rubāiyāt */
+.khy-shell {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.khy-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.khy-chip {
+  min-height: 44px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: 600 0.88rem/1.15 inherit;
+  cursor: pointer;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.khy-chip.is-active,
+.khy-chip[aria-pressed='true'] {
+  background: #132d52;
+  color: #fff8e8;
+  border-color: #d9ac4b;
+}
+
+.contrast .khy-chip {
+  background: #000;
+  color: #fff;
+  border: 2px solid #fff;
+}
+
+.contrast .khy-chip.is-active,
+.contrast .khy-chip[aria-pressed='true'] {
+  background: #ffdc61;
+  color: #000;
+  border-color: #ffdc61;
+}
+
+.khy-stage,
+.khy-page,
+.khy-panel {
+  border-radius: 20px;
+  padding: 18px 14px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(95, 211, 207, 0.12), transparent 55%),
+    linear-gradient(180deg, rgba(13, 30, 56, 0.97), rgba(8, 20, 40, 0.99));
+  border: 1.5px solid rgba(230, 190, 106, 0.58);
+  color: #f9f2e1;
+  box-shadow: 0 14px 36px rgba(6, 15, 30, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.contrast .khy-stage,
+.contrast .khy-page,
+.contrast .khy-panel {
+  background: #000;
+  color: #fff;
+  border: 2px solid #ffdc61;
+  box-shadow: none;
+}
+
+.khy-hero-art {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid rgba(230, 190, 106, 0.58);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36);
+}
+
+.khy-hero-art img {
+  width: 100%;
+  aspect-ratio: 16 / 9.2;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+}
+
+.khy-hero-sm img {
+  aspect-ratio: 16 / 7.4;
+}
+
+.khy-portrait-cycle {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  max-width: calc(100% - 16px);
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 190, 106, 0.65);
+  background: rgba(7, 17, 34, 0.88);
+  color: #f8dea2;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.contrast .khy-portrait-cycle {
+  background: #000;
+  color: #ffdc61;
+  border: 2px solid #ffdc61;
+}
+
+.khy-invocation {
+  text-align: center;
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 1.08rem;
+  line-height: 1.65;
+  color: #f6d88e;
+  margin: 0;
+}
+
+.contrast .khy-invocation {
+  color: #ffdc61;
+}
+
+.khy-wish-wrap {
+  width: 100%;
+}
+
+.khy-wish-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(230, 190, 106, 0.52);
+  background: rgba(6, 16, 32, 0.82);
+  color: #fffaf0;
+  font: inherit;
+}
+
+.khy-wish-input::placeholder {
+  color: rgba(249, 242, 225, 0.74);
+}
+
+.contrast .khy-wish-input {
+  background: #000;
+  color: #fff;
+  border: 2px solid #fff;
+}
+
+.contrast .khy-wish-input::placeholder {
+  color: #ddd;
+}
+
+/* Celestial Realm Filter Row */
+.khy-realm-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+.khy-realm-pill {
+  min-height: 40px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 190, 106, 0.44);
+  background: rgba(255, 248, 232, 0.08);
+  color: #f7ebd2;
+  font: 600 0.8rem/1.2 inherit;
+  cursor: pointer;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.khy-realm-pill.is-active,
+.khy-realm-pill[aria-pressed='true'] {
+  background: #e7bc5c;
+  color: #102034;
+  border-color: #fae09f;
+}
+
+.contrast .khy-realm-pill {
+  background: #000;
+  color: #fff;
+  border: 1.5px solid #fff;
+}
+
+.contrast .khy-realm-pill.is-active,
+.contrast .khy-realm-pill[aria-pressed='true'] {
+  background: #ffdc61;
+  color: #000;
+  border-color: #ffdc61;
+}
+
+/* Tactile Brass Persian Astrolabe */
+.khy-dial-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 4px 6px;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at center, rgba(230, 190, 106, 0.14), rgba(6, 15, 30, 0.72) 72%),
+    url('../assets/art/khayyam/observatory.webp') center / cover no-repeat;
+  border: 1px solid rgba(230, 190, 106, 0.4);
+}
+
+.contrast .khy-dial-stage {
+  background: #000;
+  border: 2px solid #ffdc61;
+}
+
+.khy-zenith-needle {
+  position: relative;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  margin-bottom: -8px;
+  border-left: 11px solid transparent;
+  border-right: 11px solid transparent;
+  border-top: 18px solid #f7d98b;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.75));
+}
+
+.contrast .khy-zenith-needle {
+  border-top-color: #ffdc61;
+  filter: none;
+}
+
+.khy-dial-ring {
+  position: relative;
+  width: min(252px, 76vw);
+  max-width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 6px;
+  background: radial-gradient(circle, #352713 0%, #1b150c 72%, #d4a644 100%);
+  border: 2.5px solid #e6be6a;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(230, 190, 106, 0.18);
+  transition: box-shadow 0.28s ease;
+}
+
+.khy-dial-stage.is-locked .khy-dial-ring {
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 22px rgba(230, 190, 106, 0.45);
+}
+
+.contrast .khy-dial-ring {
+  background: #000;
+  border: 2px solid #ffdc61;
+  box-shadow: none;
+}
+
+.khy-rotor {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+}
+
+.khy-rotor:active {
+  cursor: grabbing;
+}
+
+.khy-disc-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.khy-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(6, 16, 32, 0.72);
+  border: 1px solid rgba(230, 190, 106, 0.36);
+  text-align: center;
+}
+
+.contrast .khy-readout {
+  background: #000;
+  border: 1.5px solid #ffdc61;
+}
+
+.khy-readout-deg {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #8be6e0;
+}
+
+.contrast .khy-readout-deg {
+  color: #ffdc61;
+}
+
+.khy-readout-star {
+  font-size: 0.82rem;
+  color: #f6dc9b;
+}
+
+.contrast .khy-readout-star {
+  color: #fff;
+}
+
+.khy-whisper {
+  text-align: center;
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 1.06rem;
+  line-height: 1.65;
+  color: #fff5dd;
+  min-height: 1.6em;
+  margin: 0;
+}
+
+.khy-hint-line {
+  text-align: center;
+  font-size: 0.86rem;
+  color: rgba(249, 242, 225, 0.88);
+  margin: 0;
+}
+
+/* Reading View */
+.khy-page-head {
+  text-align: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(230, 190, 106, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.khy-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.khy-badge {
+  display: inline-block;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: rgba(230, 190, 106, 0.18);
+  border: 1px solid rgba(230, 190, 106, 0.55);
+  color: #fae09f;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.khy-badge-realm {
+  background: rgba(95, 211, 207, 0.16);
+  border-color: rgba(139, 230, 224, 0.52);
+  color: #96ece7;
+}
+
+.contrast .khy-badge,
+.contrast .khy-badge-realm {
+  background: #000;
+  border: 1.5px solid #ffdc61;
+  color: #ffdc61;
+}
+
+.khy-star-line {
+  font-size: 0.86rem;
+  color: #f3d796;
+  margin: 0;
+}
+
+.contrast .khy-star-line {
+  color: #fff;
+}
+
+.khy-wish-echo {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 246, 224, 0.08);
+  border: 1px solid rgba(230, 190, 106, 0.34);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.contrast .khy-wish-echo {
+  background: #000;
+  border: 1.5px solid #fff;
+}
+
+.khy-rubai-card {
+  padding: 16px 14px;
+  border-radius: 16px;
+  background: rgba(252, 245, 229, 0.97);
+  color: #142638;
+  border: 1.5px solid #d9b568;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.contrast .khy-rubai-card {
+  background: #000;
+  color: #fff;
+  border: 2px solid #fff;
+}
+
+.khy-fa-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+}
+
+.khy-fa-line {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 1.18rem;
+  line-height: 1.82;
+  font-weight: 700;
+  margin: 0;
+}
+
+.khy-say-lines {
+  padding-top: 8px;
+  border-top: 1px dashed rgba(20, 38, 56, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+}
+
+.khy-say-line {
+  font-size: 0.84rem;
+  font-style: italic;
+  color: #3f5264;
+  margin: 0;
+}
+
+.contrast .khy-say-lines {
+  border-top-color: #ffdc61;
+}
+
+.contrast .khy-say-line {
+  color: #ffdc61;
+}
+
+.khy-en-lines {
+  padding-top: 8px;
+  border-top: 1px solid rgba(20, 38, 56, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: center;
+}
+
+.contrast .khy-en-lines {
+  border-top-color: #fff;
+}
+
+.khy-en-line {
+  font-size: 0.94rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Bilingual Reflection Panel */
+.khy-reflection {
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(230, 190, 106, 0.13);
+  border: 1px solid rgba(230, 190, 106, 0.44);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.contrast .khy-reflection {
+  background: #000;
+  border: 1.5px solid #ffdc61;
+}
+
+.khy-ref-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.khy-subhead {
+  font-size: 0.98rem;
+  color: #f8da90;
+  margin: 0;
+}
+
+.contrast .khy-subhead {
+  color: #ffdc61;
+}
+
+.khy-lang-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.khy-lang-btn {
+  min-height: 36px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 190, 106, 0.5);
+  background: rgba(8, 20, 36, 0.72);
+  color: #f9f2e1;
+  font: 600 0.8rem/1.2 inherit;
+  cursor: pointer;
+}
+
+.khy-lang-btn.is-active,
+.khy-lang-btn[aria-pressed='true'] {
+  background: #e7bc5c;
+  color: #102034;
+  border-color: #fae09f;
+}
+
+.contrast .khy-lang-btn {
+  background: #000;
+  color: #fff;
+  border: 1.5px solid #fff;
+}
+
+.contrast .khy-lang-btn.is-active,
+.contrast .khy-lang-btn[aria-pressed='true'] {
+  background: #ffdc61;
+  color: #000;
+  border-color: #ffdc61;
+}
+
+.khy-ai-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(8, 20, 36, 0.78);
+  border: 1px solid rgba(248, 218, 144, 0.58);
+  color: #fbe3a3;
+}
+
+.khy-ai-pill.is-live {
+  background: rgba(231, 188, 92, 0.24);
+  color: #fff3cf;
+}
+
+.contrast .khy-ai-pill,
+.contrast .khy-ai-pill.is-live {
+  background: #000;
+  color: #ffdc61;
+  border-color: #ffdc61;
+}
+
+.khy-ref-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.khy-ai-omen {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #fce8b6;
+}
+
+.khy-ref-para {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.72;
+  color: #fbf5e6;
+}
+
+.khy-ref-fa {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 0.96rem;
+  line-height: 1.82;
+}
+
+.khy-step-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(6, 16, 32, 0.58);
+  border-inline-start: 3px solid #e7bc5c;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.khy-step-box strong {
+  font-size: 0.84rem;
+  color: #f8da90;
+}
+
+.khy-step-box p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: #fffaf0;
+}
+
+.contrast .khy-step-box {
+  background: #000;
+  border: 1px solid #ffdc61;
+  border-inline-start: 3px solid #ffdc61;
+}
+
+.khy-prompts {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(6, 16, 32, 0.52);
+  border-inline-start: 3px solid #5fd3cf;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.contrast .khy-prompts {
+  background: #000;
+  border: 1px solid #ffdc61;
+}
+
+.khy-prompts-head {
+  font-size: 0.84rem;
+  color: #96ece7;
+}
+
+.contrast .khy-prompts-head {
+  color: #ffdc61;
+}
+
+.khy-prompt-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.khy-prompt-item p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.58;
+  color: #f9f2e1;
+}
+
+.khy-prompt-item p[lang='fa'] {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 0.92rem;
+  line-height: 1.75;
+}
+
+.khy-followup-form {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(230, 190, 106, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.khy-followup-label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #f8da90;
+}
+
+.khy-followup-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 54px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(230, 190, 106, 0.5);
+  background: rgba(6, 16, 32, 0.82);
+  color: #fffaf0;
+  font: inherit;
+  font-size: 0.92rem;
+  resize: vertical;
+}
+
+.khy-followup-input::placeholder {
+  color: rgba(249, 242, 225, 0.74);
+}
+
+.contrast .khy-followup-input {
+  background: #000;
+  color: #fff;
+  border: 2px solid #fff;
+}
+
+.khy-followup-actions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.khy-followup-err {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #ffbeb8;
+}
+
+.khy-followup-answer {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(6, 16, 32, 0.62);
+  border: 1px solid rgba(230, 190, 106, 0.38);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.contrast .khy-followup-answer {
+  background: #000;
+  border: 1.5px solid #ffdc61;
+}
+
+.khy-followup-q {
+  margin: 0;
+  font-size: 0.86rem;
+  color: #f3d284;
+}
+
+/* Classical Khayyām Symbols Guide */
+.khy-symbols {
+  border-radius: 14px;
+  border: 1px solid rgba(230, 190, 106, 0.44);
+  background: rgba(6, 16, 32, 0.58);
+  padding: 4px 12px;
+}
+
+.contrast .khy-symbols {
+  background: #000;
+  border: 1.5px solid #ffdc61;
+}
+
+.khy-symbols-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  list-style: none;
+  padding: 10px 2px;
+  cursor: pointer;
+  color: #f8da90;
+  min-height: 44px;
+}
+
+.khy-symbols-summary::-webkit-details-marker {
+  display: none;
+}
+
+.khy-symbols-summary::after {
+  content: '▾';
+  font-size: 1rem;
+  line-height: 1;
+  color: #f8da90;
+  transition: transform 0.2s ease;
+  flex: 0 0 auto;
+}
+
+.khy-symbols[open] > .khy-symbols-summary::after {
+  transform: rotate(180deg);
+}
+
+.khy-symbols-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  text-align: start;
+  margin-inline-end: auto;
+  min-width: 0;
+}
+
+.khy-symbols-main {
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: #fce8b6;
+}
+
+.khy-symbols-sub {
+  font-size: 0.84rem;
+  color: rgba(249, 242, 225, 0.84);
+}
+
+.khy-symbols-count {
+  flex: 0 0 auto;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #fce8b6;
+  border: 1px solid rgba(230, 190, 106, 0.52);
+  background: rgba(230, 190, 106, 0.16);
+}
+
+.khy-symbols[open] > .khy-symbols-summary .khy-symbols-count {
+  background: #e7bc5c;
+  color: #102034;
+  border-color: transparent;
+}
+
+.khy-symbol-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 4px 0 12px;
+}
+
+.khy-symbol-card {
+  border: 1px solid rgba(230, 190, 106, 0.36);
+  border-radius: 12px;
+  padding: 11px 12px;
+  background: rgba(255, 248, 232, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.contrast .khy-symbol-card {
+  background: #000;
+  border-color: #fff;
+}
+
+.khy-symbol-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(230, 190, 106, 0.28);
+}
+
+.khy-symbol-head b {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 1.3rem;
+  line-height: 1.35;
+  color: #f8da90;
+}
+
+.khy-symbol-say {
+  font-style: italic;
+  font-size: 0.82rem;
+  color: rgba(249, 242, 225, 0.86);
+}
+
+.khy-symbol-lit {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: #fff6e0;
+}
+
+.khy-bi-dot {
+  opacity: 0.72;
+}
+
+.khy-symbol-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.khy-symbol-layer {
+  padding: 8px 9px;
+  border-radius: 9px;
+  background: rgba(6, 16, 32, 0.62);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.khy-symbol-phil {
+  background: rgba(230, 190, 106, 0.14);
+  border-inline-start: 2.5px solid #e7bc5c;
+}
+
+.contrast .khy-symbol-layer,
+.contrast .khy-symbol-phil {
+  background: #000;
+  border: 1px solid #ffdc61;
+}
+
+.khy-symbol-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #f8da90;
+}
+
+.khy-symbol-tag [lang='fa'] {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.8rem;
+}
+
+.khy-symbol-layer p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.52;
+  color: #f9f2e1;
+  overflow-wrap: break-word;
+}
+
+.khy-symbol-layer p[lang='fa'] {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 0.88rem;
+  line-height: 1.72;
+}
+
+/* Action Buttons */
+.khy-actions,
+.khy-tools-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.khy-btn-primary,
+.khy-btn-ghost {
+  min-height: 46px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font: 600 0.92rem/1.2 inherit;
+  cursor: pointer;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.khy-btn-primary {
+  background: linear-gradient(180deg, #e9c062, #cc9631);
+  color: #102034;
+  border: 1.5px solid #fae09f;
+}
+
+.khy-btn-ghost {
+  background: rgba(255, 248, 232, 0.1);
+  color: #fff6e0;
+  border: 1.5px solid rgba(230, 190, 106, 0.56);
+}
+
+.khy-btn-ghost:disabled {
+  opacity: 0.75;
+  cursor: default;
+}
+
+.contrast .khy-btn-primary {
+  background: #ffdc61;
+  color: #000;
+  border: 2px solid #ffdc61;
+}
+
+.contrast .khy-btn-ghost {
+  background: #000;
+  color: #fff;
+  border: 2px solid #fff;
+}
+
+/* Index & Journal */
+.khy-index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+  gap: 10px;
+}
+
+.khy-index-card {
+  width: 100%;
+  text-align: start;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 248, 232, 0.08);
+  border: 1px solid rgba(230, 190, 106, 0.42);
+  color: #fff6e0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.contrast .khy-index-card {
+  background: #000;
+  color: #fff;
+  border: 1.5px solid #fff;
+}
+
+.khy-index-num {
+  font-size: 0.78rem;
+  color: #f6d88e;
+}
+
+.contrast .khy-index-num {
+  color: #ffdc61;
+}
+
+.khy-index-fa {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 1.04rem;
+  line-height: 1.65;
+}
+
+.khy-index-en,
+.khy-journal-wish {
+  font-size: 0.84rem;
+  color: rgba(249, 242, 225, 0.86);
+}
+
+.khy-journal-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.khy-del-btn {
+  min-width: 44px;
+  flex: 0 0 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(230, 190, 106, 0.48);
+  background: rgba(157, 36, 42, 0.45);
+  color: #fff6e0;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.contrast .khy-del-btn {
+  background: #000;
+  color: #ffdc61;
+  border: 2px solid #ffdc61;
+}
+
+.khy-empty,
+.khy-credit {
+  text-align: center;
+  font-size: 0.82rem;
+  color: rgba(249, 242, 225, 0.82);
+  margin: 0;
+}
+
+@media (max-width: 540px) {
+  .khy-symbol-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 360px) {
+  .khy-stage,
+  .khy-page,
+  .khy-panel {
+    padding: 14px 10px;
+  }
+  .khy-chip {
+    padding: 6px 10px;
+    font-size: 0.82rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .khy-dial-ring,
+  .khy-symbols-summary::after {
+    transition: none;
+  }
+}

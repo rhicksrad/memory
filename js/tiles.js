@@ -55,6 +55,17 @@ const paintings = [
 const positions = new Map(paintings.flatMap((group,i) => group.split(' ').map((name,slot) => [name,[i,slot]])));
 export function cover(id){
   if(id==='shiraz')return {backgroundImage:'url("'+new URL('../assets/art/parlor/shiraz-garden.webp',import.meta.url).href+'")',backgroundSize:'cover',backgroundPosition:'center top'};
+  if(id==='hafez')return {backgroundImage:'url("'+new URL('../assets/art/hafez/offer.webp',import.meta.url).href+'")',backgroundSize:'cover',backgroundPosition:'center 22%'};
+  if(id==='avalon')return {backgroundImage:'url("'+new URL('../assets/art/avalon/backdrop.webp',import.meta.url).href+'")',backgroundSize:'cover',backgroundPosition:'center'};
+  if(id==='khayyam')return {backgroundImage:'url("'+new URL('../assets/art/khayyam.webp',import.meta.url).href+'")',backgroundSize:'cover',backgroundPosition:'center'};
+  if(id==='rumi')return {backgroundImage:'url("'+new URL('../assets/art/rumi.webp',import.meta.url).href+'")',backgroundSize:'cover',backgroundPosition:'center'};
+  if(id==='tarot')return {backgroundImage:'url("'+new URL('../assets/art/tarot.webp',import.meta.url).href+'")',backgroundSize:'cover',backgroundPosition:'center'};
+  if(id==='iching')return {backgroundImage:'url("'+new URL('../assets/art/iching.webp',import.meta.url).href+'")',backgroundSize:'cover',backgroundPosition:'center'};
+  if(id==='tahdig')return {backgroundImage:'url("'+new URL('../assets/art/tahdig.webp',import.meta.url).href+'")',backgroundSize:'cover',backgroundPosition:'center'};
+  if(id==='mahjong')return {backgroundImage:'url("'+new URL('../assets/art/mahjong.webp',import.meta.url).href+'")',backgroundSize:'cover',backgroundPosition:'center'};
+  if(id==='carpet')return {backgroundImage:'url("'+new URL('../assets/art/carpet.webp',import.meta.url).href+'")',backgroundSize:'cover',backgroundPosition:'center'};
+  if(id==='proverbs')return {backgroundImage:'url("'+new URL('../assets/art/proverbs.webp',import.meta.url).href+'")',backgroundSize:'cover',backgroundPosition:'center'};
+  if(id==='teatable')return {backgroundImage:'url("'+new URL('../assets/art/teatable.webp',import.meta.url).href+'")',backgroundSize:'cover',backgroundPosition:'center'};
   if(id==='portraits')return {backgroundImage:'url("'+new URL('../assets/art/parlor/guests-green.webp',import.meta.url).href+'")',backgroundSize:'150% 200%',backgroundPosition:'left top'};
   const [sheet,slot]=positions.get(id);
   const image=new URL('../assets/art/covers/'+(sheet+1)+'.webp',import.meta.url).href;

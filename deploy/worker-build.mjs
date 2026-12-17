@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve, relative, sep } from 'node:path';
 
-export function buildPrivateWorker(output, upgrades = []) {
+export function buildPrivateWorker(output, upgrades = [], bellOrigin = '') {
   const files = readdirSync(output,{recursive:true,withFileTypes:true})
     .filter(f=>f.isFile())
     .map(f=>relative(output,resolve(f.parentPath,f.name)).split(sep).join('/'))
@@ -18,6 +18,7 @@ export function buildPrivateWorker(output, upgrades = []) {
   }
   const worker = readFileSync(new URL('./private-sw.js',import.meta.url),'utf8')
     .replace('__REMINDER_UPGRADES__',upgrades.join(','))
+    .replace('__BELL_ORIGIN__',bellOrigin)
     .replace('/* SHA256 */ {}',JSON.stringify(digests));
   const hash = createHash('sha256').update(worker);
   for (const path of files) hash.update(path).update(readFileSync(resolve(output,path)));

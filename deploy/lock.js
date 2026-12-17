@@ -2,13 +2,19 @@ import { localMedia } from './js/book-storage.js';
 import { validate } from './js/chapters.js';
 const ref = 'family-reader-v1';
 const requested = location.hash.slice(1);
-let pending = new URL(location.href).searchParams.get('reminder') === '1';
-let companion;
-if (location.hash || pending) history.replaceState(null, '', location.pathname);
+const params = new URL(location.href).searchParams;
+let pending = params.get('reminder') === '1';
+let pendingNewGames = params.get('newgames') === '1';
+let companion, showNewGames;
+if (location.hash || pending || pendingNewGames) history.replaceState(null, '', location.pathname);
 navigator.serviceWorker?.addEventListener('message', (event) => {
-  if (event.data?.type !== 'open-reminder') return;
-  if (companion) companion.open();
-  else pending = true;
+  if (event.data?.type === 'open-reminder') {
+    if (companion) companion.open();
+    else pending = true;
+  } else if (event.data?.type === 'open-new-games') {
+    if (showNewGames) showNewGames();
+    else pendingNewGames = true;
+  }
 });
 const form = document.querySelector('#unlock');
 const message = document.querySelector('#message');
@@ -72,9 +78,10 @@ async function unlock(invite) {
   try {
     // Parse the book once. Never copy the decrypted document into the DOM.
     const { reminders } = edition;
-    const [{ openPrivate }, service] = await Promise.all([
+    const [{ openPrivate, openNewGames }, service] = await Promise.all([
       import('./js/book.js'), reminders && import('./reminders.js').catch(() => null),
     ]);
+    showNewGames = openNewGames;
     if (service) {
       const { mountReminders } = service;
       try { companion = mountReminders(reminders); } catch { /* The book can still open. */ }
@@ -82,6 +89,7 @@ async function unlock(invite) {
     openPrivate(edition, companion);
     if (reminders && !companion) throw Error('Reminders unavailable');
     if (pending) companion?.open();
+    else if (pendingNewGames) openNewGames();
   } catch {
     const app = document.querySelector('#app');
     if (!app.querySelector('.hero')) app.textContent = 'دوباره باز کنید. · Please reopen the app.';

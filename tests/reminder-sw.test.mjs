@@ -18,7 +18,7 @@ function worker(windows = []) {
     registration: {
       scope,
       async showNotification(title, options) {
-        calls.push(['show', title, { ...options }]);
+        calls.push(['show', title, JSON.parse(JSON.stringify(options))]);
       },
     },
     clients: {
@@ -328,4 +328,138 @@ test('routine updates wait for open games and leave optional music on demand',as
   await run.done;
   assert.deepEqual(run.requests,[scope+'js/game.js']);
   assert.equal(run.active(),false);
+});
+
+test('bell-enabled push announces new games once, deduplicates, and falls back to medication reminders', async () => {
+  const calls = [];
+  const handlers = {};
+  const stores = new Map();
+  let announcement = {
+    active: true,
+    id: '2026-12-16-11-games',
+    title: 'بازی‌های تازه آماده است ✦',
+    body: '11 new games are waiting in Keep in Mind',
+  };
+  let failFetch = false;
+  const bell = 'https://bell.example';
+  const self = {
+    addEventListener(type, fn) {
+      handlers[type] = fn;
+    },
+    registration: {
+      scope,
+      async showNotification(title, options) {
+        calls.push(['show', title, JSON.parse(JSON.stringify(options))]);
+      },
+    },
+    clients: {
+      async matchAll() {
+        return [];
+      },
+      async openWindow(url) {
+        calls.push(['open', url]);
+      },
+    },
+  };
+  const caches = {
+    async open(name) {
+      if (!stores.has(name)) stores.set(name, new Map());
+      const map = stores.get(name);
+      return {
+        async match(url) {
+          return map.get(String(url));
+        },
+        async put(url, res) {
+          map.set(String(url), res);
+        },
+      };
+    },
+  };
+  runInNewContext(source.replace('__BELL_ORIGIN__', bell), {
+    self,
+    caches,
+    URL,
+    Response,
+    AbortController,
+    setTimeout,
+    clearTimeout,
+    fetch: async (url) => {
+      calls.push(['fetch', url]);
+      if (failFetch) throw Error('offline');
+      return new Response(JSON.stringify(announcement), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    },
+  });
+
+  const firePush = async () => {
+    let task;
+    handlers.push({ waitUntil(p) { task = p; } });
+    await task;
+  };
+
+  // First push announces new games
+  await firePush();
+  assert.deepEqual(calls.at(-1), [
+    'show',
+    'بازی‌های تازه آماده است ✦',
+    {
+      body: '11 new games are waiting in Keep in Mind',
+      tag: 'new-games',
+      renotify: true,
+      data: { kind: 'new-games', id: '2026-12-16-11-games' },
+    },
+  ]);
+
+  // Second push with same id deduplicates and falls back to medication reminder
+  await firePush();
+  assert.equal(calls.at(-1)[1], 'یادآوری · برای باز کردن بزنید');
+  assert.equal(calls.at(-1)[2].tag, 'reminder');
+
+  // Offline / failed fetch safely falls back to medication reminder
+  announcement = { active: true, id: 'rel-2', title: 'More', body: 'Games' };
+  failFetch = true;
+  await firePush();
+  assert.equal(calls.at(-1)[1], 'یادآوری · برای باز کردن بزنید');
+  assert.equal(calls.at(-1)[2].tag, 'reminder');
+
+  // Clicking new-games notification cold-launches ?newgames=1 (never follows data.url)
+  let clickTask;
+  handlers.notificationclick({
+    notification: {
+      tag: 'new-games',
+      data: { kind: 'new-games', url: 'https://evil.invalid/' },
+      close() { calls.push(['close']); },
+    },
+    waitUntil(p) { clickTask = p; },
+  });
+  await clickTask;
+  assert.deepEqual(calls.at(-1), ['open', scope + '?newgames=1']);
+});
+
+test('new-games notification click messages an already open window', async () => {
+  const { handlers, calls } = worker([
+    {
+      url: scope,
+      async focus() { calls.push(['focus']); },
+      postMessage(m) { calls.push(['message', { ...m }]); },
+    },
+  ]);
+  let task;
+  handlers.notificationclick({
+    notification: {
+      tag: 'new-games',
+      data: { kind: 'new-games' },
+      close() { calls.push(['close']); },
+    },
+    waitUntil(p) { task = p; },
+  });
+  await task;
+  assert.deepEqual(calls, [
+    ['close'],
+    ['windows', { type: 'window', includeUncontrolled: true }],
+    ['focus'],
+    ['message', { type: 'open-new-games' }],
+  ]);
 });

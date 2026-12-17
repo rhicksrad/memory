@@ -10,6 +10,17 @@ const b64 = (bytes) =>
     .replaceAll('/', '_');
 const encoded = (value) => b64(utf.encode(JSON.stringify(value)));
 const hash = async (value) => b64(await crypto.subtle.digest('SHA-256', utf.encode(value)));
+async function sameSecret(a, b) {
+  const [da, db] = await Promise.all([
+    crypto.subtle.digest('SHA-256', utf.encode(a)),
+    crypto.subtle.digest('SHA-256', utf.encode(b)),
+  ]);
+  const x = new Uint8Array(da);
+  const y = new Uint8Array(db);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
 const algo = { name: 'ECDSA', namedCurve: 'P-256' };
 const initialized = new WeakSet();
 
@@ -120,7 +131,7 @@ const timesOK = (times) =>
   new Set(times).size === times.length &&
   times.every((t) => typeof t === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t));
 
-async function request(req, db) {
+async function request(req, db, env = {}) {
   const { pathname: path, search } = new URL(req.url);
   const origin = req.headers.get('Origin');
   if (origin && origin !== SITE) return denied();
@@ -128,6 +139,101 @@ async function request(req, db) {
     await init(db);
     const tick = await db.prepare("SELECT value FROM configuration WHERE name='tick'").first('value');
     return reply(200, { ok: true, lastTick: tick ? Number(tick) : null });
+  }
+  if (path === '/announcement' && req.method === 'GET' && !search) {
+    await init(db);
+    const raw = await db.prepare("SELECT value FROM configuration WHERE name='announcement'").first('value');
+    if (raw) {
+      try {
+        const item = JSON.parse(raw);
+        if (
+          item &&
+          typeof item.id === 'string' &&
+          typeof item.title === 'string' &&
+          typeof item.body === 'string' &&
+          Number.isFinite(item.expiresAt) &&
+          item.expiresAt > Date.now()
+        ) {
+          return reply(200, {
+            active: true,
+            id: item.id,
+            title: item.title,
+            body: item.body,
+            expiresAt: item.expiresAt,
+          });
+        }
+      } catch {
+        // Ignore malformed configuration entries.
+      }
+    }
+    return reply(200, { active: false });
+  }
+  if (path === '/announce' && req.method === 'POST' && !search) {
+    const secret = typeof env?.ANNOUNCE_KEY === 'string' && env.ANNOUNCE_KEY.length >= 24 ? env.ANNOUNCE_KEY : '';
+    const auth = /^Bearer ([A-Za-z0-9_-]{24,128})$/.exec(req.headers.get('Authorization') || '');
+    if (!secret || !auth || !(await sameSecret(auth[1], secret))) return denied();
+    if (
+      req.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json' ||
+      Number(req.headers.get('Content-Length')) > 4096
+    )
+      return bad();
+    let data;
+    try {
+      const body = await req.text();
+      if (body.length > 4096) return bad();
+      data = JSON.parse(body);
+    } catch {
+      return bad();
+    }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return bad();
+    const allowed = new Set(['id', 'title', 'body', 'ttlSeconds', 'dryRun']);
+    if (!Object.keys(data).every((k) => allowed.has(k))) return bad();
+    const { id, title, body, ttlSeconds = 1800, dryRun = false } = data;
+    if (
+      typeof id !== 'string' ||
+      !/^[A-Za-z0-9._-]{1,64}$/.test(id) ||
+      typeof title !== 'string' ||
+      !title.trim() ||
+      title.length > 120 ||
+      typeof body !== 'string' ||
+      !body.trim() ||
+      body.length > 240 ||
+      !Number.isInteger(ttlSeconds) ||
+      ttlSeconds < 60 ||
+      ttlSeconds > 86400 ||
+      typeof dryRun !== 'boolean'
+    )
+      return bad();
+    await init(db);
+    const { results } = await db.prepare('SELECT id,url FROM subscriptions').all();
+    if (dryRun) {
+      return reply(200, {
+        ok: true,
+        dryRun: true,
+        id,
+        total: results.length,
+        delivered: 0,
+        expired: 0,
+        failed: 0,
+      });
+    }
+    const expiresAt = Date.now() + ttlSeconds * 1000;
+    await db
+      .prepare(
+        "INSERT INTO configuration(name,value) VALUES ('announcement',?) ON CONFLICT(name) DO UPDATE SET value=excluded.value",
+      )
+      .bind(JSON.stringify({ id, title: title.trim(), body: body.trim(), expiresAt }))
+      .run();
+    const outcomes = await Promise.allSettled(results.map(({ id: subId, url }) => deliver(db, subId, url)));
+    let delivered = 0,
+      expired = 0,
+      failed = 0;
+    for (const outcome of outcomes) {
+      if (outcome.status === 'fulfilled' && outcome.value === 200) delivered++;
+      else if (outcome.status === 'fulfilled' && outcome.value === 410) expired++;
+      else failed++;
+    }
+    return reply(200, { ok: true, dryRun: false, id, expiresAt, total: results.length, delivered, expired, failed });
   }
   if (origin !== SITE) return denied();
   if (req.method === 'OPTIONS') return ok();
@@ -219,6 +325,10 @@ async function tick(db, scheduledTime) {
     .prepare('SELECT id,url FROM subscriptions WHERE (a=? OR b=?) AND since<=? AND last<?')
     .bind(at, at, slot, slot)
     .all();
+  if (results.length > 0) {
+    // Scheduled medication reminders always take priority over any active game announcement.
+    await db.prepare("DELETE FROM configuration WHERE name='announcement'").run();
+  }
   const outcomes = await Promise.allSettled(
     results.map(async ({ id, url }) => {
       // Claim once before delivery. Re-check against concurrent edits or removals.
@@ -243,7 +353,7 @@ async function tick(db, scheduledTime) {
 export default {
   async fetch(req, env) {
     try {
-      return await request(req, env.DB);
+      return await request(req, env.DB, env);
     } catch {
       return reply(503, { error: 'unavailable' });
     }

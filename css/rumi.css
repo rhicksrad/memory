@@ -1,0 +1,1111 @@
+/* Mowlānā Rūmī — Konya Courtyard, 16-Ray Shams Medallion & 64 Passages */
+.rum-shell {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--ink);
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.rum-shell *,
+.rum-shell *::before,
+.rum-shell *::after {
+  box-sizing: border-box;
+}
+
+.rum-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.rum-chip {
+  min-height: 44px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: 600 0.88rem/1.15 inherit;
+  cursor: pointer;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.rum-chip.is-active,
+.rum-chip[aria-pressed='true'] {
+  background: #0f3d44;
+  color: #fff8e8;
+  border-color: #e4b457;
+}
+
+.contrast .rum-chip {
+  background: #000;
+  color: #fff;
+  border: 2px solid #fff;
+}
+
+.contrast .rum-chip.is-active,
+.contrast .rum-chip[aria-pressed='true'] {
+  background: #ffdc61;
+  color: #000;
+  border-color: #ffdc61;
+}
+
+.rum-stage,
+.rum-page,
+.rum-panel {
+  border-radius: 20px;
+  padding: 18px 14px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(44, 174, 172, 0.16), transparent 56%),
+    linear-gradient(180deg, rgba(11, 42, 49, 0.97), rgba(14, 29, 36, 0.99));
+  border: 1.5px solid rgba(232, 189, 102, 0.62);
+  color: #faf3e4;
+  box-shadow: 0 14px 36px rgba(6, 20, 24, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.contrast .rum-stage,
+.contrast .rum-page,
+.contrast .rum-panel {
+  background: #000;
+  color: #fff;
+  border: 2px solid #ffdc61;
+  box-shadow: none;
+}
+
+.rum-hero-art {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid rgba(232, 189, 102, 0.6);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36);
+}
+
+.rum-hero-art img {
+  width: 100%;
+  aspect-ratio: 16 / 9.2;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+}
+
+.rum-hero-sm img {
+  aspect-ratio: 16 / 7.4;
+}
+
+.rum-portrait-cycle {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  max-width: calc(100% - 16px);
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 189, 102, 0.68);
+  background: rgba(8, 28, 34, 0.88);
+  color: #fbe1a1;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.contrast .rum-portrait-cycle {
+  background: #000;
+  color: #ffdc61;
+  border: 2px solid #ffdc61;
+}
+
+.rum-invocation {
+  text-align: center;
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 1.08rem;
+  line-height: 1.65;
+  color: #f8da8f;
+  margin: 0;
+}
+
+.contrast .rum-invocation {
+  color: #ffdc61;
+}
+
+.rum-wish-wrap {
+  width: 100%;
+}
+
+.rum-wish-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(232, 189, 102, 0.54);
+  background: rgba(7, 24, 30, 0.82);
+  color: #fffaf0;
+  font: inherit;
+}
+
+.rum-wish-input::placeholder {
+  color: rgba(250, 243, 228, 0.76);
+}
+
+.contrast .rum-wish-input {
+  background: #000;
+  color: #fff;
+  border: 2px solid #fff;
+}
+
+.contrast .rum-wish-input::placeholder {
+  color: #ddd;
+}
+
+/* Konya Realm Filter Row */
+.rum-realm-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+.rum-realm-pill {
+  min-height: 40px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 189, 102, 0.46);
+  background: rgba(255, 248, 232, 0.08);
+  color: #f7ecd5;
+  font: 600 0.8rem/1.2 inherit;
+  cursor: pointer;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.rum-realm-pill.is-active,
+.rum-realm-pill[aria-pressed='true'] {
+  background: #e9bc5b;
+  color: #10252a;
+  border-color: #fce2a2;
+}
+
+.contrast .rum-realm-pill {
+  background: #000;
+  color: #fff;
+  border: 1.5px solid #fff;
+}
+
+.contrast .rum-realm-pill.is-active,
+.contrast .rum-realm-pill[aria-pressed='true'] {
+  background: #ffdc61;
+  color: #000;
+  border-color: #ffdc61;
+}
+
+/* Tactile 16-Ray Brass Sun Medallion of Shams */
+.rum-dial-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 4px 10px;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at center, rgba(238, 195, 104, 0.18), rgba(8, 26, 32, 0.74) 72%),
+    url('../assets/art/rumi/courtyard.webp') center / cover no-repeat;
+  border: 1px solid rgba(232, 189, 102, 0.46);
+}
+
+.contrast .rum-dial-stage {
+  background: #000;
+  border: 2px solid #ffdc61;
+}
+
+.rum-zenith-needle {
+  position: relative;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  margin-bottom: -8px;
+  border-left: 11px solid transparent;
+  border-right: 11px solid transparent;
+  border-top: 18px solid #fae096;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.75));
+}
+
+.contrast .rum-zenith-needle {
+  border-top-color: #ffdc61;
+  filter: none;
+}
+
+.rum-dial-ring {
+  position: relative;
+  width: min(252px, 76vw);
+  max-width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 6px;
+  background: radial-gradient(circle, #463112 0%, #23180a 70%, #dca946 100%);
+  border: 2.5px solid #ebb95d;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(235, 185, 93, 0.22);
+  transition: box-shadow 0.28s ease;
+}
+
+.rum-dial-stage.is-locked .rum-dial-ring {
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 24px rgba(242, 196, 102, 0.52);
+}
+
+.contrast .rum-dial-ring {
+  background: #000;
+  border: 2px solid #ffdc61;
+  box-shadow: none;
+}
+
+.rum-rotor {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+}
+
+.rum-rotor:active {
+  cursor: grabbing;
+}
+
+.rum-disc-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.rum-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(7, 24, 30, 0.74);
+  border: 1px solid rgba(232, 189, 102, 0.38);
+  text-align: center;
+}
+
+.contrast .rum-readout {
+  background: #000;
+  border: 1.5px solid #ffdc61;
+}
+
+.rum-readout-ray {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #8ee8e2;
+}
+
+.contrast .rum-readout-ray {
+  color: #ffdc61;
+}
+
+.rum-readout-src {
+  font-size: 0.82rem;
+  color: #f8de9d;
+}
+
+.contrast .rum-readout-src {
+  color: #fff;
+}
+
+.rum-whisper {
+  text-align: center;
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 1.06rem;
+  line-height: 1.65;
+  color: #fff6df;
+  min-height: 1.6em;
+  margin: 0;
+}
+
+.rum-hint-line {
+  text-align: center;
+  font-size: 0.86rem;
+  color: rgba(250, 243, 228, 0.88);
+  margin: 0;
+}
+
+/* Reading View */
+.rum-page-head {
+  text-align: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(232, 189, 102, 0.36);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.rum-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.rum-badge {
+  display: inline-block;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: rgba(232, 189, 102, 0.18);
+  border: 1px solid rgba(232, 189, 102, 0.56);
+  color: #fce2a2;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.rum-badge-realm {
+  background: rgba(44, 174, 172, 0.2);
+  border-color: rgba(142, 232, 226, 0.52);
+  color: #9bf0ea;
+}
+
+.contrast .rum-badge,
+.contrast .rum-badge-realm {
+  background: #000;
+  border: 1.5px solid #ffdc61;
+  color: #ffdc61;
+}
+
+.rum-src-line {
+  font-size: 0.86rem;
+  color: #f6da98;
+  margin: 0;
+}
+
+.contrast .rum-src-line {
+  color: #fff;
+}
+
+.rum-wish-echo {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 246, 224, 0.08);
+  border: 1px solid rgba(232, 189, 102, 0.34);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.contrast .rum-wish-echo {
+  background: #000;
+  border: 1.5px solid #fff;
+}
+
+.rum-poem-card {
+  padding: 16px 14px;
+  border-radius: 16px;
+  background: rgba(253, 246, 232, 0.97);
+  color: #132c31;
+  border: 1.5px solid #ddb769;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.contrast .rum-poem-card {
+  background: #000;
+  color: #fff;
+  border: 2px solid #fff;
+}
+
+.rum-fa-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+}
+
+.rum-fa-line {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 1.18rem;
+  line-height: 1.82;
+  font-weight: 700;
+  margin: 0;
+}
+
+.rum-say-lines {
+  padding-top: 8px;
+  border-top: 1px dashed rgba(19, 44, 49, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+}
+
+.rum-say-line {
+  font-size: 0.84rem;
+  font-style: italic;
+  color: #365056;
+  margin: 0;
+}
+
+.contrast .rum-say-lines {
+  border-top-color: #ffdc61;
+}
+
+.contrast .rum-say-line {
+  color: #ffdc61;
+}
+
+.rum-en-lines {
+  padding-top: 8px;
+  border-top: 1px solid rgba(19, 44, 49, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: center;
+}
+
+.contrast .rum-en-lines {
+  border-top-color: #fff;
+}
+
+.rum-en-line {
+  font-size: 0.94rem;
+  line-height: 1.52;
+  margin: 0;
+}
+
+/* Bilingual Reflection Panel */
+.rum-reflection {
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(232, 189, 102, 0.13);
+  border: 1px solid rgba(232, 189, 102, 0.44);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.contrast .rum-reflection {
+  background: #000;
+  border: 1.5px solid #ffdc61;
+}
+
+.rum-ref-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rum-subhead {
+  font-size: 0.98rem;
+  color: #f9dc92;
+  margin: 0;
+}
+
+.contrast .rum-subhead {
+  color: #ffdc61;
+}
+
+.rum-lang-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rum-lang-btn {
+  min-height: 36px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 189, 102, 0.5);
+  background: rgba(8, 25, 31, 0.74);
+  color: #faf3e4;
+  font: 600 0.8rem/1.2 inherit;
+  cursor: pointer;
+}
+
+.rum-lang-btn.is-active,
+.rum-lang-btn[aria-pressed='true'] {
+  background: #e9bc5b;
+  color: #10252a;
+  border-color: #fce2a2;
+}
+
+.contrast .rum-lang-btn {
+  background: #000;
+  color: #fff;
+  border: 1.5px solid #fff;
+}
+
+.contrast .rum-lang-btn.is-active,
+.contrast .rum-lang-btn[aria-pressed='true'] {
+  background: #ffdc61;
+  color: #000;
+  border-color: #ffdc61;
+}
+
+.rum-ai-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(8, 25, 31, 0.8);
+  border: 1px solid rgba(249, 220, 146, 0.58);
+  color: #fce4a6;
+}
+
+.rum-ai-pill.is-live {
+  background: rgba(233, 188, 91, 0.24);
+  color: #fff3cf;
+}
+
+.contrast .rum-ai-pill,
+.contrast .rum-ai-pill.is-live {
+  background: #000;
+  color: #ffdc61;
+  border-color: #ffdc61;
+}
+
+.rum-ref-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rum-ai-omen {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #fde9b8;
+}
+
+.rum-ref-para {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.72;
+  color: #fbf5e8;
+}
+
+.rum-ref-fa {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 0.96rem;
+  line-height: 1.82;
+}
+
+.rum-step-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(7, 24, 30, 0.62);
+  border-inline-start: 3px solid #e9bc5b;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rum-step-box strong {
+  font-size: 0.84rem;
+  color: #f9dc92;
+}
+
+.rum-step-box p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: #fffaf0;
+}
+
+.contrast .rum-step-box {
+  background: #000;
+  border: 1px solid #ffdc61;
+  border-inline-start: 3px solid #ffdc61;
+}
+
+.rum-prompts {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(7, 24, 30, 0.56);
+  border-inline-start: 3px solid #5fd3cf;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.contrast .rum-prompts {
+  background: #000;
+  border: 1px solid #ffdc61;
+}
+
+.rum-prompts-head {
+  font-size: 0.84rem;
+  color: #9bf0ea;
+}
+
+.contrast .rum-prompts-head {
+  color: #ffdc61;
+}
+
+.rum-prompt-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rum-prompt-item p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.58;
+  color: #faf3e4;
+}
+
+.rum-prompt-item p[lang='fa'] {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 0.92rem;
+  line-height: 1.75;
+}
+
+.rum-followup-form {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(232, 189, 102, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rum-followup-label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #f9dc92;
+}
+
+.rum-followup-input {
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(232, 189, 102, 0.5);
+  background: rgba(7, 24, 30, 0.84);
+  color: #fffaf0;
+  font: inherit;
+  font-size: 0.92rem;
+  resize: vertical;
+}
+
+.rum-followup-input::placeholder {
+  color: rgba(250, 243, 228, 0.74);
+}
+
+.contrast .rum-followup-input {
+  background: #000;
+  color: #fff;
+  border: 2px solid #fff;
+}
+
+.rum-followup-actions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.rum-followup-err {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #ffbeb8;
+}
+
+.rum-followup-answer {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(7, 24, 30, 0.64);
+  border: 1px solid rgba(232, 189, 102, 0.38);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.contrast .rum-followup-answer {
+  background: #000;
+  border: 1.5px solid #ffdc61;
+}
+
+.rum-followup-q {
+  margin: 0;
+  font-size: 0.86rem;
+  color: #f6d78a;
+}
+
+/* Classical Rūmī Symbols Guide */
+.rum-symbols {
+  border-radius: 14px;
+  border: 1px solid rgba(232, 189, 102, 0.44);
+  background: rgba(7, 24, 30, 0.6);
+  padding: 4px 12px;
+}
+
+.contrast .rum-symbols {
+  background: #000;
+  border: 1.5px solid #ffdc61;
+}
+
+.rum-symbols-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  list-style: none;
+  padding: 10px 2px;
+  cursor: pointer;
+  color: #f9dc92;
+  min-height: 44px;
+}
+
+.rum-symbols-summary::-webkit-details-marker {
+  display: none;
+}
+
+.rum-symbols-summary::after {
+  content: '▾';
+  font-size: 1rem;
+  line-height: 1;
+  color: #f9dc92;
+  transition: transform 0.2s ease;
+  flex: 0 0 auto;
+}
+
+.rum-symbols[open] > .rum-symbols-summary::after {
+  transform: rotate(180deg);
+}
+
+.rum-symbols-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  text-align: start;
+  margin-inline-end: auto;
+  min-width: 0;
+}
+
+.rum-symbols-main {
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: #fde9b8;
+}
+
+.rum-symbols-sub {
+  font-size: 0.84rem;
+  color: rgba(250, 243, 228, 0.84);
+}
+
+.rum-symbols-count {
+  flex: 0 0 auto;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #fde9b8;
+  border: 1px solid rgba(232, 189, 102, 0.52);
+  background: rgba(232, 189, 102, 0.16);
+}
+
+.rum-symbols[open] > .rum-symbols-summary .rum-symbols-count {
+  background: #e9bc5b;
+  color: #10252a;
+  border-color: transparent;
+}
+
+.rum-symbol-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 4px 0 12px;
+}
+
+.rum-symbol-card {
+  border: 1px solid rgba(232, 189, 102, 0.36);
+  border-radius: 12px;
+  padding: 11px 12px;
+  background: rgba(255, 248, 232, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.contrast .rum-symbol-card {
+  background: #000;
+  border-color: #fff;
+}
+
+.rum-symbol-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(232, 189, 102, 0.28);
+}
+
+.rum-symbol-head b {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 1.3rem;
+  line-height: 1.35;
+  color: #f9dc92;
+}
+
+.rum-symbol-say {
+  font-style: italic;
+  font-size: 0.82rem;
+  color: rgba(250, 243, 228, 0.86);
+}
+
+.rum-symbol-lit {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: #fff6e0;
+}
+
+.rum-bi-dot {
+  opacity: 0.72;
+}
+
+.rum-symbol-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rum-symbol-layer {
+  padding: 8px 9px;
+  border-radius: 9px;
+  background: rgba(7, 24, 30, 0.64);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rum-symbol-spirit {
+  background: rgba(232, 189, 102, 0.14);
+  border-inline-start: 2.5px solid #e9bc5b;
+}
+
+.contrast .rum-symbol-layer,
+.contrast .rum-symbol-spirit {
+  background: #000;
+  border: 1px solid #ffdc61;
+}
+
+.rum-symbol-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #f9dc92;
+}
+
+.rum-symbol-tag [lang='fa'] {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.8rem;
+}
+
+.rum-symbol-layer p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.52;
+  color: #faf3e4;
+  overflow-wrap: break-word;
+}
+
+.rum-symbol-layer p[lang='fa'] {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 0.88rem;
+  line-height: 1.72;
+}
+
+/* Action Buttons */
+.rum-actions,
+.rum-tools-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.rum-btn-primary,
+.rum-btn-ghost {
+  min-height: 46px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font: 600 0.92rem/1.2 inherit;
+  cursor: pointer;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.rum-btn-primary {
+  background: linear-gradient(180deg, #ecc264, #cd952e);
+  color: #10252a;
+  border: 1.5px solid #fce2a2;
+}
+
+.rum-btn-ghost {
+  background: rgba(255, 248, 232, 0.1);
+  color: #fff6e0;
+  border: 1.5px solid rgba(232, 189, 102, 0.56);
+}
+
+.rum-btn-ghost:disabled {
+  opacity: 0.75;
+  cursor: default;
+}
+
+.contrast .rum-btn-primary {
+  background: #ffdc61;
+  color: #000;
+  border: 2px solid #ffdc61;
+}
+
+.contrast .rum-btn-ghost {
+  background: #000;
+  color: #fff;
+  border: 2px solid #fff;
+}
+
+/* Index & Journal */
+.rum-index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+  gap: 10px;
+}
+
+.rum-index-card {
+  width: 100%;
+  text-align: start;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 248, 232, 0.08);
+  border: 1px solid rgba(232, 189, 102, 0.42);
+  color: #fff6e0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.contrast .rum-index-card {
+  background: #000;
+  color: #fff;
+  border: 1.5px solid #fff;
+}
+
+.rum-index-num {
+  font-size: 0.78rem;
+  color: #f8da8f;
+}
+
+.contrast .rum-index-num {
+  color: #ffdc61;
+}
+
+.rum-index-fa {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 1.04rem;
+  line-height: 1.65;
+}
+
+.rum-index-en,
+.rum-journal-wish {
+  font-size: 0.84rem;
+  color: rgba(250, 243, 228, 0.86);
+}
+
+.rum-journal-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.rum-del-btn {
+  min-width: 44px;
+  flex: 0 0 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(232, 189, 102, 0.48);
+  background: rgba(157, 36, 42, 0.45);
+  color: #fff6e0;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.contrast .rum-del-btn {
+  background: #000;
+  color: #ffdc61;
+  border: 2px solid #ffdc61;
+}
+
+.rum-empty,
+.rum-credit {
+  text-align: center;
+  font-size: 0.82rem;
+  color: rgba(250, 243, 228, 0.82);
+  margin: 0;
+}
+
+@media (max-width: 540px) {
+  .rum-symbol-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 360px) {
+  .rum-stage,
+  .rum-page,
+  .rum-panel {
+    padding: 14px 10px;
+  }
+  .rum-chip {
+    padding: 6px 10px;
+    font-size: 0.82rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rum-dial-ring,
+  .rum-symbols-summary::after {
+    transition: none;
+  }
+}

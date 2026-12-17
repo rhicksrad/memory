@@ -3,10 +3,17 @@ import { burst } from './flipbook.js';
 import { observeMoves } from './movement.js';
 import { bloom } from './bloom.js';
 import { h } from './ui.js';
-import { games, shelves, searchGames } from './game-list.js';
+import { games, shelves, searchGames, newGames } from './game-list.js';
 import { endpaper, sceneProperties, tableScene } from './illumination.js';
 import { glyph, illustration, coverObserver } from './tiles.js';
 import { shiraz } from './shiraz.js';
+import { hafez } from './hafez.js';
+import { avalon } from './avalon.js';
+import { khayyam } from './khayyam.js';
+import { rumi } from './rumi.js';
+import { tarot } from './tarot.js';
+import { iching } from './iching.js';
+import { tahdig, mahjong, carpet, proverbs, teatable } from './hearth.js';
 import { bounce, slide, pour } from './leisure.js';
 import { nonogram, sudoku, lanterns } from './logic.js';
 import { four, reversi, boxes } from './table.js';
@@ -23,7 +30,7 @@ import * as paths from './paths.js';
 import * as royal from './royal.js';
 import * as pier from './pier.js';
 
-const players = { ...cats, ...paths, ...royal, ...pier, ...parlor, ...fair, ...club, ...study, bounce, slide, pour, shiraz, nonogram, sudoku, lanterns, four, reversi, boxes, streams, maze, flood };
+const players = { ...cats, ...paths, ...royal, ...pier, ...parlor, ...fair, ...club, ...study, bounce, slide, pour, shiraz, hafez, avalon, khayyam, rumi, tarot, iching, tahdig, mahjong, carpet, proverbs, teatable, nonogram, sudoku, lanterns, four, reversi, boxes, streams, maze, flood };
 
 // Stable boards across reloads, language changes and replays.
 function seeded(id, level) {
@@ -37,6 +44,10 @@ function seeded(id, level) {
 
 export function arcade({ frame, title, t, num, button, speak, shortcuts, state, save, load, store, book, audio, onLeave }) {
   const key = id => 'arcade-v1-' + book.id + '-' + id;
+  const SEEN_NEW_KEY = 'keep-in-mind-seen-new-v1';
+  const storedSeen = load(SEEN_NEW_KEY, []);
+  const seenNew = new Set(Array.isArray(storedSeen) ? storedSeen : []);
+  const isNew = game => newGames.has(game.id) && !seenNew.has(game.id);
   const records = new Map(games.map(({id}) => [id, load(key(id), { level:1 })]));
   const write = (id, data) => { records.set(id, data); store(key(id),data); };
   const favorite = game => state.stars?.includes(game.id);
@@ -72,7 +83,11 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
         h('strong',{},t(game.title))),
       art), () => play(game), 'game-return');
   }
-  function home() {
+  function home(initialCategory) {
+    if (typeof initialCategory === 'string') {
+      category = initialCategory;
+      query = '';
+    }
     const list = [...games].sort((a,b) => Number(!!favorite(b)) - Number(!!favorite(a)));
     const rank = id => recent.includes(id) ? recent.indexOf(id) : games.length;
     const active = list.filter(game => records.get(game.id).state)
@@ -96,6 +111,7 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
       const tile = button(h('span', {class:'tile-content'},
         illustration(game.id, index < 6 ? null : observer),
         h('span',{class:'tile-label'}, t(game.title)),
+        isNew(game) && h('span',{class:'tile-new'}, t(['تازه', 'New'])),
         favorite(game) && h('span',{class:'starred'},glyph('star')),
         progress.state && h('span',{class:'resume'},glyph('play')),
         progress.state && h('span',{class:'sr-only'},t(['ادامهٔ ', 'Resume ']) + stage(progress.level))),
@@ -104,6 +120,8 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
       return tile;
     }
     const options = [{id:'all',name:['همه','All games']}];
+    if (list.some(isNew)) options.push({id:'new',name:['بازی‌های تازه','New games']});
+    else if (category === 'new') category = 'all';
     if (active.length) options.push({id:'active',name:['نیمه‌تمام','In progress']});
     else if (category === 'active') category = 'all';
     if (list.some(favorite)) options.push({id:'stars',name:['برگزیده‌ها','Favorites']});
@@ -151,7 +169,7 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
       const searching = !!query.trim();
       clear.hidden = !query;
       if (resume) resume.hidden = category !== 'all' || searching;
-      const candidates = category === 'active' ? active : category === 'stars' ? list.filter(favorite) :
+      const candidates = category === 'new' ? list.filter(isNew) : category === 'active' ? active : category === 'stars' ? list.filter(favorite) :
         shelf ? list.filter(game=>shelf.items.includes(game.id)) : list;
       const visible = searchGames(candidates, query);
       const n = visible.length;
@@ -177,6 +195,10 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
   }
   function play(game) {
     const {id} = game;
+    if (isNew(game)) {
+      seenNew.add(id);
+      store(SEEN_NEW_KEY, [...seenNew]);
+    }
     if (recent[0] !== id) {
       const previous = recent.indexOf(id);
       if (previous !== -1) recent.splice(previous,1);

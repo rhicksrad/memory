@@ -99,4 +99,4 @@ out(
   Cache-Control: no-cache
 `,
 );
-console.log('Built encrypted release', buildPrivateWorker(output,upgrades));
+console.log('Built encrypted release', buildPrivateWorker(output,upgrades,reminders?.origin || ''));

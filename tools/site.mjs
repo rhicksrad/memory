@@ -25,7 +25,7 @@ export function packVoices(output) {
   // Keep adjacent words and examples together, with a modest first play download.
   for (const [text, id] of Object.entries(clips)) {
     const data = readFileSync(join(root, 'assets/george', id + '.mp3'));
-    if (size + data.length > 384 * 1024) flush();
+    if (size + data.length > 448 * 1024) flush();
     parts.push({text, start: size, data});
     size += data.length;
   }

@@ -1,12 +1,12 @@
 # Keep in Mind
 
-A phone-friendly collection of 81 original games, a searchable English and Farsi picture dictionary and a family album. English is the initial language. The app remembers the language, contrast, theme, text size, sound settings, favorite games and in-progress boards on this device.
+A phone-friendly collection of 92 original games, a searchable English and Farsi picture dictionary and a family album. English is the initial language. The app remembers the language, contrast, theme, text size, sound settings, favorite games and in-progress boards on this device.
 
 ## Play
 
 Choose any illustrated tile. A star inside the game pins it to the top of Home. The play triangle on a tile marks a saved board. Tap the level to start at a different difficulty, the curved arrow to restart, or **How to play** to read the rules or hear George explain them. Each game saves separately. Select **Resume** to reopen the last unfinished board. The **In progress** category lists all your saved games, most recent first. Finishing a level opens replay and next-level choices.
 
-Open **All games** for six categories and a Favorites shelf once a game is starred. The [game guide](docs/game-guide.md) has the full list and rules. All 81 game covers are original, AI-generated illustrations in the style of contemporary Persian miniatures. The Persian backgrounds use the illustrated Farsi books’ birds-and-flowers endpaper, geometric tiles and 120 miniatures. The artwork is included for offline use. Turn it off in Settings or choose high contrast to use plain backgrounds.
+Open **All games** for six categories, a New games filter, and a Favorites shelf once a game is starred. The [game guide](docs/game-guide.md) has the full list and rules. All 92 game covers are original, AI-generated illustrations in the style of contemporary Persian miniatures, Renaissance illuminated decks, and Pre-Raphaelite paintings. The Persian backgrounds use the illustrated Farsi books’ birds-and-flowers endpaper, geometric tiles and 120 miniatures. The artwork is included for offline use. Turn it off in Settings or choose high contrast to use plain backgrounds.
 
 See the [reference inventory](docs/offline-games-inventory.md) for the research behind the selection. The rules, layouts, illustrations, sound effects and levels here were developed for this project. Scores and levels are for enjoyment only. They do not assess health or memory.
 
@@ -47,3 +47,4 @@ Run `node tools/site.mjs` to produce a new, empty-destination public release at 
 - [Illustration provenance](assets/art/PROVENANCE.json)
 - Fraunces, Atkinson Hyperlegible, Vazirmatn and Noto Naskh Arabic. License files are in [assets/fonts](assets/fonts).
 - Legacy interface sounds by [Kenney](https://kenney.nl) are available under CC0 in the source archive. New game effects use Web Audio synthesis.
+- Sanctuary music (offline-bundled): Fāl-e Hāfez Setar (*Segah-Setar* by Leyth, CC BY-SA 3.0); Cards of Avalon harp (*Medieval Dream* by Frank Schröter, CC BY 4.0); Khayyām Santur (Wikimedia Commons, CC BY-SA 4.0); Rūmī Persian Tar (Wikimedia Commons, CC BY-SA 4.0); Tarot Piano (*Gymnopédie No. 1* by Erik Satie, CC0); I Ching Guzheng (Wikimedia Commons, CC BY 3.0).

@@ -127,6 +127,10 @@ export function openPrivate(edition, service) {
   openBook(edition);
 }
 
+export function openNewGames() {
+  home?.('new');
+}
+
 const slots = ['song','second','voice'];
 function note() {
   const audio = h('div', {class:'flow'});
@@ -266,6 +270,10 @@ async function boot() {
     if (saved) b = validate(saved);
   } catch { warning = true; }
   openBook(b || sample);
+  if (new URL(location.href).searchParams.get('newgames') === '1') {
+    history.replaceState(null, '', location.pathname);
+    openNewGames();
+  }
   if (!b && location.hash === '#family') importPage();
   if ('serviceWorker' in navigator && location.protocol === 'https:')
     navigator.serviceWorker.register('sw.js', {type:'module',updateViaCache:'none'}).catch(() => {});

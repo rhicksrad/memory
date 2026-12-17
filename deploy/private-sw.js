@@ -6,6 +6,9 @@ const release = prefix + '__VERSION__';
 const assets = __FILES__.map((path) => (path === 'index.html' ? './' : path))
   .filter(path => !path.startsWith('assets/music/travels/'));
 const upgrades = '__REMINDER_UPGRADES__'.split(',').filter(Boolean);
+const bellOrigin = '__BELL_ORIGIN__';
+const hasBell = bellOrigin.startsWith('https://');
+const announcedCache = 'family-announced';
 // Never mix two versions of the app, even when a CDN returns stale JS
 // with the correct content type. Copy only verified bytes into this release.
 const digests = /* SHA256 */ {};
@@ -77,11 +80,56 @@ async function refreshSubscribedWindow(previous) {
   app.navigate(self.registration.scope).catch(() => {});
 }
 
+async function wasAnnounced(id) {
+  if (typeof caches?.open !== 'function') return false;
+  try {
+    const cache = await caches.open(announcedCache);
+    return !!(await cache.match(new URL('./__announced/' + encodeURIComponent(id), self.registration.scope)));
+  } catch {
+    return false;
+  }
+}
+
+async function markAnnounced(id) {
+  if (typeof caches?.open !== 'function') return;
+  try {
+    const cache = await caches.open(announcedCache);
+    const url = new URL('./__announced/' + encodeURIComponent(id), self.registration.scope);
+    const marker = typeof Response === 'function' ? new Response('1', { headers: { 'Content-Type': 'text/plain' } }) : { ok: true };
+    await cache.put(url, marker);
+  } catch {
+    // Non-fatal if cache storage is unavailable.
+  }
+}
+
+async function announceRelease(previous) {
+  if (!previous.length || !hasBell || typeof caches?.open !== 'function') return;
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  try {
+    const cache = await caches.open(release);
+    const res = await cache.match(new URL('./new-games.json', self.registration.scope));
+    if (!res) return;
+    const item = await res.json();
+    if (!item?.id || !item?.title || !item?.body) return;
+    if (await wasAnnounced(item.id)) return;
+    await markAnnounced(item.id);
+    await self.registration.showNotification(item.title, {
+      body: item.body,
+      tag: 'new-games',
+      renotify: true,
+      data: { kind: 'new-games', id: item.id },
+    });
+  } catch {
+    // Never block activation on release announcement errors.
+  }
+}
+
 async function activate() {
   const previous = (await caches.keys()).filter((k) => k.startsWith(prefix) && k !== release);
   await Promise.all(previous.map((k) => caches.delete(k)));
   await self.clients.claim();
   await refreshSubscribedWindow(previous).catch(() => {});
+  await announceRelease(previous).catch(() => {});
 }
 self.addEventListener('activate', (e) => e.waitUntil(activate()));
 self.addEventListener('fetch', (e) => {
@@ -97,18 +145,66 @@ self.addEventListener('fetch', (e) => {
 
 // Safari requires an immediately visible notification. Keep the lock screen
 // independent of both the payload and the contents of the encrypted book.
-self.addEventListener('push', (event) => {
-  event.waitUntil(
-    self.registration.showNotification('یادآوری · برای باز کردن بزنید', {
-      body: 'Reminder · Tap to open the app',
-      tag: 'reminder',
+function showReminder() {
+  return self.registration.showNotification('یادآوری · برای باز کردن بزنید', {
+    body: 'Reminder · Tap to open the app',
+    tag: 'reminder',
+    renotify: true,
+  });
+}
+
+async function fetchAnnouncement() {
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = typeof setTimeout === 'function' ? setTimeout(() => controller?.abort(), 2500) : null;
+  try {
+    const res = await fetch(bellOrigin + '/announcement', {
+      cache: 'no-store',
+      signal: controller?.signal,
+    });
+    if (!res?.ok) return null;
+    const item = await res.json();
+    if (
+      item?.active === true &&
+      typeof item.id === 'string' &&
+      typeof item.title === 'string' &&
+      typeof item.body === 'string'
+    ) {
+      return item;
+    }
+  } catch {
+    // Offline or timeout — fall back to the generic bilingual reminder.
+  } finally {
+    if (timer !== null && typeof clearTimeout === 'function') clearTimeout(timer);
+  }
+  return null;
+}
+
+async function handlePush() {
+  const item = await fetchAnnouncement();
+  if (item && !(await wasAnnounced(item.id))) {
+    await markAnnounced(item.id);
+    return self.registration.showNotification(item.title, {
+      body: item.body,
+      tag: 'new-games',
       renotify: true,
-    }),
-  );
+      data: { kind: 'new-games', id: item.id },
+    });
+  }
+  return showReminder();
+}
+
+self.addEventListener('push', (event) => {
+  if (!hasBell || typeof fetch !== 'function') {
+    event.waitUntil(showReminder());
+    return;
+  }
+  event.waitUntil(handlePush());
 });
 
-async function openReminder() {
+async function openTarget(kind) {
   const home = new URL('./', self.registration.scope);
+  const messageType = kind === 'new-games' ? 'open-new-games' : 'open-reminder';
+  const queryParam = kind === 'new-games' ? '?newgames=1' : '?reminder=1';
   const windows = await self.clients
     .matchAll({ type: 'window', includeUncontrolled: true })
     .catch(() => []);
@@ -118,16 +214,20 @@ async function openReminder() {
       if (url.origin !== home.origin || client.frameType === 'nested') continue;
       if (url.pathname !== home.pathname && url.pathname !== home.pathname + 'index.html') continue;
       await client.focus();
-      client.postMessage({ type: 'open-reminder' });
+      client.postMessage({ type: messageType });
       return;
     } catch {
       // A window can close or become unavailable while the phone wakes up.
     }
   }
-  await self.clients.openWindow(new URL('?reminder=1', home).href);
+  await self.clients.openWindow(new URL(queryParam, home).href);
 }
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  event.waitUntil(openReminder());
+  const kind =
+    event.notification?.tag === 'new-games' || event.notification?.data?.kind === 'new-games'
+      ? 'new-games'
+      : 'reminder';
+  event.waitUntil(openTarget(kind));
 });

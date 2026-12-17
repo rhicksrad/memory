@@ -248,3 +248,72 @@ test('Vancouver 9 AM and 7 PM registration after the morning slot skips backfill
   }
   assert.deepEqual(await post('status',sub),{times:['09:00','19:00'],current:true});
 });
+
+test('game announcements authenticate with ANNOUNCE_KEY, preserve pillbox schedule, expire, and yield to scheduled ticks', async (t) => {
+  const { env, post, sqlite, tick, calls } = setup(t);
+  const announceKey = randomBytes(24).toString('base64url');
+  const getAnnouncement = async () =>
+    (await worker.fetch(new Request('https://worker.example/announcement', { method: 'GET' }), env)).json();
+  const announce = (body, auth = 'Bearer ' + announceKey) =>
+    worker.fetch(
+      new Request('https://worker.example/announce', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: auth } : {}) },
+        body: JSON.stringify(body),
+      }),
+      env,
+    );
+
+  // Inactive by default and rejected when ANNOUNCE_KEY is unset
+  assert.deepEqual(await getAnnouncement(), { active: false });
+  assert.equal((await announce({ id: 'rel-1', title: 'New', body: 'Ready' })).status, 403);
+
+  env.ANNOUNCE_KEY = announceKey;
+  assert.equal((await announce({ id: 'rel-1', title: 'New', body: 'Ready' }, 'Bearer ' + token)).status, 403);
+  assert.equal((await announce({ id: 'bad id!', title: 'New', body: 'Ready' })).status, 400);
+  assert.equal((await announce({ id: 'rel-1', title: 'New', body: 'Ready', extra: 1 })).status, 400);
+
+  // Register a device on 09:00 / 19:00 Vancouver schedule
+  await post('save', { ...sub, times: ['09:00', '19:00'] });
+  const beforeLast = sqlite.prepare('SELECT last FROM subscriptions').get().last;
+
+  // Dry run validates and counts subscribers without pushing or mutating D1
+  const dry = await announce({ id: 'rel-1', title: 'بازی‌های تازه', body: 'New games', dryRun: true });
+  assert.equal(dry.status, 200);
+  assert.deepEqual(await dry.json(), {
+    ok: true,
+    dryRun: true,
+    id: 'rel-1',
+    total: 1,
+    delivered: 0,
+    expired: 0,
+    failed: 0,
+  });
+  assert.equal(calls.length, 0);
+  assert.deepEqual(await getAnnouncement(), { active: false });
+
+  // Live announce delivers push, exposes GET /announcement, and leaves subscriptions.last untouched
+  const live = await announce({
+    id: '2026-12-16-11-games',
+    title: 'بازی‌های تازه آماده است ✦',
+    body: '11 new games are waiting in Keep in Mind',
+    ttlSeconds: 600,
+  });
+  assert.equal(live.status, 200);
+  const liveJson = await live.json();
+  assert.equal(liveJson.ok, true);
+  assert.equal(liveJson.delivered, 1);
+  assert.equal(liveJson.total, 1);
+  assert.equal(calls.length, 1);
+  assert.equal(sqlite.prepare('SELECT last FROM subscriptions').get().last, beforeLast);
+
+  const active = await getAnnouncement();
+  assert.equal(active.active, true);
+  assert.equal(active.id, '2026-12-16-11-games');
+  assert.equal(active.title, 'بازی‌های تازه آماده است ✦');
+
+  // Scheduled medication reminder clears any lingering announcement so meds always take priority
+  await tick('2026-12-13T16:00:00Z');
+  assert.equal(calls.length, 2);
+  assert.deepEqual(await getAnnouncement(), { active: false });
+});

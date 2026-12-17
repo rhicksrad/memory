@@ -1,0 +1,962 @@
+/* Fāl-e Hāfez — Tactile Leather-Bound Divān Mini-Game */
+.hfz-shell {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--ink);
+}
+
+.hfz-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.hfz-chip {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: 600 0.9rem/1.15 inherit;
+  cursor: pointer;
+}
+
+.hfz-chip.is-active,
+.hfz-chip[aria-pressed='true'] {
+  background: #173a5e;
+  color: #fff8e8;
+  border-color: #d6a947;
+}
+
+.hfz-stage,
+.hfz-page,
+.hfz-panel {
+  border-radius: 20px;
+  padding: 18px 16px;
+  background: linear-gradient(180deg, rgba(16, 40, 66, 0.95), rgba(11, 27, 48, 0.97));
+  border: 1.5px solid rgba(226, 184, 92, 0.55);
+  color: #f9f2e1;
+  box-shadow: 0 14px 36px rgba(9, 22, 38, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.contrast .hfz-stage,
+.contrast .hfz-page,
+.contrast .hfz-panel {
+  background: #000;
+  color: #fff;
+  border: 2px solid #ffdc61;
+  box-shadow: none;
+}
+
+.hfz-hero-art {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid rgba(230, 190, 102, 0.58);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36);
+}
+
+.hfz-poet-cycle {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  max-width: calc(100% - 16px);
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 190, 102, 0.58);
+  background: rgba(8, 20, 36, 0.8);
+  color: #f6dea0;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.contrast .hfz-poet-cycle {
+  background: #000;
+  color: #ffdc61;
+  border-color: #ffdc61;
+}
+
+.hfz-hero-art img {
+  width: 100%;
+  aspect-ratio: 16 / 9.2;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+}
+
+.hfz-hero-sm img {
+  aspect-ratio: 16 / 7.5;
+}
+
+.hfz-invocation {
+  text-align: center;
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 1.15rem;
+  color: #f3d284;
+  margin: 0;
+}
+
+.hfz-wish-wrap {
+  width: 100%;
+}
+
+.hfz-wish-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(230, 190, 102, 0.48);
+  background: rgba(8, 20, 36, 0.72);
+  color: #fffaf0;
+  font: inherit;
+}
+
+.hfz-wish-input::placeholder {
+  color: rgba(249, 242, 225, 0.68);
+}
+
+.contrast .hfz-wish-input {
+  background: #000;
+  color: #fff;
+  border-color: #fff;
+}
+
+/* Bound Divān Hardcover Book */
+.hfz-book-stage {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 4px;
+  perspective: 1100px;
+}
+
+.hfz-divan-book {
+  position: relative;
+  width: min(244px, 76vw);
+  aspect-ratio: 3 / 4.2;
+  display: flex;
+  align-items: stretch;
+  transform-style: preserve-3d;
+  transition: transform 0.36s ease;
+}
+
+.hfz-divan-book.is-riffling {
+  transform: rotateY(-6deg) translateY(-2px);
+}
+
+.hfz-divan-book.is-opening .hfz-book-cover {
+  transform: rotateY(-72deg);
+}
+
+.hfz-book-spine {
+  width: 18px;
+  flex: 0 0 18px;
+  border-radius: 8px 0 0 8px;
+  background: linear-gradient(90deg, #0b1c34, #1b3f6b 55%, #0e2440);
+  box-shadow: inset -2px 0 4px rgba(0, 0, 0, 0.45);
+  border-top: 2px solid #d9ad4e;
+  border-bottom: 2px solid #d9ad4e;
+  border-left: 2px solid #d9ad4e;
+}
+
+.hfz-book-cover {
+  position: relative;
+  z-index: 3;
+  flex: 1 1 auto;
+  padding: 12px;
+  border: 2px solid #e0b457;
+  border-left: none;
+  border-radius: 0 10px 10px 0;
+  background: #122d52 url('../assets/art/hafez/book-cover.webp') center / cover no-repeat;
+  color: #fff6e0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transform-origin: left center;
+  transition: transform 0.36s ease;
+  box-shadow: 4px 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.hfz-cover-frame {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(11, 26, 48, 0.84);
+  border: 1.5px solid rgba(232, 191, 98, 0.82);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.hfz-cover-fa {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #f9dc94;
+}
+
+.hfz-cover-en {
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #f5ebd4;
+}
+
+.hfz-book-leaves {
+  position: absolute;
+  inset: 6px 26px 6px 18px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.hfz-leaf {
+  position: absolute;
+  inset: 0;
+  border-radius: 0 8px 8px 0;
+  background: linear-gradient(90deg, #efe2c1, #fbf4e3);
+  border: 1px solid #caa250;
+  opacity: 0;
+}
+
+.hfz-divan-book.is-riffling .hfz-leaf {
+  opacity: 0.92;
+  animation: hfz-flutter 0.24s infinite alternate ease-in-out;
+}
+.hfz-divan-book.is-riffling .l2 { animation-delay: 0.08s; }
+.hfz-divan-book.is-riffling .l3 { animation-delay: 0.16s; }
+
+@keyframes hfz-flutter {
+  from { transform: translateX(0) rotateY(-4deg); }
+  to { transform: translateX(8px) rotateY(-18deg); }
+}
+
+.hfz-book-edge {
+  position: relative;
+  z-index: 4;
+  width: 34px;
+  flex: 0 0 34px;
+  margin-left: -4px;
+  border: 2px solid #d4a644;
+  border-left: 1px solid #967028;
+  border-radius: 0 10px 10px 0;
+  background: repeating-linear-gradient(
+    90deg,
+    #f3dfab 0px,
+    #f3dfab 2px,
+    #c89c42 2px,
+    #c89c42 4px
+  );
+  cursor: ns-resize;
+  touch-action: none;
+  padding: 0;
+}
+
+.hfz-edge-thumb {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 46%;
+  height: 22px;
+  border-radius: 999px;
+  background: #8f2127;
+  border: 1.5px solid #fde29b;
+  transition: top 0.07s linear;
+}
+
+.hfz-ribbon {
+  position: absolute;
+  bottom: -14px;
+  left: 44%;
+  width: 14px;
+  height: 28px;
+  background: linear-gradient(180deg, #9d242a, #71151a);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  z-index: 2;
+}
+
+.hfz-whisper {
+  text-align: center;
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 1.05rem;
+  color: #fce8b6;
+  min-height: 1.7em;
+  margin: 0;
+}
+
+.hfz-hint-line {
+  text-align: center;
+  font-size: 0.88rem;
+  color: rgba(249, 242, 225, 0.84);
+  margin: 0;
+}
+
+/* Poem Reading Sheet */
+.hfz-page-head {
+  text-align: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(230, 190, 102, 0.35);
+}
+
+.hfz-ghazal-num {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(230, 190, 102, 0.18);
+  border: 1px solid rgba(230, 190, 102, 0.55);
+  color: #f8da90;
+  font-size: 0.82rem;
+  margin-bottom: 6px;
+}
+
+.hfz-poem-title {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 1.45rem;
+  color: #fff6e0;
+  margin: 0;
+}
+
+.hfz-poem-sub {
+  font-size: 0.92rem;
+  color: #e7cfa0;
+  margin: 4px 0 0;
+}
+
+.hfz-wish-echo {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 246, 224, 0.08);
+  border: 1px solid rgba(230, 190, 102, 0.3);
+  font-size: 0.9rem;
+}
+
+.hfz-couplets {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hfz-couplet {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(252, 245, 229, 0.96);
+  color: #152b3b;
+  border: 1px solid #d9b568;
+}
+
+.contrast .hfz-couplet {
+  background: #000;
+  color: #fff;
+  border: 1.5px solid #fff;
+}
+
+.hfz-fa {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 1.18rem;
+  line-height: 1.75;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+
+.hfz-say {
+  font-size: 0.84rem;
+  font-style: italic;
+  color: #465b6c;
+  margin: 0 0 4px;
+}
+
+.contrast .hfz-say { color: #ffdc61; }
+
+.hfz-en {
+  font-size: 0.93rem;
+  line-height: 1.48;
+  margin: 0;
+}
+
+.hfz-reflection {
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(230, 190, 102, 0.14);
+  border: 1px solid rgba(230, 190, 102, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.contrast .hfz-reflection {
+  background: #000;
+  border: 1.5px solid #ffdc61;
+}
+
+.hfz-ref-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hfz-subhead {
+  font-size: 0.98rem;
+  color: #f8da90;
+  margin: 0;
+}
+
+.hfz-ai-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(8, 20, 36, 0.72);
+  border: 1px solid rgba(248, 218, 144, 0.55);
+  color: #fbe3a3;
+}
+
+.hfz-ai-pill.is-live {
+  background: rgba(231, 188, 92, 0.22);
+  color: #fff3cf;
+}
+
+.hfz-ai-omen {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #fce8b6;
+}
+
+.hfz-ref-para {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.72;
+  color: #fbf5e6;
+}
+
+.hfz-step-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(8, 20, 36, 0.52);
+  border-inline-start: 3px solid #e7bc5c;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hfz-step-box strong {
+  font-size: 0.84rem;
+  color: #f8da90;
+}
+
+.hfz-step-box p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: #fffaf0;
+}
+
+.hfz-followup-form {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(230, 190, 102, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hfz-followup-label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #f8da90;
+}
+
+.hfz-followup-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 54px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(230, 190, 102, 0.48);
+  background: rgba(8, 20, 36, 0.78);
+  color: #fffaf0;
+  font: inherit;
+  font-size: 0.92rem;
+  resize: vertical;
+}
+
+.hfz-followup-input::placeholder {
+  color: rgba(249, 242, 225, 0.72);
+}
+
+.contrast .hfz-followup-input {
+  background: #000;
+  color: #fff;
+  border-color: #fff;
+}
+
+.hfz-followup-actions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.hfz-followup-err {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #ffbeb8;
+}
+
+.hfz-followup-answer {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(8, 20, 36, 0.56);
+  border: 1px solid rgba(230, 190, 102, 0.38);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hfz-followup-q {
+  margin: 0;
+  font-size: 0.86rem;
+  color: #f3d284;
+}
+
+/* Classical Persian Symbolism Guide */
+.hfz-symbols {
+  border-radius: 14px;
+  border: 1px solid rgba(230, 190, 102, 0.44);
+  background: rgba(8, 20, 36, 0.52);
+  padding: 4px 12px;
+}
+
+.contrast .hfz-symbols {
+  background: #000;
+  border: 1.5px solid #ffdc61;
+}
+
+.hfz-symbols-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  list-style: none;
+  padding: 10px 2px;
+  cursor: pointer;
+  color: #f8da90;
+  min-height: 44px;
+}
+
+.hfz-symbols-summary::-webkit-details-marker {
+  display: none;
+}
+
+.hfz-symbols-summary::after {
+  content: '▾';
+  font-size: 1rem;
+  line-height: 1;
+  color: #f8da90;
+  transition: transform 0.2s ease;
+  flex: 0 0 auto;
+}
+
+.hfz-symbols[open] > .hfz-symbols-summary::after {
+  transform: rotate(180deg);
+}
+
+.hfz-symbols-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  text-align: start;
+  margin-inline-end: auto;
+  min-width: 0;
+}
+
+.hfz-symbols-main {
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: #fce8b6;
+}
+
+.hfz-symbols-sub {
+  font-size: 0.84rem;
+  color: rgba(249, 242, 225, 0.82);
+}
+
+.hfz-symbols-count {
+  flex: 0 0 auto;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #fce8b6;
+  border: 1px solid rgba(230, 190, 102, 0.52);
+  background: rgba(230, 190, 102, 0.16);
+}
+
+.hfz-symbols[open] > .hfz-symbols-summary .hfz-symbols-count {
+  background: #e7bc5c;
+  color: #132234;
+  border-color: transparent;
+}
+
+.hfz-symbol-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 4px 0 12px;
+}
+
+.hfz-symbol-card {
+  border: 1px solid rgba(230, 190, 102, 0.36);
+  border-radius: 12px;
+  padding: 11px 12px;
+  background: rgba(255, 248, 232, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.contrast .hfz-symbol-card {
+  background: #000;
+  border-color: #fff;
+}
+
+.hfz-symbol-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(230, 190, 102, 0.28);
+}
+
+.hfz-symbol-head b {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 1.35rem;
+  line-height: 1.35;
+  color: #f8da90;
+}
+
+.hfz-symbol-say {
+  font-style: italic;
+  font-size: 0.84rem;
+  color: rgba(249, 242, 225, 0.82);
+}
+
+.hfz-symbol-lit {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #fff6e0;
+}
+
+.hfz-bi-dot {
+  opacity: 0.68;
+}
+
+.hfz-symbol-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.hfz-symbol-layer {
+  padding: 8px 9px;
+  border-radius: 9px;
+  background: rgba(8, 20, 36, 0.56);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hfz-symbol-mystic {
+  background: rgba(230, 190, 102, 0.14);
+  border-inline-start: 2.5px solid #e7bc5c;
+}
+
+.contrast .hfz-symbol-layer,
+.contrast .hfz-symbol-mystic {
+  background: #000;
+  border: 1px solid #ffdc61;
+}
+
+.hfz-symbol-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #f8da90;
+}
+
+.hfz-symbol-tag [lang='fa'] {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.8rem;
+}
+
+.hfz-symbol-layer p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.52;
+  color: #f9f2e1;
+  overflow-wrap: break-word;
+}
+
+.hfz-symbol-layer p[lang='fa'] {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 0.88rem;
+  line-height: 1.72;
+}
+
+.hfz-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hfz-word-chip {
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: rgba(255, 250, 238, 0.12);
+  border: 1px solid rgba(230, 190, 102, 0.42);
+  font-size: 0.85rem;
+}
+
+.hfz-complete-box {
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(8, 20, 36, 0.65);
+  border: 1px solid rgba(230, 190, 102, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hfz-full-line {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 1.05rem;
+  line-height: 1.75;
+  margin: 0;
+}
+
+.hfz-actions,
+.hfz-tools-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.hfz-btn-primary,
+.hfz-btn-ghost {
+  min-height: 46px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font: 600 0.94rem/1.2 inherit;
+  cursor: pointer;
+}
+
+.hfz-btn-primary {
+  background: linear-gradient(180deg, #e7bc5c, #c9942f);
+  color: #132234;
+  border: 1.5px solid #fae09f;
+}
+
+.hfz-btn-ghost {
+  background: rgba(255, 248, 232, 0.1);
+  color: #fff6e0;
+  border: 1.5px solid rgba(230, 190, 102, 0.52);
+}
+
+.hfz-btn-ghost:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.hfz-index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.hfz-index-card {
+  width: 100%;
+  text-align: start;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 248, 232, 0.08);
+  border: 1px solid rgba(230, 190, 102, 0.4);
+  color: #fff6e0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.hfz-index-num {
+  font-size: 0.78rem;
+  color: #f3d284;
+}
+
+.hfz-index-fa {
+  font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
+  font-size: 1.05rem;
+}
+
+.hfz-index-en,
+.hfz-journal-wish {
+  font-size: 0.84rem;
+  color: rgba(249, 242, 225, 0.82);
+}
+
+.hfz-journal-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.hfz-del-btn {
+  min-width: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(230, 190, 102, 0.45);
+  background: rgba(157, 36, 42, 0.35);
+  color: #fff6e0;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.hfz-empty,
+.hfz-credit {
+  text-align: center;
+  font-size: 0.82rem;
+  color: rgba(249, 242, 225, 0.76);
+  margin: 0;
+}
+
+/* 6-Player Family Circle Banner */
+.hfz-circle-banner {
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: rgba(230, 190, 102, 0.16);
+  border: 1.5px solid rgba(230, 190, 102, 0.56);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.contrast .hfz-circle-banner {
+  background: #000;
+  border: 2px solid #ffdc61;
+}
+
+.hfz-circle-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hfz-circle-head strong {
+  font-size: 0.92rem;
+  color: #fae09f;
+}
+
+.contrast .hfz-circle-head strong {
+  color: #ffdc61;
+}
+
+.hfz-circle-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.hfz-circle-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: rgba(8, 20, 36, 0.72);
+  color: #f9f2e1;
+  border: 1px solid rgba(230, 190, 102, 0.5);
+}
+
+.hfz-circle-dot.is-done {
+  background: rgba(95, 211, 207, 0.25);
+  color: #d9fffe;
+  border-color: #7ee2dd;
+}
+
+.hfz-circle-dot.is-current {
+  background: #e7bc5c;
+  color: #102034;
+  border-color: #fff2c6;
+}
+
+.contrast .hfz-circle-dot {
+  background: #000;
+  color: #fff;
+  border-color: #fff;
+}
+
+.contrast .hfz-circle-dot.is-current,
+.contrast .hfz-circle-dot.is-done {
+  background: #ffdc61;
+  color: #000;
+  border-color: #ffdc61;
+}
+
+.hfz-circle-note {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: rgba(249, 242, 225, 0.88);
+}
+
+@media (max-width: 540px) {
+  .hfz-symbol-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hfz-divan-book,
+  .hfz-book-cover,
+  .hfz-edge-thumb,
+  .hfz-symbols-summary::after {
+    transition: none;
+  }
+  .hfz-divan-book.is-riffling .hfz-leaf {
+    animation: none;
+  }
+}

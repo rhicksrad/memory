@@ -32,7 +32,7 @@ const firstMoves = {
   ...Object.fromEntries(fairGames.map(([id])=>[id,'.fair-first'])),
   ...Object.fromEntries(clubGames.map(([id])=>[id,'.club-first'])),
   ...Object.fromEntries(studyGames.map(([id])=>[id,'.study-hint'])),
-  bounce:'.leisure-left', shiraz:'.shz-hint', pour:'.leisure-hint', slide:'.leisure-hint', nonogram:'.logic-cell',
+  bounce:'.leisure-left', shiraz:'.shz-hint', hafez:'.hfz-first', avalon:'.avl-first', khayyam:'.khy-first', rumi:'.rum-first', tarot:'.trt-first', iching:'.ich-first', tahdig:'.hrt-first', mahjong:'.hrt-first', carpet:'.hrt-first', proverbs:'.hrt-first', teatable:'.hrt-first', pour:'.leisure-hint', slide:'.leisure-hint', nonogram:'.logic-cell',
   lanterns:'.logic-cell', sudoku:'.logic-hint', four:'[data-col]', reversi:'[data-cell]',
   boxes:'[data-edge]', streams:'.garden-hint', maze:'.garden-hint', flood:'.garden-hint',
 };
@@ -73,7 +73,7 @@ async function check(engine, server) {
     });
     await page.goto(base + '#/session');
     await $('.hero').waitFor();
-    assert.equal(games.length, 81);
+    assert.equal(games.length, 92);
     const all = games.map(game=>game.id).sort();
     assert.equal(new Set(all).size, games.length);
     assert.deepEqual(Object.keys(firstMoves).sort(), all, 'every game needs a smoke check');
@@ -155,7 +155,7 @@ async function check(engine, server) {
         if(!path||cover.offsetWidth+4<cover.closest('button').offsetWidth)throw Error('Missing or narrow painting');
         sources.add(path);
       }
-      const extraCovers = ['/guests-green.webp','/shiraz-garden.webp'];
+      const extraCovers = ['/guests-green.webp','/shiraz-garden.webp','/offer.webp','/backdrop.webp','/khayyam.webp','/rumi.webp','/tarot.webp','/iching.webp','/tahdig.webp','/mahjong.webp','/carpet.webp','/proverbs.webp','/teatable.webp'];
       if(sources.size!==8+extraCovers.length||extraCovers.some(name=>![...sources].some(src=>src.endsWith(name))))
         throw Error('Missing offline cover sheets, guest portraits or Shiraz Garden');
       for(const src of sources){

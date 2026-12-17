@@ -16,6 +16,13 @@
 @import 'royal.css';
 @import 'pier.css';
 @import 'shiraz.css';
+@import 'hafez.css';
+@import 'avalon.css';
+@import 'khayyam.css';
+@import 'rumi.css';
+@import 'tarot.css';
+@import 'iching.css';
+@import 'hearth.css';
 @font-face {
   font-family: 'Fraunces';
   src: url('../assets/fonts/fraunces-var.woff2') format('woff2');
@@ -155,6 +162,20 @@ h1:focus,main:focus { outline:none; }
   padding:4px; box-shadow:0 1px 3px #42371533;
 }
 .resume { inset-inline:auto 5px; background:#124440; color:white; }
+.tile-new {
+  position:absolute; top:5px; inset-inline-end:5px; z-index:2;
+  padding:2px 8px; border-radius:999px;
+  background:#f5ca5c; color:#241400; border:1px solid #8a560c;
+  box-shadow:0 2px 5px #1a0f0255;
+  font-size:.72rem; font-weight:800; line-height:1.3; letter-spacing:.02em;
+  pointer-events:none;
+}
+[dir=rtl] .tile-new { letter-spacing:normal; }
+.tile-content:has(.resume) .tile-new { top:34px; }
+.contrast .tile-new { background:#ffdc61; color:#000; border:2px solid #000; box-shadow:none; }
+@media (max-width:390px) {
+  .tile-new { font-size:.66rem; padding:1px 6px; top:4px; inset-inline-end:4px; }
+}
 .tile .glyph { width:18px; height:18px; }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
   .tile:hover { transform:translateY(-3px); box-shadow:0 6px 0 var(--shade),0 8px 18px var(--shade); }
