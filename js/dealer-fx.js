@@ -246,7 +246,7 @@ export function tableFx({ shell, prefix, theme, back, face = '' }) {
   // the act lives here and is painted back onto the fresh portrait each time.
   let act = null;
   let actTimer = 0;
-  if (face && !quiet()) for (const p of POSES) new Image().src = poseUrl(face, p);
+  if (face && !quiet()) for (const p of ['offer', 'speak']) new Image().src = poseUrl(face, p);
   function paintPose(fade) {
     clearTimeout(actTimer);
     if (!act) return;
@@ -271,7 +271,54 @@ export function tableFx({ shell, prefix, theme, back, face = '' }) {
     setTimeout(() => old.forEach(el => el.remove()), 260);
     actTimer = setTimeout(() => paintPose(true), frame[1]);
   }
+  // Better than poses: a filmed clip of the reader, made from their painting.
+  // "shuffle" runs from the portrait to the offered fan, "turn" from the fan
+  // to the reader's closing words, so each clip ends on the pose the room
+  // rests in next and nothing jumps when it is taken away.
+  const films = {};
+  let film = null;
+  if (face && !quiet()) {
+    for (const [name, rate] of [['shuffle', 2], ['turn', 1.5]]) {
+      const v = h('video', { class: 'kfx-film', muted: '', playsinline: '', preload: 'auto', 'aria-hidden': 'true' });
+      v.muted = true; v.playsInline = true;
+      v.src = poseUrl(face, name).replace(/\.webp$/, '.mp4');
+      v.defaultPlaybackRate = rate;
+      v.addEventListener('error', () => { delete films[name]; if (film === v) endFilm(); });
+      v.addEventListener('ended', () => { if (film === v) endFilm(); });
+      films[name] = v;
+    }
+  }
+  function endFilm() {
+    const v = film;
+    film = null;
+    if (!v) return;
+    v.classList.add('is-leaving');
+    setTimeout(() => { if (film !== v) { v.remove(); v.classList.remove('is-leaving'); } }, 420);
+  }
+  function mountFilm() {
+    const art = q('.kfx-portrait');
+    if (!film || !art || film.parentNode === art) return;
+    film.style.objectPosition = art.style.backgroundPosition;
+    art.append(film);
+    if (!film.ended) film.play().catch(() => {});
+  }
+  function screen(name) {
+    if (name === 'deal') name = 'shuffle'; // the shuffle clip ends with the deal
+    const v = films[name];
+    if (!v) return false;
+    if (film === v && !v.ended) return true; // already mid-gesture
+    if (film && film !== v) { film.pause(); film.remove(); }
+    film = v;
+    v.classList.remove('is-leaving');
+    try { v.currentTime = 0; } catch { /* not loaded yet: it starts at 0 anyway */ }
+    v.playbackRate = v.defaultPlaybackRate;
+    mountFilm();
+    v.play().catch(() => { if (film === v) { film = null; v.remove(); } });
+    return true;
+  }
   function perform(name) {
+    if (screen(name)) return;
+    if (Object.keys(films).length) return; // filmed readers keep still between clips
     if (!face || quiet() || !ACTS[name]) return;
     act = { frames: ACTS[name], t0: performance.now() };
     paintPose(true);
@@ -328,11 +375,12 @@ export function tableFx({ shell, prefix, theme, back, face = '' }) {
       pending = [];
       if (quiet()) { landing.clear(); voice(); return; }
       for (const i of landing) q(`.${prefix}-slot-card[data-slot="${i}"]`)?.classList.add('kfx-hidden');
+      mountFilm();
       paintPose(false); // the redraw wiped the portrait; put the reader back mid-gesture
       for (const job of jobs) run(job);
       voice();
     },
-    reset() { pending = []; landing.clear(); lastSaid = ''; act = null; clearTimeout(actTimer); },
+    reset() { pending = []; landing.clear(); lastSaid = ''; act = null; clearTimeout(actTimer); if (film) { film.pause(); film.remove(); film = null; } },
   };
 
   function run(job) {

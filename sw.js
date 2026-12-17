@@ -99,6 +99,17 @@ self.addEventListener('fetch', (e) => {
       const cached = await cache.match(e.request, { ignoreSearch: true, ignoreVary: audio });
       // Install is the update boundary. Revalidating individual modules here
       // used to mix releases and download the app again on every visit.
+      // Phones ask for film in byte ranges and some refuse a whole file in reply.
+      const range = /^bytes=(\d+)-(\d*)$/.exec(e.request.headers?.get('range') || '');
+      if (cached && range && /\.mp4$/.test(new URL(e.request.url).pathname)) {
+        const all = await cached.blob();
+        const from = Number(range[1]), to = Math.min(range[2] ? Number(range[2]) : all.size - 1, all.size - 1);
+        if (from > to) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${all.size}` } });
+        return new Response(all.slice(from, to + 1, 'video/mp4'), { status: 206, headers: {
+          'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Content-Length': String(to - from + 1),
+          'Content-Range': `bytes ${from}-${to}/${all.size}`,
+        } });
+      }
       if (cached) return cached;
       const response = await fetch(e.request);
       // Keep a reading room's art and music the first time it is opened online.
