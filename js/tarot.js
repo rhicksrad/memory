@@ -1,5 +1,6 @@
 import { h } from './ui.js';
 import { TAROT_DECK } from './tarot-deck.js';
+import { tableFx, dealerSeat, ambience } from './dealer-fx.js';
 
 const JOURNAL_KEY = 'keep-in-mind-tarot-journal-v1';
 const QUIZ_KEY = 'keep-in-mind-tarot-academy-v1';
@@ -7,9 +8,9 @@ const FACE_KEY = 'keep-in-mind-tarot-face-v1';
 const REV_KEY = 'keep-in-mind-tarot-reversals-v1';
 
 const TAROT_COUNCIL = [
-  { file: 'faces/face-01.webp', name: ['آرشیودار رازهای کهن', 'The Archivist of the Arcana'] },
-  { file: 'faces/face-02.webp', name: ['اخترشناس ونیزی', 'The Venetian Stargazer'] },
-  { file: 'faces/face-03.webp', name: ['وقایع‌نگار فلورانسی', 'The Florentine Chronicler'] },
+  { file: 'faces/face-01.webp', focus: [550, 140], name: ['آرشیودار رازهای کهن', 'The Archivist of the Arcana'] },
+  { file: 'faces/face-02.webp', focus: [300, 125], name: ['اخترشناس ونیزی', 'The Venetian Stargazer'] },
+  { file: 'faces/face-03.webp', focus: [280, 140], name: ['وقایع‌نگار فلورانسی', 'The Florentine Chronicler'] },
 ];
 
 const LIVE_ORACLE = typeof location !== 'undefined'
@@ -284,6 +285,7 @@ export function tarot(ctx) {
   let spreadCount = saved?.spreadCount || 0;
   let inspectCard = null; // { id, reversed }
   let shuffling = false;
+  let lastTurned = -1; // the slot the reader names
 
   // Gallery state
   let gallerySuit = 'all';
@@ -434,13 +436,17 @@ export function tarot(ctx) {
     followUpError = false;
     view = 'table';
     synth.play('shuffle');
+    lastTurned = -1;
+    fx.reset();
     if (animate && !reduceMotion) {
       shuffling = true;
       persist();
+      fx.shuffle();
       render();
       const tid = setTimeout(() => {
         if (!left) {
           shuffling = false;
+          fx.deal();
           render();
         }
       }, 900);
@@ -466,6 +472,7 @@ export function tarot(ctx) {
     if (!id) return;
     const reversed = reversalsOn ? Math.random() < 0.28 : false;
     synth.play('flip');
+    fx.pick(fanIdx, picked.length);
     picked = [...picked, { fanIdx, id, reversed, turned: false, justTurned: false }];
     persist();
     render();
@@ -476,6 +483,8 @@ export function tarot(ctx) {
     if (picked.length < sp.count) return;
     if (!picked[slotIdx] || picked[slotIdx].turned) return;
     synth.play('flip');
+    lastTurned = slotIdx;
+    fx.turn(slotIdx, cardById(picked[slotIdx].id)?.suit === 'Major Arcana');
     picked = picked.map((item, i) => (i === slotIdx ? { ...item, turned: true, justTurned: !reduceMotion } : item));
     persist();
     render();
@@ -496,6 +505,7 @@ export function tarot(ctx) {
     const unturned = picked.map((p, i) => ({ p, i })).filter(({ p }) => !p.turned);
     if (!unturned.length) return;
     if (reduceMotion) {
+      lastTurned = picked.length - 1;
       picked = picked.map((p) => ({ ...p, turned: true, justTurned: false }));
       synth.play('flip');
       persist();
@@ -656,6 +666,7 @@ export function tarot(ctx) {
     followUpError = false;
     view = 'reading';
     persist();
+    fx.open();
     render();
     if (LIVE_ORACLE && navigator.onLine !== false) {
       requestLiveTarot(picked);
@@ -664,6 +675,46 @@ export function tarot(ctx) {
 
   const shell = h('div', { class: 'trt-shell', 'data-game': 'tarot' });
   root.replaceChildren(shell);
+  const fx = tableFx({ shell, prefix: 'trt', theme: 'gold', back: cardBackUrl() });
+
+  // What the reader says at each moment of the table. It is also the
+  // table's status line, so screen readers hear the same words.
+  function readerLine() {
+    const sp = currentSpread();
+    const n = sp.count;
+    const remaining = n - picked.length;
+    const turned = picked.filter((p) => p.turned).length;
+    if (shuffling) return t(['بگذارید برایتان بُر بزنم. پرسش‌تان را در دل نگه دارید.', 'Let me shuffle for you. Hold your question in mind.']);
+    if (!picked.length) {
+      return n === 1
+        ? t(['یک کارت بردارید؛ هر کدام که دلتان خواست. عجله‌ای نیست.', 'Choose one card, whichever one calls to you. There is no hurry.'])
+        : t([`${num(n)} کارت بردارید؛ هر کدام که دلتان خواست. عجله‌ای نیست.`, `Choose ${num(n)} cards, whichever ones call to you. There is no hurry.`]);
+    }
+    if (remaining > 0) {
+      return remaining === 1
+        ? t(['انتخاب خوبی بود. فقط یک کارت دیگر.', 'A good choice. Just one more.'])
+        : t([`انتخاب خوبی بود. ${num(remaining)} کارت دیگر.`, `A good choice. ${num(remaining)} more.`]);
+    }
+    if (!turned) return t(['این کارت‌ها مال شماست. هر وقت آماده بودید، برشان گردانید.', 'These cards are yours. Turn them over when you are ready.']);
+    const last = picked[lastTurned]?.turned ? picked[lastTurned] : null;
+    const card = last && cardById(last.id);
+    const named = card ? t([`${t(sp.positions[lastTurned]?.label || ['', ''])}: ${card.nameFa}.`, `${t(sp.positions[lastTurned]?.label || ['', ''])}: ${card.name}.`]) + ' ' : '';
+    if (turned < n) return named + t(['کارت بعدی را هم برگردانید.', 'Turn the next one when you like.']);
+    return named + (n > 1
+      ? t(['بیایید با هم بخوانیمشان.', 'Shall we read them together?'])
+      : t(['بیایید با هم بخوانیمش.', 'Shall we read it together?']));
+  }
+  function seat(say) {
+    const guide = TAROT_COUNCIL[councilIdx % TAROT_COUNCIL.length];
+    return dealerSeat({
+      face: new URL(`../assets/art/tarot/${guide.file}`, import.meta.url).href,
+      focus: guide.focus,
+      name: t(guide.name),
+      say,
+      theme: 'gold',
+      sayClass: 'trt-prompt',
+    });
+  }
 
   function renderTopBar() {
     const sp = currentSpread();
@@ -781,18 +832,7 @@ export function tarot(ctx) {
       ),
     );
 
-    const prompt = h('p', { class: 'trt-prompt', role: 'status' },
-      shuffling
-        ? t(['در حال بُر زدن ۷۸ کارت تاروت…', 'Shuffling all 78 classical Tarot cards…'])
-        : !donePicking
-          ? t([
-            `${num(sp.count)} کارت پشت‌رو انتخاب کنید (${num(picked.length)} از ${num(sp.count)}) — سپس برمی‌گردانیم.`,
-            `Pick ${num(sp.count)} ${sp.count === 1 ? 'card' : 'cards'} face-down (${num(picked.length)} of ${num(sp.count)}) onto the velvet cloth.`,
-          ])
-          : !doneTurning
-            ? t(['کارت‌ها روی مخمل چیده شدند. اکنون همه را برگردانید.', 'Your cards rest on the velvet cloth. Now turn them over.'])
-            : t(['همهٔ کارت‌ها آشکار شدند. برای خوانش کامل دکمهٔ زیر را بزنید.', 'All cards are revealed. Open your full Tarot reading below.']),
-    );
+    const prompt = seat(readerLine());
 
     const slotsCls = 'trt-slots trt-slots-' + sp.count;
     const slots = h('div', { class: slotsCls },
@@ -875,6 +915,7 @@ export function tarot(ctx) {
               return h('button', {
                 type: 'button',
                 class: 'trt-fan-card' + (isPicked ? ' is-picked' : '') + (i === firstUnpickedIdx ? ' trt-first' : ''),
+                'data-fan': String(i),
                 disabled: isPicked,
                 'aria-label': t([`انتخاب کارت ${num(i + 1)}`, `Pick card ${num(i + 1)}`]),
                 onClick: () => pickFanCard(i),
@@ -903,14 +944,16 @@ export function tarot(ctx) {
 
     // The cards come first. Everything optional waits below them.
     return h('div', { class: 'trt-stage' },
-      h('div', { class: 'trt-wish-wrap' },
-        h('label', { class: 'sr-only', for: wishId }, t(['پرسش شما', 'Your question'])),
-        wishInput,
-      ),
+      ambience('gold'),
       prompt,
       slots,
       actionRow.childElementCount ? actionRow : null,
       fanSection,
+      // The question is optional, so it waits below the cards.
+      h('div', { class: 'trt-wish-wrap' },
+        h('label', { class: 'sr-only', for: wishId }, t(['پرسش شما', 'Your question'])),
+        wishInput,
+      ),
       h('details', { class: 'room-more trt-more', ...(sp.id !== 'past-present-future' ? { open: '' } : {}) },
         h('summary', {}, t(['چیدمان‌های دیگر', 'More spreads'])),
         spreadBar,
@@ -1122,7 +1165,9 @@ export function tarot(ctx) {
     }, t(['پایان و ثبت یادگاری', 'Finish & Collect Keepsake']));
 
     return h('article', { class: 'trt-paper' },
+      ambience('gold'),
       clothBanner,
+      seat(t(['این است آنچه در کارت‌هایتان می‌بینم. با آرامش بخوانید.', 'Here is what I see in your cards. Read at your own pace.'])),
       h('h2', { class: 'trt-reading-title' }, readingHeadline),
       wish.trim()
         ? h('p', { class: 'trt-wish-echo', dir: 'auto' },
@@ -1455,8 +1500,11 @@ export function tarot(ctx) {
             : renderTableView();
     const modal = renderInspectModal();
     shell.replaceChildren(renderTopBar(), body, ...(modal ? [modal] : []));
+    fx.after();
   }
 
+  // The reader deals a fresh fan when the table opens.
+  if (view === 'table' && !picked.length) fx.deal();
   render();
 
   if (view === 'reading' && picked.length && !aiReading && LIVE_ORACLE && navigator.onLine !== false) {

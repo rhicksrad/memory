@@ -6,7 +6,7 @@ import {sample} from './chapters.js';
 // must install and work offline without them, so the service workers fetch
 // these after the release is active and again on first use if one is missing.
 export const optionalFile = path =>
-  /^assets\/(?:audio\/|art\/(?:hafez|avalon|khayyam|rumi|tarot|iching)\/)/.test(path);
+  /^assets\/(?:audio\/|art\/(?:hafez|avalon|khayyam|rumi|tarot|iching|fx)\/)/.test(path);
 
 export const sharedFiles = [
   'js/shiraz.js','js/shiraz-engine.js','css/shiraz.css',
@@ -29,6 +29,7 @@ export const sharedFiles = [
   'assets/art/tarot.webp','assets/art/tarot/backdrop.webp','assets/art/tarot/card-back.webp',
   ...['face-01','face-02','face-03'].map(n => 'assets/art/tarot/faces/' + n + '.webp'),
   ...Array.from({length:78}, (_,i) => 'assets/art/tarot/cards/' + (i+1) + '.webp'),
+  ...['gold-reveal','gold-sigil','gold-swirl','gold-dust','gold-twinkle','candle-flame','incense-smoke','moon-reveal','moon-knot','moon-swirl','moon-dust','fireflies'].map(n => 'assets/art/fx/' + n + '.webp'),
   'assets/art/iching.webp',
   'assets/art/tahdig.webp','assets/art/mahjong.webp','assets/art/carpet.webp','assets/art/proverbs.webp','assets/art/teatable.webp',
   ...['pavilion','sage-01','sage-02'].map(n => 'assets/art/iching/' + n + '.webp'),
@@ -40,7 +41,7 @@ export const sharedFiles = [
   'assets/art/parlor/guests-green.webp','assets/art/parlor/guests-purple.webp','assets/art/parlor/wardrobe.webp',
   'assets/art/parlor/window.webp','assets/art/parlor/tea.webp',
   'js/game-difficulty.js','js/bloom.js','css/bloom.css','js/movement.js','css/movement.css',
-  'js/game-audio.js','js/music.js','js/flipbook.js','css/flipbook.css',
+  'js/game-audio.js','js/music.js','js/flipbook.js','css/flipbook.css','js/dealer-fx.js','css/dealer-fx.css',
   'js/songs.js','js/travels.js', ...songs.map(([,file]) => 'assets/music/' + file + '.mp3'),
   'manifest.webmanifest', 'new-games.json', 'family-album.js', 'family-album.css', 'family-words.js', 'family-words.css',
   ...Array.from({length:8}, (_,i) => 'assets/art/covers/' + (i+1) + '.webp'),

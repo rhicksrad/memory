@@ -75,7 +75,42 @@ try {
   assert(crossed > 0 || await $('.logic-complete').count(), 'a finished line is crossed out');
 
   assert.deepEqual(errors, []);
-  console.log('spare tube, tile undo, matching digits and auto-cross passed');
+
+  // Card rooms, with motion: the reader speaks, cards fly and light plays,
+  // and none of it moves the cloth, the slots or the fan.
+  const moving = await (await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true})).newPage();
+  moving.on('pageerror', e => errors.push(e.message));
+  moving.on('response', r => { if (r.status() >= 400) errors.push(r.url() + ' ' + r.status()); });
+  moving.setDefaultTimeout(6500);
+  await moving.goto(base + '#/session');
+  for (const [id, p] of [['tarot','trt'],['avalon','avl']]) {
+    if (await moving.locator('header .home').count()) await moving.locator('header .home').click();
+    await moving.locator('.tile[data-game="'+id+'"]').click();
+    const say = moving.locator('.kfx-say .kfx-said');
+    await say.waitFor();
+    assert.match(await say.textContent(), /Choose 3 cards/, id + ' reader greets');
+    assert.equal(await moving.locator('.kfx-seat [role=img]').count(), 1, id + ' reader has a face');
+    const top = () => moving.locator('.' + p + '-slots').evaluate(el => Math.round(el.getBoundingClientRect().top + scrollY));
+    await moving.waitForTimeout(1300); // the deal from the reader's hand
+    const at = await top();
+    for (let i = 0; i < 3; i++) {
+      await moving.locator('.' + p + '-fan-card:not(.is-picked)').first().click();
+      assert.equal(await moving.locator('.kfx-fly').count(), 1, id + ' card flies to the cloth');
+      await moving.waitForTimeout(800);
+      assert.equal(await top(), at, id + ' slots hold still while choosing');
+    }
+    assert.equal(await moving.locator('.kfx-hidden').count(), 0, id + ' every landed card shows');
+    assert.match(await say.textContent(), /Turn them over when you are ready/);
+    await moving.locator('.' + p + '-slot-card').first().click();
+    await moving.locator('.kfx-once').first().waitFor();
+    await moving.waitForTimeout(1200);
+    const name = (await moving.locator('.' + p + '-slot-card.is-turned .' + p + '-card-cap').first().textContent()).trim();
+    assert((await say.textContent()).includes(name), id + ' reader names the turned card');
+    assert.equal(await top(), at, id + ' slots hold still while turning');
+    assert(await moving.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, id + ' is wider than the phone');
+  }
+  assert.deepEqual(errors, []);
+  console.log('spare tube, tile undo, matching digits, auto-cross and the card readers passed');
 } finally {
   await browser.close();
   server.close();

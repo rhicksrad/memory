@@ -7,7 +7,7 @@ const files = __FILES__.map((path) => (path === 'index.html' ? './' : path))
   .filter(path => !path.startsWith('assets/music/travels/'));
 // Keep in step with optionalFile in js/site-files.js. The reading rooms' art
 // and music never block an install: they follow once the release is active.
-const optional = (path) => /^assets\/(?:audio\/|art\/(?:hafez|avalon|khayyam|rumi|tarot|iching)\/)/.test(path);
+const optional = (path) => /^assets\/(?:audio\/|art\/(?:hafez|avalon|khayyam|rumi|tarot|iching|fx)\/)/.test(path);
 const assets = files.filter((path) => !optional(path));
 const later = files.filter(optional);
 const upgrades = '__REMINDER_UPGRADES__'.split(',').filter(Boolean);
