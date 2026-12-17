@@ -2,8 +2,8 @@
 import {songs} from './songs.js';
 import {sample} from './chapters.js';
 
-// The eight painted poses of each card reader (js/dealer-fx.js).
-const POSES = ['pickup','shuffle-a','shuffle-b','square','spread','offer','turn','speak'];
+// The eighteen painted poses of each card reader (js/dealer-fx.js).
+const POSES = ['pickup','shuffle-a','shuffle-b','square','spread','offer','turn','speak','reach','lift','shuffle-c','cut','spread-start','spread-end','offer-b','turn-b','speak-b','nod'];
 
 // The reading rooms carry about 18 MB of paintings, cards and music. The app
 // must install and work offline without them, so the service workers fetch
@@ -24,7 +24,7 @@ export const sharedFiles = [
   ...Array.from({length:10}, (_,i) => 'assets/art/hafez/poet-' + String(i+1).padStart(2,'0') + '.webp'),
   'assets/art/avalon/backdrop.webp','assets/art/avalon/keeper.webp','assets/art/avalon/chamber.webp','assets/art/avalon/card-back.webp',
   ...['merlin','viviane','morgan','taliesin','arthur'].map(n => 'assets/art/avalon/faces/' + n + '.webp'),
-  ...['keeper','merlin','viviane','morgan'].flatMap(n => POSES.map(p => 'assets/art/avalon/poses/' + n + '-' + p + '.webp')),
+  ...['keeper','merlin','viviane','morgan','taliesin','arthur'].flatMap(n => POSES.map(p => 'assets/art/avalon/poses/' + n + '-' + p + '.webp')),
   ...Array.from({length:78}, (_,i) => 'assets/art/avalon/cards/' + (i+1) + '.webp'),
   'assets/art/khayyam.webp',
   ...['observatory','khayyam-01','khayyam-02','khayyam-03','khayyam-04','astrolabe-disc','astrolabe-full'].map(n => 'assets/art/khayyam/' + n + '.webp'),
