@@ -793,3 +793,5 @@
 /* Three aids fit one row on a small phone. A spent Undo stays readable. */
 .hrt-mahjong .hrt-actions .hrt-btn { flex: 1 1 0; min-width: 0; padding-inline: 8px; }
 .hrt-btn:disabled { opacity: .55; cursor: default; }
+/* A tile's name never reaches past the tile, whatever font the device has. */
+.hrt-mj-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

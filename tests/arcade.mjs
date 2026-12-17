@@ -50,7 +50,11 @@ async function check(engine, server) {
   page.setDefaultTimeout(6500);
   async function inspect(name, audit = false) {
     const excess = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    assert(excess <= 1, name + ' overflow ' + excess);
+    // Name what sticks out, so a failure on another machine's fonts is readable.
+    const wide = excess <= 1 ? '' : await page.evaluate(() => [...document.querySelectorAll('body *')]
+      .filter(el => el.getBoundingClientRect().right > innerWidth + 1).slice(0, 6)
+      .map(el => el.tagName.toLowerCase() + '.' + el.className + ' "' + el.textContent.trim().slice(0, 24) + '"').join(' | '));
+    assert(excess <= 1, name + ' overflow ' + excess + ' ' + wide);
     if (audit && engine === chromium) {
       if (!await page.evaluate(()=>!!window.axe)) await page.addScriptTag({path:axe});
       const violations = await page.evaluate(async() => (await window.axe.run()).violations
