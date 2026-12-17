@@ -1,0 +1,66 @@
+{
+  "about": "Flip-book effects for the tarot and Avalon tables. Each image is one Gemini generation: a 4 by 4 sprite sheet of 16 frames on black. tools in keep-in-mind-art-masters/fx turn black into transparency (light only) and lay the frames out as one strip.",
+  "style": "A sprite sheet for a 2D game visual effect: a 4 by 4 grid of 16 equal square cells on a pure flat black background (#000000), no grid lines, no borders, no text, no letters, no numbers, no symbols of any script, no watermark. The cells are animation frames of one effect, read left to right, top to bottom, smoothly changing a little from each frame to the next. Every frame is centered in its own cell, at the same scale, and nothing crosses into a neighbouring cell; keep a clear black margin around every frame. Painterly and luminous, like light painted in gouache, glowing on black.",
+  "images": [
+    {
+      "id": "gold-reveal",
+      "use": "A tarot card turns over",
+      "prompt": "One magical golden light burst, the moment a tarot card is revealed: frame 1 a tiny bright point of warm white-gold light at the exact center of the cell; frames 2 to 6 it blooms into a soft round glow with eight thin star rays and small four-pointed sparkles; frames 7 to 11 the rays reach their longest and a thin glowing ring expands outward while golden dust motes drift outward; frames 12 to 16 everything fades and thins away to a few faint drifting gold specks, frame 16 almost empty black. Warm honey gold and soft white light only."
+    },
+    {
+      "id": "gold-sigil",
+      "use": "A major arcana card turns over, and the reading opens",
+      "prompt": "A circle of golden light drawing itself, like a magic seal being traced in light: frame 1 a single bright spark at the top of an invisible circle; frames 2 to 6 the spark races clockwise leaving a thin glowing golden ring behind it until the ring closes; frames 7 to 10 a second thinner inner ring and a simple eight-pointed geometric star of thin golden lines appear inside it and glow brightly, with tiny sparkles at the star points; frames 11 to 16 the whole seal softly brightens once and then dissolves into drifting golden sparks, frame 16 nearly empty. Purely geometric lines, no letters, no runes, no zodiac signs, no faces. Warm gold and white light only."
+    },
+    {
+      "id": "gold-swirl",
+      "use": "The reader shuffles",
+      "prompt": "A gentle whirlpool of golden dust and tiny sparkles seen from above, spinning clockwise around the center of the cell: the swirl has three soft spiral arms of glittering gold dust and a soft warm glow in the middle. From frame to frame the spiral arms rotate a little further clockwise (about 22 degrees each frame) while keeping the same size and brightness, so the 16 frames loop as a continuous spin. Warm gold, amber and soft white light only."
+    },
+    {
+      "id": "gold-dust",
+      "use": "A chosen card lands on the cloth",
+      "prompt": "A soft puff of glittering golden dust, as when a card is laid down on velvet: frame 1 a thin bright horizontal line of gold dust across the lower middle of the cell; frames 2 to 7 it spreads out sideways into a low wide cloud of glittering gold motes that rises a little; frames 8 to 16 the motes drift slowly up and outward, thin out and fade, frame 16 almost empty black. The puff is wider than it is tall. Warm gold and soft white light only."
+    },
+    {
+      "id": "gold-twinkle",
+      "use": "The reader speaks, and a card is picked",
+      "prompt": "A single small twinkling star sparkle: frame 1 nothing but a faint point of light at the center; frames 2 to 6 it flares into a bright four-pointed star with long thin cross rays and a soft round glow, turning slowly; frames 7 to 10 a few tiny secondary sparkles pop around it; frames 11 to 16 the star turns a little more, shrinks and fades away, frame 16 empty black. Warm white and pale gold light only."
+    },
+    {
+      "id": "candle-flame",
+      "use": "Candles burn on the table",
+      "prompt": "A single candle flame only, with no candle, no wick and no holder: a soft teardrop flame, warm orange and gold with a bright white-yellow core and a faint blue base, with a soft round glow around it, standing upright in the lower middle of each cell. Across the 16 frames the flame flickers gently and naturally: it leans a little left and right, stretches taller and settles shorter, and its tip wavers. Same size and position overall in every frame."
+    },
+    {
+      "id": "incense-smoke",
+      "use": "Incense smoke rises beside the reader",
+      "prompt": "A thin, soft wisp of pale silver-white incense smoke rising from a small point at the bottom center of each cell and curling gracefully upward to the top of the cell. Across the 16 frames the curls slowly drift upward and sway, changing shape gently and continuously, always the same overall size. Pale grey, silver and faint warm white only, translucent and soft."
+    },
+    {
+      "id": "moon-reveal",
+      "use": "An Avalon card turns over",
+      "prompt": "A burst of pale moonlight, the moment a card of Avalon is revealed: frame 1 a tiny bright point of silver-white light at the exact center of the cell; frames 2 to 6 it blooms into a soft round silver glow with a faint green halo and thin silver rays; frames 7 to 11 small white hawthorn petals and tiny silver-green leaves spin outward from it in a ring, with silver sparkles; frames 12 to 16 the petals and leaves drift outward and fade away, frame 16 almost empty black. Silver, white, pale moss green and a touch of pale gold light only."
+    },
+    {
+      "id": "moon-knot",
+      "use": "A major card of Avalon turns over, and the reading opens",
+      "prompt": "A ring of woven silver-green light drawing itself, like an interlaced Celtic knot border traced in moonlight: frame 1 a single bright silver spark at the top of an invisible circle; frames 2 to 7 the spark races clockwise leaving a band of two interlaced glowing strands, weaving over and under each other, until the ring closes; frames 8 to 11 the woven ring glows brightly with small silver sparkles and a soft green glow; frames 12 to 16 it softly dissolves into drifting silver and green motes, frame 16 nearly empty. Purely ornamental woven lines, no letters, no runes, no faces. Silver, white, pale moss green light only."
+    },
+    {
+      "id": "moon-swirl",
+      "use": "The keeper shuffles in Avalon",
+      "prompt": "A gentle whirl of silver mist and tiny green-gold fairy lights seen from above, spinning clockwise around the center of the cell: two soft spiral arms of pale silver mist with small glowing motes caught in them and a soft pale green glow in the middle. From frame to frame the spiral rotates a little further clockwise (about 22 degrees each frame) while keeping the same size and brightness, so the 16 frames loop as a continuous spin. Silver, white, pale moss green and pale gold light only."
+    },
+    {
+      "id": "moon-dust",
+      "use": "A chosen card lands on the Avalon cloth",
+      "prompt": "A soft puff of silver dust and tiny white petals, as when a card is laid down on moss-green velvet: frame 1 a thin bright horizontal line of silver light across the lower middle of the cell; frames 2 to 7 it spreads out sideways into a low wide cloud of silver motes with a few tiny white petals, rising a little; frames 8 to 16 the motes and petals drift slowly up and outward, thin out and fade, frame 16 almost empty black. The puff is wider than it is tall. Silver, white and pale green light only."
+    },
+    {
+      "id": "fireflies",
+      "use": "Fairy lights drift over the Avalon table",
+      "prompt": "Five small soft fireflies, glowing green-gold points of light with soft round halos, spread loosely across the cell. Across the 16 frames each firefly drifts slowly along its own gentle curving path and softly pulses brighter and dimmer at its own pace. Only the glowing lights, no insects' bodies visible. Pale green-gold and warm white light only."
+    }
+  ]
+}

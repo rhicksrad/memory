@@ -1,17 +1,18 @@
 import { h } from './ui.js';
 import { AVALON_DECK } from './avalon-deck.js';
+import { tableFx, dealerSeat, ambience } from './dealer-fx.js';
 
 const JOURNAL_KEY = 'keep-in-mind-avalon-journal-v1';
 const QUIZ_KEY = 'keep-in-mind-avalon-academy-v1';
 const FACE_KEY = 'keep-in-mind-avalon-face-v1';
 
 const AVALON_COUNCIL = [
-  { file: 'keeper.webp', name: ['نگهبان گذرگاه آوالون', 'The Keeper of the Causeway'] },
-  { file: 'faces/merlin.webp', name: ['مرلینِ بلوط و ستارگان', 'Merlin of the Oak'] },
-  { file: 'faces/viviane.webp', name: ['ویویان، بانوی دریاچه', 'Viviane, Lady of the Lake'] },
-  { file: 'faces/morgan.webp', name: ['مورگان، بانوی درمان', 'Morgan, Sister of Healing'] },
-  { file: 'faces/taliesin.webp', name: ['تالیسین، چنگ‌نواز', 'Taliesin the Bard'] },
-  { file: 'faces/arthur.webp', name: ['آرتور در آرامش گرگ‌ومیش', 'Arthur in Twilight Rest'] },
+  { file: 'keeper.webp', focus: [650, 175], name: ['نگهبان گذرگاه آوالون', 'The Keeper of the Causeway'] },
+  { file: 'faces/merlin.webp', focus: [650, 130], name: ['مرلینِ بلوط و ستارگان', 'Merlin of the Oak'] },
+  { file: 'faces/viviane.webp', focus: [320, 115], name: ['ویویان، بانوی دریاچه', 'Viviane, Lady of the Lake'] },
+  { file: 'faces/morgan.webp', focus: [340, 140], name: ['مورگان، بانوی درمان', 'Morgan, Sister of Healing'] },
+  { file: 'faces/taliesin.webp', focus: [320, 140], name: ['تالیسین، چنگ‌نواز', 'Taliesin the Bard'] },
+  { file: 'faces/arthur.webp', focus: [550, 105], name: ['آرتور در آرامش گرگ‌ومیش', 'Arthur in Twilight Rest'] },
 ];
 
 const LIVE_ORACLE = typeof location !== 'undefined' && location.protocol === 'https:' && navigator.onLine !== false ? (document.querySelector('meta[name="oracle-origin"]')?.content || '') : '';
@@ -302,6 +303,7 @@ export function avalon(ctx) {
   let spreadCount = saved?.spreadCount || 0;
   let inspectId = null;
   let shuffling = false;
+  let lastTurned = -1; // the slot the keeper names
 
   // Gallery state
   let galleryRealm = 'all';
@@ -427,13 +429,17 @@ export function avalon(ctx) {
     followUpError = false;
     view = 'table';
     synth.play('shuffle');
+    lastTurned = -1;
+    fx.reset();
     if (animate && !reduceMotion) {
       shuffling = true;
       persist();
+      fx.shuffle();
       render();
       const tid = setTimeout(() => {
         if (!left) {
           shuffling = false;
+          fx.deal();
           render();
         }
       }, 920);
@@ -458,6 +464,7 @@ export function avalon(ctx) {
     const id = fanIds[fanIdx];
     if (!id) return;
     synth.play('flip');
+    fx.pick(fanIdx, picked.length);
     picked = [...picked, { fanIdx, id, turned: false, justTurned: false }];
     persist();
     render();
@@ -468,6 +475,8 @@ export function avalon(ctx) {
     if (picked.length < sp.count) return;
     if (!picked[slotIdx] || picked[slotIdx].turned) return;
     synth.play('flip');
+    lastTurned = slotIdx;
+    fx.turn(slotIdx, cardById(picked[slotIdx].id)?.realm?.[1] === 'Great Mysteries');
     picked = picked.map((item, i) => (i === slotIdx ? { ...item, turned: true, justTurned: !reduceMotion } : item));
     persist();
     render();
@@ -488,6 +497,7 @@ export function avalon(ctx) {
     const unturned = picked.map((p, i) => ({ p, i })).filter(({ p }) => !p.turned);
     if (!unturned.length) return;
     if (reduceMotion) {
+      lastTurned = picked.length - 1;
       picked = picked.map((p) => ({ ...p, turned: true, justTurned: false }));
       synth.play('flip');
       persist();
@@ -642,6 +652,7 @@ export function avalon(ctx) {
     followUpError = false;
     view = 'reading';
     persist();
+    fx.open();
     render();
     if (LIVE_ORACLE && navigator.onLine !== false) {
       requestLiveAvalon(picked.map((p) => cardById(p.id)));
@@ -650,6 +661,46 @@ export function avalon(ctx) {
 
   const shell = h('div', { class: 'avl-shell', 'data-game': 'avalon' });
   root.replaceChildren(shell);
+  const fx = tableFx({ shell, prefix: 'avl', theme: 'moon', back: cardBackUrl() });
+
+  // What the keeper says at each moment of the table. It is also the
+  // table's status line, so screen readers hear the same words.
+  function keeperLine() {
+    const sp = currentSpread();
+    const n = sp.count;
+    const remaining = n - picked.length;
+    const turned = picked.filter((p) => p.turned).length;
+    if (shuffling) return t(['بگذارید کارت‌ها را برایتان بُر بزنم. پرسش‌تان را در دل نگه دارید.', 'Let me shuffle the cards for you. Hold your question in mind.']);
+    if (!picked.length) {
+      return n === 1
+        ? t(['یک کارت بردارید؛ هر کدام که دلتان خواست. عجله‌ای نیست.', 'Choose one card, whichever one calls to you. There is no hurry.'])
+        : t([`${num(n)} کارت بردارید؛ هر کدام که دلتان خواست. عجله‌ای نیست.`, `Choose ${num(n)} cards, whichever ones call to you. There is no hurry.`]);
+    }
+    if (remaining > 0) {
+      return remaining === 1
+        ? t(['انتخاب خوبی بود. فقط یک کارت دیگر.', 'A good choice. Just one more.'])
+        : t([`انتخاب خوبی بود. ${num(remaining)} کارت دیگر.`, `A good choice. ${num(remaining)} more.`]);
+    }
+    if (!turned) return t(['این کارت‌ها مال شماست. هر وقت آماده بودید، برشان گردانید.', 'These cards are yours. Turn them over when you are ready.']);
+    const last = picked[lastTurned]?.turned ? picked[lastTurned] : null;
+    const card = last && cardById(last.id);
+    const named = card ? `${t(sp.positions[lastTurned]?.label || ['', ''])}: ${t(card.name)}. ` : '';
+    if (turned < n) return named + t(['کارت بعدی را هم برگردانید.', 'Turn the next one when you like.']);
+    return named + (n > 1
+      ? t(['بیایید با هم بخوانیمشان.', 'Shall we read them together?'])
+      : t(['بیایید با هم بخوانیمش.', 'Shall we read it together?']));
+  }
+  function seat(say) {
+    const guide = AVALON_COUNCIL[councilIdx % AVALON_COUNCIL.length];
+    return dealerSeat({
+      face: new URL(`../assets/art/avalon/${guide.file}`, import.meta.url).href,
+      focus: guide.focus,
+      name: t(guide.name),
+      say,
+      theme: 'moon',
+      sayClass: 'avl-prompt',
+    });
+  }
 
   function renderTopBar() {
     const sp = currentSpread();
@@ -779,18 +830,7 @@ export function avalon(ctx) {
       ),
     );
 
-    const prompt = h('p', { class: 'avl-prompt', role: 'status' },
-      shuffling
-        ? t(['در حال بُر زدن ۷۸ کارت آوالون…', 'Riffle-shuffling all 78 cards…'])
-        : !donePicking
-          ? t([
-            `${num(sp.count)} کارت پشت‌رو انتخاب کنید (${num(picked.length)} از ${num(sp.count)}) — سپس همه را با هم برمی‌گردانیم.`,
-            `Pick ${num(sp.count)} ${sp.count === 1 ? 'card' : 'cards'} face-down (${num(picked.length)} of ${num(sp.count)}) before turning.`,
-          ])
-          : !doneTurning
-            ? t(['کارت‌ها روی مخمل چیده شدند. اکنون همه را برگردانید.', 'Your spread rests on the cloth. Now turn the cards over.'])
-            : t(['همهٔ کارت‌ها آشکار شدند. برای خوانش کامل دکمهٔ زیر را بزنید.', 'All cards are revealed. Step into the reading below.']),
-    );
+    const prompt = seat(keeperLine());
 
     const slotsCls = 'avl-slots avl-slots-' + sp.count;
     const slots = h('div', { class: slotsCls },
@@ -866,6 +906,7 @@ export function avalon(ctx) {
               return h('button', {
                 type: 'button',
                 class: 'avl-fan-card' + (isPicked ? ' is-picked' : '') + (i === firstUnpickedIdx ? ' avl-first' : ''),
+                'data-fan': String(i),
                 disabled: isPicked,
                 'aria-label': t([`انتخاب کارت ${num(i + 1)}`, `Pick card ${num(i + 1)}`]),
                 onClick: () => pickFanCard(i),
@@ -894,14 +935,16 @@ export function avalon(ctx) {
 
     // The cards come first. Everything optional waits below them.
     return h('div', { class: 'avl-stage' },
-      h('div', { class: 'avl-wish-wrap' },
-        h('label', { class: 'sr-only', for: wishId }, t(['پرسش شما', 'Your question'])),
-        wishInput,
-      ),
+      ambience('moon'),
       prompt,
       slots,
       actionRow.childElementCount ? actionRow : null,
       fanSection,
+      // The question is optional, so it waits below the cards.
+      h('div', { class: 'avl-wish-wrap' },
+        h('label', { class: 'sr-only', for: wishId }, t(['پرسش شما', 'Your question'])),
+        wishInput,
+      ),
       h('details', { class: 'room-more avl-more', ...(sp.id !== 'causeway' ? { open: '' } : {}) },
         h('summary', {}, t(['چیدمان‌های دیگر', 'More spreads'])),
         spreadBar,
@@ -1097,7 +1140,9 @@ export function avalon(ctx) {
     }, t(['پایان و ثبت یادگاری', 'Finish & Collect Keepsake']));
 
     return h('article', { class: 'avl-paper' },
+      ambience('moon'),
       chamberBanner,
+      seat(t(['این است آنچه در کارت‌هایتان می‌بینم. با آرامش بخوانید.', 'Here is what I see in your cards. Read at your own pace.'])),
       renderMoonPill(),
       h('h2', { class: 'avl-reading-title' }, readingHeadline),
       wish.trim()
@@ -1405,8 +1450,11 @@ export function avalon(ctx) {
             : renderTableView();
     const modal = renderInspectModal();
     shell.replaceChildren(renderTopBar(), body, ...(modal ? [modal] : []));
+    fx.after();
   }
 
+  // The keeper deals a fresh fan when the table opens.
+  if (view === 'table' && !picked.length) fx.deal();
   render();
 
   if (view === 'reading' && picked.length && !aiReading && LIVE_ORACLE && navigator.onLine !== false) {

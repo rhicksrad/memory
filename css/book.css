@@ -23,6 +23,7 @@
 @import 'tarot.css';
 @import 'iching.css';
 @import 'hearth.css';
+@import 'dealer-fx.css';
 @font-face {
   font-family: 'Fraunces';
   src: url('../assets/fonts/fraunces-var.woff2') format('woff2');
