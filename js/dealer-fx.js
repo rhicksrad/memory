@@ -100,27 +100,65 @@ function fly(src, from, to, { delay = 0, duration = 520, turn = 0, onLand } = {}
   return anim;
 }
 
-// The reader's seat: their face, the light beside them, and what they say.
-// `say` is the visible line; it is also the table's status message.
-export function dealerSeat({ face, focus = [480, 140], name, say, theme, sayClass }) {
-  // The portraits are 960 by 560 paintings; zoom to the face at `focus`.
-  const zoom = 0.52, box = 76;
-  const portrait = h('span', {
-    class: 'kfx-portrait', role: 'img', 'aria-label': name,
-    style: {
-      backgroundImage: `url("${face}")`,
-      backgroundSize: Math.round(960 * zoom) + 'px auto',
-      backgroundPosition: `${Math.round(box / 2 - focus[0] * zoom)}px ${Math.round(box / 2 - focus[1] * zoom)}px`,
-    },
-  });
+// The reader moves. Each reader has eight poses painted from their own
+// portrait (docs/art/dealer-poses.md); an act is a run of poses, each held
+// for some milliseconds and cross-faded into the next, like a flip-book.
+export const POSES = ['pickup', 'shuffle-a', 'shuffle-b', 'square', 'spread', 'offer', 'turn', 'speak'];
+const ACTS = {
+  shuffle: [['pickup', 240], ['shuffle-a', 210], ['shuffle-b', 210], ['shuffle-a', 210], ['shuffle-b', 210], ['square', 400]],
+  deal: [['spread', 520], ['offer', 500]],
+  turn: [['turn', 1100], ['speak', 1500]],
+  speak: [['speak', 1700]],
+};
+// 'faces/face-01.webp' -> '.../poses/face-01-offer.webp'
+export const poseUrl = (face, pose) => face.replace(/(?:faces\/)?([^/]+)\.webp$/, `poses/$1-${pose}.webp`);
+
+// Tonight's moon at its real phase. `at` is [x%, y%, size px] in the painting:
+// where the sky is, so the moon hangs in the reader's own window.
+function moonMark(moon, at) {
+  if (!moon || !at) return null;
+  const lit = Math.max(0, Math.min(100, moon.illum)) / 100;
+  const waxing = moon.idx >= 1 && moon.idx <= 4;
+  const rx = Math.abs(1 - 2 * lit) * 10;
+  const half = waxing ? 'M10 0 A10 10 0 0 1 10 20' : 'M10 0 A10 10 0 0 0 10 20';
+  const term = `A${rx.toFixed(2)} 10 0 0 ${(lit > 0.5) === waxing ? 0 : 1} 10 0`;
+  const el = h('span', { class: 'kfx-moonmark', 'aria-hidden': 'true', style: { left: at[0] + '%', top: at[1] + '%', width: at[2] + 'px', height: at[2] + 'px' } });
+  el.innerHTML = `<svg viewBox="-1 -1 22 22"><circle cx="10" cy="10" r="10" fill="#1b2440"/><path d="${half} ${term} Z" fill="#f4edd2"/></svg>`;
+  return el;
+}
+
+// The reader's room. Nothing here is a box or a row of buttons: the painting
+// itself is touched. Touching the reader asks them to do the next thing for
+// you (`onReader`, labelled `readerLabel`); touching the candle begins again.
+// `say` is the visible line, floating under the painting; it is also the
+// table's status message.
+export function dealerSeat({ face, focus = [480, 140], name, say, theme, sayClass, artClass = '', rest = 'idle',
+  onReader = null, readerLabel = '', readerClass = '', onCandle = null, candleLabel = '', moon = null, moonAt = null, candle = null }) {
+  // The portraits are 960 by 560 paintings; `focus` is where the face is.
+  const fx = (focus[0] / 960 * 100).toFixed(1) + '%', fy = (focus[1] / 560 * 100).toFixed(1) + '%';
   const text = h('p', { class: `kfx-say ${sayClass}`, role: 'status' }, h('span', { class: 'kfx-said' }, say));
   return h('div', { class: `kfx-seat kfx-${theme}` },
-    h('div', { class: 'kfx-face' },
-      still(THEMES[theme].major, 9, 'kfx-halo'),
-      portrait,
-      flipbook('incense-smoke', 'kfx-smoke', { loop: true })),
-    h('div', { class: 'kfx-bubble' }, text),
+    h('div', { class: `kfx-face ${artClass}` },
+      h('span', {
+        class: 'kfx-portrait', role: 'img', 'aria-label': name,
+        style: { backgroundImage: `url("${rest === 'idle' ? face : poseUrl(face, rest)}")`, backgroundPosition: `${fx} 22%` },
+      }),
+      h('span', { class: 'kfx-halo', style: { left: fx, top: fy } }),
+      moonMark(moon, moonAt),
+      onReader ? h('button', { type: 'button', class: 'kfx-reader-hot ' + readerClass, 'aria-label': readerLabel, onClick: onReader }) : null,
+      candle && onCandle ? h('button', { type: 'button', class: 'kfx-candle-hot', 'aria-label': candleLabel, onClick: onCandle,
+        style: { left: candle[0] + '%', top: candle[1] + '%' } }, flipbook('candle-flame', 'kfx-flame', { loop: true })) : null),
+    text,
   );
+}
+
+// The way in: a seal of light hanging in the dark. Touch it to step through.
+export function portal({ theme, say, onEnter, cls = '' }) {
+  return h('button', { type: 'button', class: 'kfx-portal ' + cls, onClick: onEnter },
+    h('span', { class: 'kfx-portal-ring' },
+      still(THEMES[theme].major, 9, 'kfx-portal-seal'),
+      flipbook(THEMES[theme].swirl, 'kfx-portal-swirl', { loop: true })),
+    h('span', { class: 'kfx-portal-say' }, say));
 }
 
 // The room around the cards: candles in the corners, a slow veil of mist,
@@ -175,13 +213,48 @@ export function fanGestures(fan, prefix, choose) {
 
 // One table's effects. The game redraws its whole table on every change, so
 // it tells this object what just happened, redraws, then calls `after()`.
-export function tableFx({ shell, prefix, theme, back }) {
+export function tableFx({ shell, prefix, theme, back, face = '' }) {
   const fx = THEMES[theme];
   const q = sel => shell.querySelector(sel);
   const all = sel => [...shell.querySelectorAll(sel)];
   let pending = [];
   let lastSaid = '';
   const landing = new Set(); // slots whose card is still in the air
+
+  // The act the reader is in the middle of. The table is redrawn often, so
+  // the act lives here and is painted back onto the fresh portrait each time.
+  let act = null;
+  let actTimer = 0;
+  if (face && !quiet()) for (const p of POSES) new Image().src = poseUrl(face, p);
+  function paintPose(fade) {
+    clearTimeout(actTimer);
+    if (!act) return;
+    let at = performance.now() - act.t0;
+    let frame = null;
+    for (const [pose, ms] of act.frames) {
+      if (at < ms) { frame = [pose, ms - at]; break; }
+      at -= ms;
+    }
+    const art = q('.kfx-portrait');
+    if (!frame || !art) {
+      act = null;
+      art?.querySelectorAll('.kfx-pose').forEach(el => el.classList.add('is-leaving'));
+      setTimeout(() => !act && q('.kfx-portrait')?.querySelectorAll('.kfx-pose').forEach(el => el.remove()), 420);
+      return;
+    }
+    const layer = h('span', { class: 'kfx-pose' + (fade ? ' is-in' : ''), style: {
+      backgroundImage: `url("${poseUrl(face, frame[0])}")`, backgroundPosition: art.style.backgroundPosition,
+    } });
+    const old = [...art.querySelectorAll('.kfx-pose')];
+    art.append(layer);
+    setTimeout(() => old.forEach(el => el.remove()), 260);
+    actTimer = setTimeout(() => paintPose(true), frame[1]);
+  }
+  function perform(name) {
+    if (!face || quiet() || !ACTS[name]) return;
+    act = { frames: ACTS[name], t0: performance.now() };
+    paintPose(true);
+  }
 
   // Words appear a few letters at a time, only when they change.
   function voice() {
@@ -193,7 +266,7 @@ export function tableFx({ shell, prefix, theme, back }) {
     lastSaid = said;
     if (quiet()) return;
     seat?.classList.add('is-speaking');
-    play('gold-twinkle', q('.kfx-face'), { size: 1.25 });
+    if (!act) perform('speak');
     const shown = h('span', { class: 'kfx-typed', 'aria-hidden': 'true' });
     const words = [...said];
     let n = 0;
@@ -234,14 +307,16 @@ export function tableFx({ shell, prefix, theme, back }) {
       pending = [];
       if (quiet()) { landing.clear(); voice(); return; }
       for (const i of landing) q(`.${prefix}-slot-card[data-slot="${i}"]`)?.classList.add('kfx-hidden');
+      paintPose(false); // the redraw wiped the portrait; put the reader back mid-gesture
       for (const job of jobs) run(job);
       voice();
     },
-    reset() { pending = []; landing.clear(); lastSaid = ''; },
+    reset() { pending = []; landing.clear(); lastSaid = ''; act = null; clearTimeout(actTimer); },
   };
 
   function run(job) {
     if (job.kind === 'deal') {
+      perform('deal');
       const cards = all(`.${prefix}-fan-card`);
       const from = job.from || q('.kfx-face')?.getBoundingClientRect();
       if (!cards.length) return;
@@ -276,6 +351,7 @@ export function tableFx({ shell, prefix, theme, back }) {
     } else if (job.kind === 'turn') {
       const slot = q(`.${prefix}-slot-card[data-slot="${job.slotIdx}"]`);
       if (!slot) return;
+      perform('turn');
       spotlight(slot);
       if (!calm()) slot.classList.add('kfx-lift');
       setTimeout(() => slot.classList.remove('kfx-lift'), 1300);
@@ -283,9 +359,11 @@ export function tableFx({ shell, prefix, theme, back }) {
       play(fx.reveal, slot, { size: 2.5, delay: 300 });
       play(fx.dust, slot, { size: 2.2, delay: 700, dy: 0.4 });
     } else if (job.kind === 'shuffle') {
+      perform('shuffle');
       const stage = q(`.${prefix}-riffle-stage`);
       if (stage) play(fx.swirl, stage, { size: 0.9, square: true });
     } else if (job.kind === 'open') {
+      perform('speak');
       const cards = q(`.${prefix}-triptych`);
       if (cards) play(fx.major, cards, { size: 1.05 });
       all(`.${prefix}-trip-card`).forEach((card, i) => {

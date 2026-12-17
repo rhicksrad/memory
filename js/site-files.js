@@ -2,6 +2,9 @@
 import {songs} from './songs.js';
 import {sample} from './chapters.js';
 
+// The eight painted poses of each card reader (js/dealer-fx.js).
+const POSES = ['pickup','shuffle-a','shuffle-b','square','spread','offer','turn','speak'];
+
 // The reading rooms carry about 18 MB of paintings, cards and music. The app
 // must install and work offline without them, so the service workers fetch
 // these after the release is active and again on first use if one is missing.
@@ -21,6 +24,7 @@ export const sharedFiles = [
   ...Array.from({length:10}, (_,i) => 'assets/art/hafez/poet-' + String(i+1).padStart(2,'0') + '.webp'),
   'assets/art/avalon/backdrop.webp','assets/art/avalon/keeper.webp','assets/art/avalon/chamber.webp','assets/art/avalon/card-back.webp',
   ...['merlin','viviane','morgan','taliesin','arthur'].map(n => 'assets/art/avalon/faces/' + n + '.webp'),
+  ...['keeper','merlin','viviane','morgan'].flatMap(n => POSES.map(p => 'assets/art/avalon/poses/' + n + '-' + p + '.webp')),
   ...Array.from({length:78}, (_,i) => 'assets/art/avalon/cards/' + (i+1) + '.webp'),
   'assets/art/khayyam.webp',
   ...['observatory','khayyam-01','khayyam-02','khayyam-03','khayyam-04','astrolabe-disc','astrolabe-full'].map(n => 'assets/art/khayyam/' + n + '.webp'),
@@ -28,6 +32,7 @@ export const sharedFiles = [
   ...['courtyard','rumi-01','rumi-02','rumi-03','medallion'].map(n => 'assets/art/rumi/' + n + '.webp'),
   'assets/art/tarot.webp','assets/art/tarot/backdrop.webp','assets/art/tarot/card-back.webp',
   ...['face-01','face-02','face-03'].map(n => 'assets/art/tarot/faces/' + n + '.webp'),
+  ...['face-01','face-02','face-03'].flatMap(n => POSES.map(p => 'assets/art/tarot/poses/' + n + '-' + p + '.webp')),
   ...Array.from({length:78}, (_,i) => 'assets/art/tarot/cards/' + (i+1) + '.webp'),
   ...['gold-reveal','gold-sigil','gold-swirl','gold-dust','gold-twinkle','candle-flame','incense-smoke','moon-reveal','moon-knot','moon-swirl','moon-dust','fireflies','gold-motes','violet-mist','moon-mist','gold-aura','moon-aura'].map(n => 'assets/art/fx/' + n + '.webp'),
   'assets/art/iching.webp',

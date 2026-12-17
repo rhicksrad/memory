@@ -86,9 +86,14 @@ try {
   for (const [id, p] of [['tarot','trt'],['avalon','avl']]) {
     if (await moving.locator('header .home').count()) await moving.locator('header .home').click();
     await moving.locator('.tile[data-game="'+id+'"]').click();
+    // The way in is a seal of light; the room is behind it.
+    await moving.locator('.kfx-portal').click();
     const say = moving.locator('.kfx-say .kfx-said');
     await say.waitFor();
-    assert.match(await say.textContent(), /shuffle/i, id + ' reader shuffles first');
+    assert.match(await say.textContent(), /how many cards/i, id + ' reader asks first');
+    assert.equal(await moving.locator('.kfx-answer').count() >= 5, true, id + ' answers lie on the cloth');
+    assert.equal(await moving.locator('.' + p + '-stage button:not(.kfx-answer):not(.kfx-candle-hot):not(.kfx-reader-hot)').count(), 0, id + ' scene has no other buttons');
+    await moving.locator('.kfx-answer.' + p + '-first').click();
     await moving.waitForFunction(() => /choose 3/.test(document.querySelector('.kfx-say .kfx-said')?.textContent || ''), null, {timeout: 6000});
     assert.equal(await moving.locator('.kfx-seat [role=img]').count(), 1, id + ' reader has a face');
     const top = () => moving.locator('.' + p + '-slots').evaluate(el => Math.round(el.getBoundingClientRect().top + scrollY));

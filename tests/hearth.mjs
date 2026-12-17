@@ -107,13 +107,21 @@ try {
         await fits(id);
         assert.equal(await page.locator('.game-tools .level, .game-tools .restart').count(), 0, id);
         assert.match(await page.locator('.room-note').innerText(), /does not foretell/, id);
+        // The card rooms are entered through a portal.
+        if (id === 'tarot' || id === 'avalon') await page.locator('.kfx-portal').click();
         // The thing to touch starts on the first screen, ahead of the portrait.
         const top = await page.locator(stage[id]).first().evaluate(el => el.getBoundingClientRect().top);
         assert.ok(top < 568, id + ' starts at ' + Math.round(top) + 'px');
         const portrait = await page.locator(art[id]).first().evaluate(el => el.getBoundingClientRect().top);
-        assert.ok(portrait > top, id + ' portrait follows the action');
-        // The card readers shuffle first, even with reduced motion.
-        if (id === 'tarot' || id === 'avalon') await page.locator(marked[id] + '[data-fan]').first().waitFor();
+        // At the card tables the reader's painting heads the table instead,
+        // with their words as a caption right beneath it.
+        if (id === 'tarot' || id === 'avalon') assert.ok(portrait < top, id + ' reader heads the table');
+        else assert.ok(portrait > top, id + ' portrait follows the action');
+        // The card readers ask how many cards, then shuffle, even with reduced motion.
+        if (id === 'tarot' || id === 'avalon') {
+          await page.locator('.kfx-answer' + marked[id]).click();
+          await page.locator(marked[id] + '[data-fan]').first().waitFor();
+        }
         const before = await page.locator('.game-area').innerText();
         for (let i = 0; i < steps; i++) {
           await page.locator(marked[id]).first().click();
