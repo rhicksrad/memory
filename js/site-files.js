@@ -22,6 +22,7 @@ export const sharedFiles = [
   'js/hearth.js','css/hearth.css',
   'assets/art/hafez/book-cover.webp','assets/art/hafez/banner.webp','assets/art/hafez/portrait.webp','assets/art/hafez/offer.webp','assets/art/hafez/divan.json',
   ...Array.from({length:10}, (_,i) => 'assets/art/hafez/poet-' + String(i+1).padStart(2,'0') + '.webp'),
+  ...['poet-01-greet','poet-01-read','poet-02-greet','poet-02-read','poet-03-greet','poet-03-read','poet-04-greet','poet-05-read','poet-09-greet','poet-09-read'].map(n => 'assets/art/hafez/' + n + '.mp4'),
   'assets/art/avalon/backdrop.webp','assets/art/avalon/keeper.webp','assets/art/avalon/chamber.webp','assets/art/avalon/card-back.webp',
   ...['merlin','viviane','morgan','taliesin','arthur'].map(n => 'assets/art/avalon/faces/' + n + '.webp'),
   ...['keeper','merlin','viviane','morgan','taliesin','arthur'].flatMap(n => POSES.map(p => 'assets/art/avalon/poses/' + n + '-' + p + '.webp')),

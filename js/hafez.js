@@ -859,13 +859,45 @@ export function hafez(ctx) {
         render();
       },
     }, `✦ ${t(p.label)} (${num((idx % POET_PORTRAITS.length) + 1)}/${num(POET_PORTRAITS.length)}) ↻`);
-    return h('div', { class: 'hfz-hero-art' + (small ? ' hfz-hero-sm' : '') },
+    const hero = h('div', { class: 'hfz-hero-art' + (small ? ' hfz-hero-sm' : '') },
       h('img', {
         src: new URL(`../assets/art/hafez/${p.file}`, import.meta.url).href,
         alt: t(['حافظ شیرازی — ', 'Hāfez of Shiraz — ']) + t(p.label),
       }),
       cycleBtn,
     );
+    screenFilm(hero, p.file.replace('.webp', ''), small ? 'read' : 'greet');
+    return hero;
+  }
+
+  // Hafez on film. Each painting of the poet has two clips that begin and end
+  // on the painting: "greet" (eyes up, hand on heart, a welcome) and "read"
+  // (he opens the Divan, reads, looks up). The page is redrawn often, so the
+  // one video element lives here and is laid back over the fresh painting.
+  // The clips that exist so far (assets/art/hafez/<name>.mp4).
+  const FILMED = ['poet-01-greet','poet-01-read','poet-02-greet','poet-02-read','poet-03-greet','poet-03-read','poet-04-greet','poet-05-read','poet-09-greet','poet-09-read'];
+  const filmEl = h('video', { muted: '', playsinline: '', 'aria-hidden': 'true' });
+  filmEl.muted = true; filmEl.playsInline = true;
+  let filmKey = '', filmLive = false;
+  filmEl.addEventListener('ended', () => {
+    filmLive = false;
+    filmEl.classList.add('is-leaving');
+    setTimeout(() => !filmLive && filmEl.remove(), 420);
+  });
+  filmEl.addEventListener('error', () => { filmLive = false; filmEl.remove(); });
+  function screenFilm(hero, file, kind) {
+    if (reduceMotion || !FILMED.includes(`${file}-${kind}`)) return;
+    const key = `${file}/${kind}`;
+    if (key !== filmKey) {
+      filmKey = key;
+      filmLive = true;
+      filmEl.src = new URL(`../assets/art/hafez/${file}-${kind}.mp4`, import.meta.url).href;
+    }
+    if (!filmLive) return;
+    filmEl.classList.remove('is-leaving');
+    hero.querySelector('img').after(filmEl);
+    // The hero is not in the page yet; start once it is.
+    queueMicrotask(() => filmEl.isConnected && filmEl.play().catch(() => { filmLive = false; filmEl.remove(); }));
   }
 
   function renderBookView() {

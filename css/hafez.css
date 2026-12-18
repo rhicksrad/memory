@@ -100,6 +100,21 @@
   aspect-ratio: 16 / 7.5;
 }
 
+/* Hafez on film: a clip laid exactly over his painting. It begins and ends
+   on the painting itself, so it comes and goes without a jump. */
+.hfz-hero-art video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  pointer-events: none;
+  animation: hfz-film-in 0.3s ease-out both;
+}
+.hfz-hero-art video.is-leaving { transition: opacity 0.4s ease; opacity: 0; }
+@keyframes hfz-film-in { from { opacity: 0; } }
+
 .hfz-invocation {
   text-align: center;
   font-family: 'Noto Naskh Arabic', Vazirmatn, serif;
