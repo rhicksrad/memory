@@ -2158,3 +2158,58 @@ span.hfz-sp-say {
   .hfz-rd-band > span::after, .hfz-rd-corner { animation: none; }
 }
 .hfz-sp-reading .hfz-rd-title b { display: inline-block; margin-inline-start: 0.28em; }
+
+/* ---- The poem set as a printed Divan sets it: each couplet is two steps,
+   the first half-line from the right margin and the second dropped to the
+   left one, at their natural width. Nothing is stretched, so there are no
+   holes between words. The key words run on under a rule, as footnotes. --- */
+.hfz-sp-poem { gap: 0.3em; padding: 0.1em 0.2em 0; }
+.hfz-sp-bayt,
+.hfz-sp-en {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0.1em 0.5em;
+}
+.hfz-sp-bayt { font: 400 1.06em/1.7 'Noto Naskh Arabic', Vazirmatn, serif; }
+.hfz-sp-bayt > .hfz-sp-say,
+.hfz-sp-en > .hfz-sp-say {
+  max-width: 82%;
+  padding: 0;
+  text-align: start;
+  text-align-last: auto;
+  white-space: normal;
+}
+.hfz-sp-bayt > .hfz-sp-say:first-child,
+.hfz-sp-en > .hfz-sp-say:first-child { align-self: flex-start; }
+.hfz-sp-bayt > .hfz-sp-say:last-child:not(:first-child),
+.hfz-sp-en > .hfz-sp-say:last-child:not(:first-child) { align-self: flex-end; text-align: end; }
+.hfz-sp-say > span { text-align: inherit; text-align-last: auto; }
+@container hfz-page (max-width: 430px) {
+  .hfz-sp-bayt { padding-block: 0.1em; }
+  .hfz-sp-bayt > .hfz-sp-say { max-width: 90%; padding-inline: 0; text-align-last: auto; }
+}
+/* Footnotes: one full rule, then the notes running on in small type. */
+.hfz-sp-notes {
+  display: block;
+  flex: none;
+  margin-top: 0.35em;
+  padding-top: 0.3em;
+  background: linear-gradient(#6b5538, #6b5538) 0 0 / 100% 1px no-repeat;
+  font-size: 0.7em;
+  line-height: 1.55;
+  text-align: justify;
+  max-height: 3.4em;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.hfz-sp-notes > span { margin-inline-end: 1.1em; }
+.hfz-sp-notes > span:last-child { margin-inline-end: 0; }
+.hfz-sp-notes b { font-weight: 400; }
+.hfz-sp-notes b::after { content: " —"; color: #6b5538; }
+/* No sans-serif on the pages: the two labelled marks are set in the book's
+   own italic. */
+.hfz-sp-stage .hfz-sp-next,
+.hfz-sp-titlebar .hfz-sp-play { font: italic 500 0.95em/1 Fraunces, Georgia, 'Noto Naskh Arabic', serif; letter-spacing: 0.01em; }
+.hfz-sp-right[lang="fa"] .hfz-sp-titlebar .hfz-sp-play,
+[dir="rtl"] .hfz-sp-stage .hfz-sp-next { font: 700 0.9em/1 'Noto Naskh Arabic', Vazirmatn, serif; }
