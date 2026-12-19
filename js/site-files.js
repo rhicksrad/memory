@@ -2,7 +2,7 @@
 import {songs} from './songs.js';
 import {sample} from './chapters.js';
 
-// The eighteen painted poses of each card reader (js/dealer-fx.js).
+// The eighteen painted poses of each card reader (js/oracle-book/table-fx.js).
 const POSES = ['pickup','shuffle-a','shuffle-b','square','spread','offer','turn','speak','reach','lift','shuffle-c','cut','spread-start','spread-end','offer-b','turn-b','speak-b','nod'];
 
 // The reading rooms carry about 18 MB of paintings, cards and music. The app
@@ -14,11 +14,14 @@ export const optionalFile = path =>
 export const sharedFiles = [
   'js/shiraz.js','js/shiraz-engine.js','css/shiraz.css',
   'js/hafez.js','js/hafez-deck.js','css/hafez.css',
-  'js/avalon.js','js/avalon-deck.js','css/avalon.css',
-  'js/khayyam.js','js/khayyam-deck.js','css/khayyam.css',
-  'js/rumi.js','js/rumi-deck.js','css/rumi.css',
-  'js/tarot.js','js/tarot-deck.js','css/tarot.css',
-  'js/iching.js','js/iching-deck.js','css/iching.css',
+  'js/avalon-deck.js','js/khayyam-deck.js','js/rumi-deck.js','js/tarot-deck.js','js/iching-deck.js',
+  // The five rooms set as the Hafez book (shared with Ketâb and Hossein's book).
+  ...['rooms','book-room','verse-room','card-room','table-fx','shared','khayyam-view','rumi-view','iching-view','tarot-view','avalon-view'].map(n => 'js/oracle-book/' + n + '.js'),
+  'css/oracle-hub.css','css/oracle-book.css','css/oracle-table-fx.css','css/oracle-book-room.css',
+  'assets/fonts/source-serif-4-latin-wght-normal.woff2','assets/fonts/dm-sans-latin-wght-normal.woff2',
+  'assets/art/oracle-book/card-back.avif','assets/art/oracle-book/carpet.svg',
+  ...['khayyam/khayyam-01','khayyam/khayyam-02','khayyam/khayyam-03','khayyam/khayyam-04','rumi/rumi-01','rumi/rumi-02','rumi/rumi-03','iching/sage-01','iching/sage-02','tarot/faces/face-01','tarot/faces/face-02','tarot/faces/face-03',
+    ...['arthur','merlin','morgan','taliesin','viviane'].map(n => 'avalon/faces/' + n)].map(n => 'assets/art/' + n + '-wide.webp'),
   'js/hearth.js','css/hearth.css',
   'assets/art/hafez/book-cover.webp','assets/art/hafez/banner.webp','assets/art/hafez/portrait.webp','assets/art/hafez/offer.webp','assets/art/hafez/divan.json',
   ...Array.from({length:10}, (_,i) => 'assets/art/hafez/poet-' + String(i+1).padStart(2,'0') + '.webp'),
@@ -51,7 +54,7 @@ export const sharedFiles = [
   'assets/art/parlor/guests-green.webp','assets/art/parlor/guests-purple.webp','assets/art/parlor/wardrobe.webp',
   'assets/art/parlor/window.webp','assets/art/parlor/tea.webp',
   'js/game-difficulty.js','js/bloom.js','css/bloom.css','js/movement.js','css/movement.css',
-  'js/game-audio.js','js/music.js','js/flipbook.js','css/flipbook.css','js/dealer-fx.js','css/dealer-fx.css',
+  'js/game-audio.js','js/music.js','js/flipbook.js','css/flipbook.css',
   'js/songs.js','js/travels.js', ...songs.map(([,file]) => 'assets/music/' + file + '.mp3'),
   'manifest.webmanifest', 'new-games.json', 'family-album.js', 'family-album.css', 'family-words.js', 'family-words.css',
   ...Array.from({length:8}, (_,i) => 'assets/art/covers/' + (i+1) + '.webp'),

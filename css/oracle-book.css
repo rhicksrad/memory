@@ -1,0 +1,4758 @@
+@font-face {
+  font-family: FSource;
+  src: url("../assets/fonts/source-serif-4-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: FDM;
+  src: url("../assets/fonts/dm-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: FNaskh;
+  src: url("../assets/fonts/naskh-400.woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: FVazir;
+  src: url("../assets/fonts/vazirmatn-400.woff2");
+  font-display: swap;
+}
+body:has(.fg) {
+  margin: 0;
+  background: #07162e;
+  color: #fff2cb;
+}
+body:has(.fg) > :is(header, footer) {
+  display: none;
+}
+body > main:has(.fg) {
+  display: block;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  width: 100%;
+  background: none;
+  outline: 0;
+}
+.fg,
+.fg * {
+  box-sizing: border-box;
+}
+.fg {
+  --navy: #07162e;
+  --text: #fff5db;
+  --muted: #c3cede;
+  --gold: #f7cb78;
+  --line: #f9cd7d59;
+  --shadow: #02091c;
+  --face: FSource, Georgia, FNaskh, serif;
+  --sans: FDM, FVazir, sans-serif;
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: clip;
+  font: 400 16px/1.55 var(--sans);
+  color: var(--text);
+  background: var(--navy);
+  text-align: start;
+  letter-spacing: normal;
+}
+.fg [lang="fa"],
+.fg[lang="fa"] {
+  font-family: FVazir, FDM, sans-serif;
+  letter-spacing: normal;
+}
+.fg a,
+.fg button,
+.fg summary {
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.fg button,
+.fg a {
+  font: 600 15px/1.3 var(--sans);
+  background: none;
+  border: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  text-decoration: none;
+  transition:
+    background 0.18s,
+    color 0.18s,
+    box-shadow 0.22s,
+    transform 0.22s;
+}
+.fg :is(a, button, summary, textarea):focus-visible {
+  outline: 3px solid #5ecedc;
+  outline-offset: 3px;
+}
+.fg button:disabled {
+  cursor: default;
+}
+.fg .fg-icon,
+.fg .fg-seal {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+.fg .fg-seal {
+  width: 34px;
+  height: 34px;
+  color: var(--gold);
+}
+.fg[dir="rtl"] :is(.fg-next, .fg-back) {
+  transform: scaleX(-1);
+}
+.fg .fg-stage {
+  position: relative;
+  max-width: 1680px;
+  min-height: 100svh;
+  margin: auto;
+  padding: calc(96px + env(safe-area-inset-top)) 6vw
+    calc(40px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  outline: 0;
+}
+.fg .fg-art,
+.fg .fg-dust {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+}
+.fg .fg-art :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 32%;
+}
+.fg .fg-art[data-art="offer"] {
+  left: 29%;
+}
+.fg .fg-art:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--navy) 0%, #07162ec4 10%, #07162e00 40%),
+    linear-gradient(#030d27ad, transparent 20%, transparent 77%, #030d2775);
+}
+.fg .fg-art[data-art="portrait"]:after {
+  background:
+    linear-gradient(90deg, #061633e6, #06163388 40%, transparent 75%),
+    linear-gradient(#010a2280, transparent 22%);
+}
+.fg .fg-art[data-art="garden"]:after {
+  background:
+    linear-gradient(90deg, #0616337d, transparent 75%),
+    linear-gradient(#010a2266, transparent 25%);
+}
+.fg[data-night="true"] .fg-art:after {
+  box-shadow: inset 0 0 0 150vw #040c2845;
+}
+.fg .fg-art i {
+  position: absolute;
+  left: 14%;
+  top: 55%;
+  width: 21%;
+  aspect-ratio: 1;
+  border-radius: 100%;
+  background: radial-gradient(#ff9f329c, transparent 65%);
+  mix-blend-mode: screen;
+  animation: fg-flame 3s ease-in-out infinite alternate;
+}
+.fg .fg-art:not([data-art="offer"]) i {
+  top: 8%;
+  left: 51%;
+  width: 15%;
+}
+.fg .fg-dust {
+  z-index: -1;
+  overflow: hidden;
+}
+.fg .fg-dust i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fff7c8;
+  box-shadow: 0 0 8px 2px #ffc741;
+  animation: fg-mote 9s ease-in-out infinite;
+}
+.fg .fg-dust i:nth-child(3n) {
+  width: 2px;
+  height: 2px;
+  animation-duration: 14s;
+}
+@keyframes fg-flame {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  30% {
+    opacity: 0.82;
+  }
+  40% {
+    opacity: 0.6;
+  }
+  78% {
+    opacity: 0.95;
+  }
+}
+@keyframes fg-mote {
+  0% {
+    transform: translate(-10px, 50px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.92;
+  }
+  70% {
+    opacity: 0.25;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(36px, -110px);
+  }
+}
+.fg .fg-bar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  padding: calc(22px + env(safe-area-inset-top)) clamp(25px, 4vw, 90px) 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 3;
+  color: #fff1cd;
+}
+.fg .fg-bar > div,
+.fg .fg-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.fg .fg-brand b {
+  font: 400 27px FNaskh;
+  white-space: nowrap;
+}
+.fg .fg-bar :is(button, a) {
+  min-height: 43px;
+  background: #05132ed9;
+  border: 1px solid #ffda913f;
+  border-radius: 30px;
+  backdrop-filter: blur(12px);
+  padding: 0 17px;
+  box-shadow: 0 3px 14px #010a2115;
+}
+.fg .fg-bar button[aria-pressed="true"] {
+  background: #153451e8;
+  color: #ffda87;
+  border-color: #fcdd9775;
+}
+.fg .fg-bar .fg-small,
+.fg .fg-small {
+  width: 43px;
+  height: 43px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 16px;
+}
+.fg .fg-bar button[data-fal="lang"] {
+  font-size: 17px;
+}
+.fg .fg-copy {
+  width: min(39vw, 530px);
+  text-align: center;
+  align-self: flex-start;
+  animation: fg-page 0.52s ease-out both;
+}
+.fg[dir="rtl"] :is(.fg-copy, .fg-paper) {
+  align-self: flex-end;
+}
+.fg .fg-kicker {
+  color: var(--gold);
+  font: 700 12px/1.45 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.19em;
+  text-align: center;
+}
+.fg[dir="rtl"] .fg-kicker {
+  font-size: 16px;
+  letter-spacing: 0;
+}
+.fg h1,
+.fg h2 {
+  color: var(--text);
+  font: 500 clamp(35px, 3.45vw, 63px)/1.07 var(--face);
+  letter-spacing: -0.04em;
+  text-align: center;
+  margin: 14px 0 21px;
+}
+.fg .fg-welcome h1 {
+  font-size: clamp(52px, 5.45vw, 99px);
+  line-height: 1.03;
+  margin: 21px 0 14px;
+  font-weight: 440;
+}
+.fg .fg-welcome em {
+  color: var(--gold);
+  font-weight: 440;
+  font-style: italic;
+}
+.fg[dir="rtl"] :is(h1, h2, h1 em) {
+  font-family: FNaskh;
+  line-height: 1.5;
+  letter-spacing: 0;
+  font-style: normal;
+}
+.fg .fg-rule {
+  width: 100%;
+  margin: 19px auto;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+}
+.fg .fg-rule:before,
+.fg .fg-rule:after {
+  content: "";
+  height: 1px;
+  width: min(28%, 115px);
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+.fg .fg-rule:after {
+  transform: rotate(180deg);
+}
+.fg .fg-rule svg {
+  width: 27px;
+  height: 27px;
+}
+.fg p {
+  font-size: 17px;
+  line-height: 1.55;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.fg small {
+  display: block;
+  font: 400 14px/1.45 var(--sans);
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.fg .fg-line {
+  margin: 14px auto 24px;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  align-items: center;
+}
+.fg .fg-line button {
+  gap: 12px;
+  padding: 0;
+  color: var(--gold);
+}
+.fg .fg-line span {
+  font: 400 clamp(25px, 2.15vw, 39px)/1.65 FNaskh;
+  color: var(--text);
+}
+.fg .fg-line small {
+  font: 400 16px/1.45 var(--sans);
+  color: var(--gold);
+}
+.fg .fg-line p {
+  font: 400 clamp(18px, 1.5vw, 25px)/1.4 var(--face);
+  margin: 9px 0 0;
+}
+.fg .fg-welcome .fg-line {
+  margin-bottom: 33px;
+}
+.fg .fg-primary,
+.fg .fg-primary:disabled {
+  min-height: 56px;
+  padding: 14px 32px;
+  gap: 20px;
+  background: linear-gradient(110deg, #edb458, #ffe0a0 52%, #ecb257);
+  border: 1px solid #fbe3a2;
+  box-shadow:
+    inset 0 0 0 3px #fff9d543,
+    0 7px 25px #03091d54;
+  border-radius: 8px;
+  color: #101c34;
+  font-weight: 750;
+  font-size: 17px;
+  position: relative;
+  overflow: hidden;
+}
+.fg .fg-welcome .fg-primary {
+  min-width: 240px;
+}
+.fg .fg-primary:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    106deg,
+    transparent 33%,
+    #fffcda78 50%,
+    transparent 66%
+  );
+  transform: translateX(-100%);
+  animation: fg-gleam 6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes fg-gleam {
+  0%,
+  60% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+.fg .fg-under {
+  margin: 13px auto 0;
+  display: flex;
+  min-height: 42px;
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--line);
+}
+.fg .fg-intent {
+  width: min(40vw, 530px);
+}
+.fg .fg-input {
+  display: block;
+  text-align: start;
+  font-size: 14px;
+  font-weight: 650;
+  margin-bottom: 10px;
+}
+.fg textarea {
+  display: block;
+  resize: vertical;
+  min-height: 80px;
+  width: 100%;
+  padding: 13px 15px;
+  margin: 6px auto 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #030c2280;
+  color: inherit;
+  font: 400 17px/1.5 var(--sans);
+}
+.fg textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+.fg .fg-modes {
+  display: flex;
+  gap: 10px;
+  margin: 20px auto;
+}
+.fg .fg-modes button {
+  display: block;
+  flex: 1;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 13px 4px;
+  background: #061633a3;
+}
+.fg .fg-modes button[aria-pressed="true"] {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
+  background: #eab85320;
+  color: var(--gold);
+}
+.fg .fg-modes strong {
+  font-size: 16px;
+}
+.fg .fg-modes small {
+  margin-top: 4px;
+}
+.fg .fg-intent > .fg-audio {
+  margin-top: 14px;
+}
+.fg .fg-audio {
+  color: var(--gold);
+  min-height: 43px;
+  font-size: 15px;
+  padding: 7px 11px;
+}
+.fg .fg-audio[aria-pressed="true"] svg {
+  stroke-width: 3;
+  animation: fg-flame 1s linear infinite;
+}
+.fg .fg-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.fg[data-scene="deal"] .fg-art[data-art="offer"] {
+  left: 0;
+  bottom: auto;
+  height: 88svh;
+  background: #07162e;
+}
+.fg[data-scene="deal"] .fg-art :is(img, video) {
+  object-fit: cover;
+  object-position: 50% 22%;
+  max-width: 1420px;
+  margin: auto;
+}
+.fg[data-scene="deal"] .fg-art:after {
+  background:
+    linear-gradient(#040d2691, transparent 25%, transparent 47%, #07162e 84%),
+    linear-gradient(90deg, #07162e, transparent 25% 75%, #07162e);
+}
+.fg[data-scene="deal"] .fg-stage {
+  justify-content: flex-end;
+  align-items: center;
+  min-height: max(100svh, 660px);
+  padding: 0 0 max(21px, env(safe-area-inset-bottom));
+}
+.fg .fg-deal {
+  width: 100%;
+  text-align: center;
+  padding-top: max(41svh, 262px);
+}
+.fg .fg-table {
+  background: radial-gradient(ellipse, #030f2baf, transparent 70%);
+}
+.fg .fg-deal h1,
+.fg .fg-deal .fg-kicker {
+  text-shadow:
+    0 2px 6px #030b1d,
+    0 1px 26px #010a20,
+    0 1px 9px #030b1d;
+}
+.fg .fg-deal h1 {
+  font-size: clamp(32px, 3vw, 53px);
+  margin: 8px 0 0;
+}
+.fg .fg-fan {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  margin: 24px auto 43px;
+  perspective: 1100px;
+  isolation: isolate;
+}
+.fg button.fg-card {
+  position: relative;
+  flex: none;
+  width: clamp(83px, min(12vw, 17vh), 172px);
+  aspect-ratio: 2/3;
+  margin-inline: -0.38vw;
+  border-radius: 9%;
+  transform-origin: 50% 95%;
+  transform: translateY(var(--h)) rotate(var(--r));
+  animation: fg-deal 0.77s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  animation-delay: calc(0.16s + var(--n) * 0.095s);
+  perspective: 1200px;
+}
+.fg .fg-faces {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.72s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.fg .fg-faces i,
+.fg .fg-faces b {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backface-visibility: hidden;
+  border-radius: 8%;
+  box-shadow:
+    0 4px 5px #0009,
+    0 13px 26px #0008,
+    0 0 0 1px #f5c871;
+  overflow: hidden;
+}
+.fg .fg-faces i {
+  background: #08132a url("../assets/art/oracle-book/card-back.avif") center/cover;
+}
+.fg .fg-faces b {
+  transform: rotateY(180deg);
+  flex-direction: column;
+  gap: 9%;
+  color: #f4c36c;
+  font: 450 clamp(17px, 2vw, 26px)/1 var(--face);
+  background: radial-gradient(ellipse, #ae454b, #4c152e);
+  outline: 3px double #f9da8a;
+  outline-offset: -6px;
+}
+.fg .fg-faces .fg-seal {
+  width: 63%;
+  height: auto;
+}
+.fg .fg-card[aria-pressed="true"] .fg-faces {
+  transform: translateY(-15px) rotateY(180deg);
+}
+.fg .fg-card.fg-flight .fg-faces {
+  transition-delay: 0.49s;
+}
+.fg .fg-flight > .fg-bird {
+  position: absolute;
+  top: -27px;
+  left: 22%;
+  width: 58%;
+  height: auto;
+  fill: #557d56;
+  color: #fff1bb;
+  animation: fg-bird 1.5s both;
+}
+@keyframes fg-bird {
+  from {
+    transform: translate(-28vw, -47vh) rotate(-17deg);
+  }
+  40%,
+  64% {
+    transform: translate(0, 0) rotate(6deg);
+    opacity: 1;
+  }
+  to {
+    transform: translate(28vw, -27vh);
+    opacity: 0;
+  }
+}
+@keyframes fg-deal {
+  0% {
+    transform: translate(calc(-89% * var(--p)), -14vh) rotate(-12deg)
+      scale(0.33);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+}
+.fg .fg-wait .fg-seal {
+  width: 100px;
+  height: 100px;
+  animation: fg-wheel 9s linear infinite;
+}
+@keyframes fg-wheel {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.fg .fg-paper {
+  --text: #212338;
+  --muted: #52596a;
+  --gold: #90421f;
+  --line: #b8894869;
+  width: min(54vw, 730px);
+  background: linear-gradient(110deg, #fffbee, #f9efd9);
+  color: var(--text);
+  padding: clamp(28px, 3.1vw, 56px);
+  border: 1px solid #edc37c;
+  border-radius: 18px;
+  box-shadow:
+    0 19px 65px #0006,
+    inset 0 0 0 7px #f9e9cb,
+    inset 0 0 0 8px #b98949aa,
+    inset 0 0 0 11px #fff7e1,
+    inset 0 0 0 12px #bb904b55;
+  animation: fg-page 0.6s ease-out both;
+  overflow-wrap: anywhere;
+}
+.fg[data-night="true"] .fg-paper {
+  --text: #fff1cc;
+  --muted: #c3ccdc;
+  --line: #f9cd7d59;
+  --gold: #f7cb78;
+  background: linear-gradient(135deg, #122748, #0a1a30);
+  box-shadow:
+    0 20px 60px #0008,
+    inset 0 0 0 7px #10213e,
+    inset 0 0 0 9px #ba8e4955;
+}
+@keyframes fg-page {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.fg .fg-paper h1 {
+  font-size: clamp(33px, 3.1vw, 54px);
+  margin: 12px 0 22px;
+}
+.fg .fg-paper h2 {
+  font-size: 24px;
+  text-align: start;
+  color: var(--gold);
+  letter-spacing: -0.015em;
+  margin: 28px 0 9px;
+}
+.fg .fg-paper .fg-primary {
+  box-shadow:
+    inset 0 0 0 3px #fff9d543,
+    0 3px 10px #4e28052b;
+  border-color: #d9aa58;
+}
+.fg .fg-paper p,
+.fg .fg-paper blockquote {
+  font: 400 clamp(19px, 1.47vw, 23px)/1.57 var(--face);
+  margin: 12px 0;
+  white-space: pre-wrap;
+}
+.fg .fg-paper blockquote {
+  border-inline-start: 3px solid var(--gold);
+  color: var(--gold);
+  font-style: italic;
+  padding-inline-start: 16px;
+}
+.fg .fg-paper [dir="auto"]:dir(rtl),
+.fg[dir="rtl"] .fg-paper p {
+  font-style: normal;
+  line-height: 1.95;
+  font-size: 23px;
+}
+.fg .fg-paper form,
+.fg .fg-paper .fg-share,
+.fg .fg-paper .fg-line {
+  text-align: center;
+}
+.fg .fg-paper textarea {
+  background: #bd904911;
+  border-color: #b58954;
+}
+.fg .fg-paper form .fg-tools {
+  margin-top: 15px;
+}
+.fg .fg-paper .fg-line p {
+  margin: 3px 0;
+  font-size: 19px;
+}
+.fg .fg-paper > small {
+  text-align: center;
+  margin: 10px 0 0;
+}
+.fg .fg-verse {
+  text-align: center;
+}
+.fg .fg-hemistich {
+  margin: 10px auto;
+}
+.fg .fg-hemistich b {
+  display: block;
+  color: var(--gold);
+  font: 400 clamp(25px, 2.08vw, 35px)/1.55 FNaskh;
+}
+.fg .fg-hemistich span {
+  display: block;
+  color: var(--muted);
+  font: 500 16px/1.38 var(--sans);
+}
+.fg .fg-hemistich p,
+.fg[dir="rtl"] .fg-hemistich p {
+  font: 400 18px/1.4 var(--face);
+  margin: 4px 0;
+}
+.fg .fg-verse .fg-rule {
+  margin: 10px auto;
+}
+.fg .fg-verse .fg-rule svg {
+  width: 20px;
+  height: 20px;
+}
+.fg .fg-paper details {
+  border-top: 1px solid var(--line);
+  padding: 2px 0;
+}
+.fg .fg-folds,
+.fg .fg-words {
+  border-bottom: 1px solid var(--line);
+  margin: 12px 0 23px;
+}
+.fg .fg-paper summary {
+  color: var(--gold);
+  font-size: 16px;
+  font-weight: 650;
+  padding: 10px 4px;
+}
+.fg .fg-words div {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.35fr;
+  align-items: center;
+  text-align: start;
+  gap: 10px;
+  font-size: 16px;
+  padding: 5px;
+}
+.fg .fg-words b {
+  font: 400 23px FNaskh;
+  text-align: start;
+  color: var(--gold);
+}
+.fg .fg-share {
+  margin: 21px 0 14px;
+  border-block: 1px solid var(--line);
+  padding: 10px 0 17px;
+}
+.fg .fg-goodbye {
+  text-align: center;
+}
+.fg .fg-goodbye .fg-tools {
+  margin: 22px 0 5px;
+}
+.fg .fg-goodbye blockquote {
+  text-align: start;
+}
+.fg[data-scene="shelf"] .fg-stage {
+  align-items: center;
+}
+.fg[data-scene="shelf"] .fg-paper {
+  align-self: center;
+  width: min(100%, 730px);
+}
+.fg .fg-entry {
+  display: flex;
+  width: 100%;
+  text-align: start;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 15px 2px;
+  font-size: 18px;
+}
+.fg .fg-entry small {
+  margin-bottom: 3px;
+}
+.fg .fg-status:not(:empty) {
+  position: fixed;
+  inset: auto 5% max(7%, env(safe-area-inset-bottom));
+  margin: auto;
+  width: fit-content;
+  padding: 12px 18px;
+  border-radius: 12px;
+  z-index: 9;
+  background: #07162ef5;
+  color: #fff2c8;
+  text-align: center;
+  box-shadow: 0 3px 14px #0008;
+  border: 1px solid #c58c42;
+}
+.fg-ink {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 9999;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .fg .fg-bar :is(a, button):hover {
+    background: #133658;
+    border-color: #f7ce84;
+  }
+  .fg .fg-primary:enabled:hover {
+    transform: translateY(-2px);
+    background: #ffe2a3;
+  }
+  .fg .fg-audio:hover,
+  .fg .fg-entry:hover,
+  .fg .fg-under:hover {
+    background: #c7903a1a;
+    border-radius: 9px;
+  }
+  .fg .fg-card:enabled:hover,
+  .fg .fg-card:focus-visible {
+    transform: translateY(calc(var(--h) - 16px)) rotate(var(--r)) scale(1.045);
+    z-index: 8;
+  }
+}
+@media (min-width: 1800px) {
+  .fg .fg-art[data-art="offer"] {
+    left: 32%;
+  }
+}
+@media (max-width: 1030px) and (min-width: 801px) {
+  .fg .fg-art[data-art="offer"] {
+    left: 32%;
+  }
+  .fg .fg-stage {
+    padding-inline: 4vw;
+  }
+  .fg .fg-copy {
+    width: 44vw;
+  }
+  .fg .fg-paper {
+    width: 57vw;
+  }
+  .fg .fg-art[data-art="portrait"] :is(img, video) {
+    object-position: 60% 50%;
+  }
+}
+@media (max-width: 800px) {
+  .fg .fg-bar {
+    padding: calc(12px + env(safe-area-inset-top)) 13px 0;
+    gap: 5px;
+  }
+  .fg .fg-bar > div {
+    gap: 5px;
+  }
+  .fg .fg-bar :is(a, button),
+  .fg .fg-bar .fg-small {
+    min-height: 40px;
+    height: 40px;
+    padding: 0 10px;
+    gap: 5px;
+    font-size: 14px;
+  }
+  .fg .fg-bar :is(.fg-small, .fg-journal) {
+    width: 40px;
+    padding: 0;
+  }
+  .fg .fg-journal span {
+    display: none;
+  }
+  .fg .fg-brand {
+    gap: 5px;
+    text-shadow: 0 1px 4px #040e24;
+  }
+  .fg .fg-brand .fg-seal {
+    width: 26px;
+    height: 26px;
+  }
+  .fg .fg-brand b {
+    font-size: 23px;
+  }
+  .fg .fg-art,
+  .fg .fg-art[data-art="offer"],
+  .fg[data-scene="deal"] .fg-art[data-art="offer"] {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    top: 0;
+    height: calc(var(--picture) + env(safe-area-inset-top));
+    overflow: hidden;
+  }
+  .fg {
+    --picture: clamp(292px, 49svh, 590px);
+  }
+  .fg[data-scene="welcome"] {
+    --picture: clamp(330px, 55svh, 610px);
+  }
+  .fg[data-scene="deal"] {
+    --picture: clamp(340px, 57svh, 620px);
+  }
+  .fg:is(
+    [data-scene="intention"],
+    [data-scene="reading"],
+    [data-scene="poem"],
+    [data-scene="waiting"],
+    [data-scene="ending"],
+    [data-scene="gone"]
+  ) {
+    --picture: clamp(252px, 37svh, 450px);
+  }
+  .fg .fg-art :is(img, video),
+  .fg[data-scene="deal"] .fg-art :is(img, video) {
+    height: 100%;
+    object-position: 49% 18%;
+    object-fit: cover;
+    padding-top: calc(29px + env(safe-area-inset-top));
+  }
+  .fg .fg-art[data-art="portrait"] :is(img, video) {
+    object-position: 78% 30%;
+  }
+  .fg .fg-art[data-art="garden"] :is(img, video) {
+    object-position: 63% 57%;
+  }
+  .fg .fg-art:after,
+  .fg .fg-art[data-art="portrait"]:after,
+  .fg .fg-art[data-art="garden"]:after,
+  .fg[data-scene="deal"] .fg-art:after {
+    background: linear-gradient(
+      var(--navy) 0,
+      #07162e85 12%,
+      transparent 29%,
+      transparent 60%,
+      var(--navy) 100%
+    );
+  }
+  .fg .fg-stage,
+  .fg[data-scene="deal"] .fg-stage {
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100svh;
+    padding: calc(var(--picture) - 58px + env(safe-area-inset-top)) 16px
+      calc(28px + env(safe-area-inset-bottom));
+  }
+  .fg .fg-copy,
+  .fg[dir="rtl"] .fg-copy,
+  .fg .fg-paper,
+  .fg[dir="rtl"] .fg-paper {
+    width: min(100%, 560px);
+    align-self: center;
+  }
+  .fg h1 {
+    margin: 9px auto 14px;
+    font-size: 35px;
+  }
+  .fg .fg-welcome h1 {
+    font-size: clamp(37px, 8vw, 59px);
+    margin: 10px -4px;
+    line-height: 1.14;
+  }
+  .fg .fg-welcome h1 br {
+    display: none;
+  }
+  .fg .fg-welcome h1 br:after {
+    content: " ";
+  }
+  .fg .fg-welcome .fg-rule {
+    margin: 10px auto;
+  }
+  .fg .fg-line,
+  .fg .fg-welcome .fg-line {
+    margin: 10px auto 19px;
+  }
+  .fg .fg-line button {
+    gap: 6px;
+  }
+  .fg .fg-line span {
+    font-size: clamp(22px, 6vw, 30px);
+  }
+  .fg .fg-line small {
+    font-size: 15px;
+  }
+  .fg .fg-line p {
+    font-size: 19px;
+    margin-top: 4px;
+  }
+  .fg .fg-primary {
+    font-size: 16px;
+    min-height: 52px;
+    padding: 14px 22px;
+  }
+  .fg .fg-under {
+    margin-top: 7px;
+  }
+  .fg .fg-kicker {
+    font-size: 11px;
+    letter-spacing: 0.16em;
+  }
+  .fg .fg-modes {
+    margin: 15px auto;
+  }
+  .fg .fg-modes small {
+    font-size: 13px;
+  }
+  .fg[data-scene="deal"] .fg-stage {
+    padding-inline: 0;
+    padding-top: calc(var(--picture) - 82px + env(safe-area-inset-top));
+  }
+  .fg .fg-deal {
+    padding-top: 0;
+  }
+  .fg .fg-fan {
+    margin: 33px auto 52px;
+  }
+  .fg .fg-deal h1 {
+    font-size: clamp(26px, 6.9vw, 38px);
+  }
+  .fg button.fg-card {
+    width: 17.3vw;
+    margin-inline: -2.45vw;
+    max-width: 139px;
+  }
+  .fg .fg-tools {
+    gap: 6px;
+  }
+  .fg .fg-audio {
+    font-size: 14px;
+    padding: 8px;
+    gap: 6px;
+  }
+  .fg .fg-paper {
+    padding: 27px 23px;
+  }
+  .fg .fg-paper h1 {
+    font-size: 32px;
+  }
+  .fg .fg-paper p,
+  .fg .fg-paper blockquote {
+    font-size: 19px;
+  }
+  .fg .fg-hemistich b {
+    font-size: 24px;
+  }
+  .fg .fg-hemistich p,
+  .fg[dir="rtl"] .fg-hemistich p {
+    font-size: 17px;
+  }
+  .fg .fg-hemistich span {
+    font-size: 15px;
+  }
+  .fg[data-scene="shelf"] .fg-stage {
+    padding-top: calc(82px + env(safe-area-inset-top));
+  }
+  .fg[data-scene="shelf"] .fg-art {
+    position: fixed;
+    height: 100%;
+  }
+  .fg .fg-goodbye .fg-tools {
+    flex-direction: column;
+  }
+}
+@media (max-width: 365px) {
+  .fg .fg-bar {
+    padding-inline: 7px;
+  }
+  .fg .fg-bar .fg-small,
+  .fg .fg-bar .fg-journal {
+    width: 36px;
+    height: 38px;
+    min-height: 38px;
+  }
+  .fg .fg-brand .fg-seal {
+    display: none;
+  }
+  .fg .fg-welcome h1 {
+    font-size: 33px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fg *,
+  .fg *:before,
+  .fg *:after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.fg .fg-welcome h1,
+.fg .fg-line p,
+.fg .fg-line span {
+  text-wrap: balance;
+}
+@media (max-width: 500px) {
+  .fg .fg-line span {
+    font-size: clamp(18px, 5.35vw, 25px);
+  }
+  .fg .fg-line small {
+    font-size: 14px;
+  }
+  .fg .fg-line p {
+    font-size: 17px;
+  }
+  .fg .fg-welcome h1 {
+    font-size: clamp(33px, 9vw, 42px);
+  }
+  .fg .fg-welcome h1 br {
+    display: block;
+  }
+  .fg .fg-welcome h1 br:after {
+    content: none;
+  }
+  .fg .fg-welcome .fg-line {
+    margin-bottom: 15px;
+  }
+  .fg .fg-deal .fg-fan {
+    transform: scale(0.93);
+  }
+  .fg .fg-welcome .fg-rule {
+    margin-block: 7px;
+  }
+}
+
+.fg .fg-suggest {
+  color: var(--gold);
+  text-align: start;
+  font-weight: 500;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  padding: 11px 13px;
+  margin-bottom: 12px;
+}
+.fg .fg-suggest[hidden] {
+  display: none;
+}
+.fg .fg-words p {
+  font-size: 17px;
+  line-height: 1.55;
+}
+.fg .fg-words div {
+  border-top: 1px solid var(--line);
+}
+.fg .fg-words div b {
+  text-align: center;
+}
+.fg .fg-modes small {
+  font-weight: 400;
+}
+@media (max-height: 750px) and (max-width: 800px) {
+  .fg[data-scene="welcome"] {
+    --picture: clamp(268px, 51svh, 394px);
+  }
+}
+@media (min-width: 801px) and (max-height: 740px) {
+  .fg .fg-stage {
+    padding-top: 79px;
+  }
+}
+
+/* The drawing table */
+.fg .fg-table {
+  position: relative;
+  max-width: 1440px;
+  margin: auto;
+  isolation: isolate;
+}
+.fg .fg-table:before {
+  content: "";
+  position: absolute;
+  inset: 24% 0 -12%;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    linear-gradient(#08152d3d, #07162eff),
+    url("../assets/art/oracle-book/carpet.svg") center 2px/158px 158px;
+  mask-image: linear-gradient(transparent, #000 34%, #000 80%, transparent);
+  opacity: 0.79;
+}
+.fg .fg-fan .fg-card {
+  animation: none;
+}
+.fg .fg-cascade {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow: visible;
+}
+.fg .fg-cascade i,
+.fg .fg-stock {
+  display: block;
+  background: #0e2240 url("../assets/art/oracle-book/card-back.avif") center/cover;
+  aspect-ratio: 2/3;
+  box-shadow:
+    0 1px 1px #deb25a,
+    0 3px 6px #020915b5,
+    0 11px 18px #01061d45;
+  border-radius: 7%;
+}
+.fg .fg-cascade i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+  outline: 1px solid #dfb36e;
+}
+.fg .fg-stock {
+  width: 24px;
+  transform: rotate(5deg);
+  border: 1px solid #d3ab65;
+  box-shadow:
+    1px 2px #10223b,
+    2px 3px #e7b965,
+    3px 5px #10223b,
+    4px 6px #b99154;
+  margin-right: 7px;
+}
+.fg .fg-shuffle-tools {
+  display: none;
+  position: absolute;
+  inset: auto 0 0;
+  justify-content: center;
+  z-index: 10;
+}
+.fg .fg-shuffle-tools button,
+.fg .fg-reshuffle {
+  color: #ffe7ae;
+  min-height: 44px;
+  padding: 4px 12px;
+  font-size: 14px;
+}
+.fg .fg-reshuffle[hidden] {
+  display: none;
+}
+.fg .fg-shuffle-tools button {
+  border: 1px solid #e2c28877;
+  border-radius: 32px;
+  background: #041126bd;
+}
+.fg .fg-mixing .fg-shuffle-tools {
+  display: flex;
+}
+.fg .fg-mixing :is(.fg-fan, .fg-tools) {
+  visibility: hidden;
+}
+.fg .fg-deal .fg-tools {
+  min-height: 48px;
+  direction: ltr;
+}
+.fg .fg-deal .fg-kicker {
+  font-size: 13px;
+}
+.fg .fg-faces b {
+  outline-offset: -4px;
+  outline: 1px solid #f9da8a;
+}
+.fg .fg-artwork {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  background-color: #15263b;
+  aspect-ratio: 2/3;
+  background-size: 406.35% 406.35%;
+  background-repeat: no-repeat;
+  border-radius: 6%;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 0 1.5px #ffe5a6,
+    0 0 0 1px #8d6028,
+    0 10px 16px #220a0538;
+}
+.fg .fg-artwork:after {
+  content: "";
+  position: absolute;
+  inset: 3%;
+  border: 1px solid #ffdc8eaa;
+  border-radius: 5%;
+  box-shadow: 0 0 0 3px #27151a42;
+  pointer-events: none;
+}
+.fg .fg-faces b .fg-artwork {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  box-shadow: none;
+}
+.fg .fg-faces b em {
+  position: absolute;
+  bottom: 5%;
+  width: 26%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid #ffe7ac;
+  color: #fff2ce;
+  background: #06122fd9;
+  font-style: normal;
+  font-size: clamp(10px, 1.2vw, 18px);
+}
+.fg .fg-extra {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 13px;
+  gap: 12px;
+}
+.fg .fg-extra button {
+  min-height: 43px;
+  color: var(--gold);
+  padding: 0 5px;
+  font-size: 15px;
+}
+.fg .fg-welcome .fg-under {
+  margin-top: 0;
+}
+.fg .fg-display {
+  display: grid;
+  grid-template-columns: minmax(124px, 42%) 1fr;
+  align-items: center;
+  gap: 6%;
+  text-align: center;
+  margin: 0 auto 24px;
+}
+.fg .fg-display .fg-paint,
+.fg .fg-paint .fg-artwork {
+  width: 100%;
+}
+.fg .fg-paint {
+  transition: transform 0.28s;
+}
+.fg .fg-paint:hover {
+  transform: translateY(-3px);
+}
+.fg .fg-paint .fg-artwork:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 36%,
+    #fff5ba66 50%,
+    transparent 64%
+  );
+  animation: fg-shine 1.6s 0.12s both;
+}
+@keyframes fg-shine {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(120%);
+  }
+}
+.fg .fg-display h1 {
+  font-size: clamp(30px, 3.05vw, 48px);
+  margin: 14px 0;
+  text-wrap: balance;
+}
+.fg .fg-display .fg-kicker {
+  font-size: 11px;
+}
+.fg .fg-display [lang="fa"] {
+  font: 400 clamp(25px, 2vw, 33px)/1.7 FNaskh;
+  color: var(--gold);
+}
+.fg .fg-display .fg-rule {
+  margin: 8px auto;
+}
+.fg .fg-display .fg-rule svg {
+  width: 22px;
+  height: auto;
+}
+.fg .fg-echo {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  align-items: stretch;
+  margin: 22px auto 18px;
+}
+.fg .fg-echo button {
+  flex-direction: column;
+  min-width: 0;
+  width: 33.3%;
+  font-size: 14px;
+  justify-content: start;
+}
+.fg .fg-echo .fg-artwork {
+  width: min(98%, 118px);
+}
+.fg .fg-echo button:only-child {
+  width: 100%;
+  flex-flow: row wrap;
+  justify-content: center;
+  gap: 20px;
+}
+.fg .fg-echo button:only-child .fg-artwork {
+  width: 96px;
+}
+.fg .fg-echo b {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gold);
+}
+.fg .fg-echo b span {
+  display: block;
+  font: 400 23px FNaskh;
+  color: var(--text);
+}
+.fg .fg-echo b small {
+  font-size: 13px;
+}
+.fg .fg-echo .fg-paint:hover b {
+  text-decoration: underline;
+}
+.fg .fg-paper .fg-hemistich {
+  padding-block: 5px;
+}
+.fg .fg-hemistich button.fg-audio {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  min-width: 48px;
+  margin: auto;
+  padding: 0 3px;
+}
+.fg .fg-hemistich button.fg-audio svg {
+  width: 16px;
+  height: 16px;
+  opacity: 0.68;
+}
+.fg .fg-hemistich button.fg-audio[aria-pressed="true"] {
+  background: #efa53624;
+  border-radius: 7px;
+}
+.fg .fg-hemistich .fg-audio b {
+  display: block;
+}
+.fg .fg-hemistich span {
+  margin: auto;
+}
+.fg .fg-paper .fg-cite {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding: 8px 0 0;
+}
+.fg .fg-cite button,
+.fg .fg-mark {
+  color: var(--gold);
+  min-height: 43px;
+  padding-inline: 5px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 14px;
+}
+.fg .fg-plate-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  direction: ltr;
+}
+.fg .fg-plate-row .fg-artwork {
+  width: 36px;
+  border-radius: 4px;
+  box-shadow: 0 3px 6px #08152d22;
+}
+.fg .fg-entry {
+  justify-content: flex-start;
+}
+.fg .fg-entry > svg {
+  margin-inline-start: auto;
+}
+.fg .fg-plate-row .fg-artwork:not(:first-child) {
+  margin-left: -16px;
+}
+.fg .fg-gallery {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px 13px;
+  margin: 30px auto;
+}
+.fg .fg-gallery button {
+  flex-direction: column;
+  justify-content: flex-start;
+}
+.fg .fg-gallery button .fg-artwork {
+  width: 100%;
+}
+.fg .fg-gallery button span:last-child {
+  font-size: 15px;
+  line-height: 1.35;
+}
+.fg .fg-portrait {
+  width: min(86%, 330px);
+  margin: 5px auto 27px;
+}
+.fg .fg-view .fg-tools {
+  justify-content: space-between;
+}
+.fg .fg-view {
+  position: relative;
+}
+.fg .fg-view > h1 {
+  margin: 14px 0;
+}
+.fg .fg-view .fg-caption {
+  margin: 10px auto 24px;
+  text-align: center;
+  max-width: 36ch;
+  font-style: italic;
+  text-wrap: balance;
+}
+.fg .fg-center {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  align-items: center;
+}
+.fg .fg-center .fg-audio {
+  margin: 0;
+}
+.fg .fg-paper .fg-center + .fg-verse,
+.fg .fg-verse {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.fg .fg-tools.fg-below {
+  margin: 10px auto 0;
+}
+.fg .fg-story .fg-share .fg-tools .fg-audio {
+  padding-inline: 5px;
+}
+.fg .fg-ask-fail {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: center;
+}
+@media (max-width: 800px) {
+  .fg .fg-table:before {
+    background-size:
+      auto,
+      104px 104px;
+  }
+  .fg .fg-deal .fg-tools {
+    gap: 7px 3px;
+    min-height: 54px;
+    max-width: 500px;
+    margin: auto;
+  }
+  .fg .fg-deal .fg-tools button {
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+  .fg .fg-stock {
+    width: 18px;
+  }
+  .fg .fg-deal .fg-tools .fg-count {
+    font-size: 14px;
+  }
+  .fg .fg-deal .fg-kicker {
+    font-size: 11px;
+  }
+  .fg .fg-deal .fg-fan {
+    min-height: 103px;
+  }
+  .fg .fg-gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 17px 9px;
+  }
+  .fg .fg-gallery button span:last-child {
+    font-size: 13px;
+  }
+  .fg .fg-display {
+    gap: 13px;
+    grid-template-columns: 45% 1fr;
+  }
+  .fg .fg-display h1 {
+    font-size: clamp(23px, 6.35vw, 32px);
+    margin: 9px 0;
+  }
+  .fg .fg-display .fg-kicker {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+  .fg .fg-display [lang="fa"] {
+    font-size: 21px;
+  }
+  .fg .fg-display .fg-rule {
+    margin: 4px auto;
+  }
+  .fg .fg-display .fg-rule svg {
+    width: 17px;
+  }
+  .fg .fg-extra {
+    margin-top: 9px;
+    gap: 10px;
+  }
+  .fg .fg-extra button {
+    font-size: 14px;
+  }
+  .fg .fg-echo b {
+    font-size: 13px;
+  }
+  .fg .fg-echo b span {
+    font-size: 21px;
+  }
+  .fg .fg-echo b small {
+    font-size: 12px;
+  }
+  .fg .fg-plate-row .fg-artwork {
+    width: 32px;
+  }
+  .fg .fg-plate-row .fg-artwork:not(:first-child) {
+    margin-left: -25px;
+  }
+  .fg .fg-plate-row {
+    margin-inline-end: 5px;
+  }
+}
+@media (max-width: 415px) {
+  .fg .fg-deal .fg-tools [data-fal="audio/choose"] {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .fg .fg-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fg .fg-extra button {
+    font-size: 13px;
+  }
+}
+
+.fg .fg-find {
+  display: block;
+  font-weight: 600;
+  font-size: 15px;
+  margin: 25px 0 12px;
+}
+.fg .fg-find input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--line);
+  padding: 13px 14px;
+  border-radius: 10px;
+  font: 400 17px var(--sans);
+}
+.fg .fg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+.fg .fg-chips button {
+  min-height: 39px;
+  padding: 5px 13px;
+  border-radius: 30px;
+  border: 1px solid var(--line);
+}
+.fg .fg-chips button[aria-pressed="true"],
+.fg .fg-directory .fg-audio[aria-pressed="true"],
+.fg .fg-bookpage .fg-audio[aria-pressed="true"] {
+  background: #c7893826;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+.fg .fg-results {
+  margin-top: 22px;
+  text-align: center;
+}
+.fg .fg-results > small {
+  margin-bottom: 10px;
+}
+.fg .fg-results .fg-index-row {
+  display: grid;
+  grid-template-columns: 3em 1fr auto;
+  width: 100%;
+  text-align: center;
+  border-top: 1px solid var(--line);
+  padding: 17px 0;
+  gap: 10px;
+}
+.fg .fg-index-row span[lang="fa"] {
+  font: 400 clamp(21px, 2.3vw, 27px)/1.55 FNaskh;
+}
+.fg .fg-index-row b {
+  font-weight: 500;
+  font-family: var(--face);
+  color: var(--gold);
+  font-size: 19px;
+}
+.fg .fg-index-row:hover {
+  background: #bd823510;
+}
+.fg .fg-bayt {
+  text-align: center;
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.fg .fg-bayt:first-of-type {
+  margin-top: 16px;
+}
+.fg .fg-bayt .fg-hemistich {
+  margin: 0;
+}
+.fg .fg-thumb .fg-artwork {
+  width: 68px;
+}
+.fg .fg-gloss {
+  margin: 9px auto;
+  padding: 17px 18px 9px;
+  border-radius: 10px;
+  background: #c4853912;
+}
+.fg .fg-gloss p {
+  font-size: 17px;
+}
+.fg .fg-lit {
+  border-radius: 9px;
+  background: #dda43323;
+}
+.fg .fg-bayt .fg-audio {
+  margin: auto;
+  max-width: 100%;
+}
+.fg .fg-bayt .fg-audio b {
+  line-height: 1.65;
+}
+.fg .fg-bookpage a.fg-mark {
+  text-decoration: underline;
+  display: inline-flex;
+  align-items: center;
+  color: var(--gold);
+}
+.fg .fg-view .fg-portrait {
+  box-shadow: 0 5px 16px #28130a36 !important;
+}
+.fg .fg-bayt .fg-mark:disabled {
+  opacity: 0.72;
+}
+@media (max-width: 550px) {
+  .fg .fg-directory,
+  .fg .fg-bookpage {
+    padding-inline: 21px;
+  }
+  .fg .fg-index-row small {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .fg .fg-results .fg-index-row {
+    grid-template-columns: 2em 1fr 1em;
+    gap: 6px;
+  }
+  .fg .fg-index-row b {
+    font-size: 16px;
+  }
+  .fg .fg-chips button {
+    font-size: 14px;
+  }
+  .fg .fg-extra .fg-icon {
+    width: 16px;
+  }
+}
+
+.fg .fg-card[aria-pressed="true"] {
+  z-index: 5;
+}
+.fg .fg-portrait {
+  border-radius: 6%;
+}
+.fg .fg-portrait > .fg-artwork {
+  width: 100%;
+}
+.fg .fg-cite button {
+  text-decoration-thickness: 1px;
+}
+.fg .fg-bookpage .fg-hemistich {
+  overflow-wrap: anywhere;
+}
+.fg .fg-bookpage .fg-hemistich b {
+  white-space: normal;
+}
+.fg .fg-cascade {
+  overflow: visible;
+}
+.fg .fg-under {
+  margin-top: 9px;
+}
+.fg .fg-inner[hidden] {
+  display: none;
+}
+
+.fg .fg-season {
+  display: flex;
+  gap: 9px;
+  margin: 20px auto 8px;
+  max-width: 420px;
+}
+.fg .fg-season button {
+  isolation: isolate;
+  position: relative;
+  flex: 1;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #ffdc8c66;
+  min-height: 68px;
+  color: #fff7dd;
+  align-items: flex-end;
+  background:
+    linear-gradient(transparent 15%, #06132dde),
+    var(--scene) 62% 50% / cover;
+  padding: 10px 4px 7px;
+  text-shadow: 0 1px 4px #000;
+}
+.fg .fg-season button[aria-pressed="true"] {
+  border: 2px solid #ffdc8c;
+  color: #ffdc8c;
+  box-shadow: 0 1px 14px #ffdc8c30;
+}
+.fg .fg-circle {
+  color: var(--gold);
+  min-height: 43px;
+  border: 1px solid var(--line);
+  border-radius: 25px;
+  padding: 7px 24px;
+  margin-top: 8px;
+}
+.fg .fg-circle-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  font-weight: 700;
+  color: var(--gold);
+  cursor: default;
+}
+.fg .fg-circle-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+.fg .fg-circle-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(236, 198, 114, 0.52);
+  background: transparent;
+}
+.fg .fg-circle-dots i.done {
+  background: rgba(236, 198, 114, 0.5);
+  border-color: #ecc672;
+}
+.fg .fg-circle-dots i.now {
+  background: #ffdc8c;
+  border-color: #ffdc8c;
+  box-shadow: 0 0 10px rgba(255, 220, 140, 0.65);
+  transform: scale(1.2);
+}
+.fg .fg-circle-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0 14px;
+}
+.fg .fg-circle-sizes span {
+  font: 500 13px/1 var(--sans);
+  color: var(--muted);
+  margin-inline-end: 4px;
+}
+.fg .fg-circle-sizes button[aria-pressed="true"] {
+  background: rgba(236, 198, 114, 0.24);
+  border-color: #ffdc8c;
+  color: #ffdc8c;
+}
+.fg .fg-circle-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0 20px;
+}
+.fg .fg-circle-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(16, 30, 50, 0.08);
+  text-align: start;
+}
+.fg .fg-circle-row strong {
+  display: block;
+  font-size: 16px;
+  margin: 2px 0;
+}
+.fg .fg-circle-row p {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.88;
+}
+.fg .fg-under {
+  margin-inline: 10px;
+}
+.fg[data-season="yalda"] .fg-dust i {
+  background: #fff4ee;
+  box-shadow: 0 0 7px #d7f6ff;
+  scale: 1.35;
+}
+.fg[data-season="nowruz"] .fg-dust i {
+  background: #ffb7c1;
+  border-radius: 80% 0 80% 35%;
+  scale: 1.7;
+}
+.fg .fg-credit {
+  display: block;
+  text-align: center;
+  margin: 6px 0;
+  font: 400 14px/1.75 var(--sans);
+  color: var(--muted);
+}
+.fg .fg-credit a {
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.fg .fg-player {
+  padding: 10px 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #b69c6412;
+  margin: 10px 0 18px;
+}
+.fg .fg-player .fg-center {
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-block: 4px;
+}
+.fg .fg-player input {
+  width: 94%;
+  accent-color: #bd8b41;
+  display: block;
+  margin: 8px auto;
+  height: 24px;
+  cursor: pointer;
+}
+.fg .fg-player small {
+  font-size: 14px;
+  line-height: 1.7;
+}
+.fg .fg-player .fg-audio {
+  font-size: 15px;
+  min-height: 42px;
+  padding: 6px 9px;
+}
+.fg .fg-hemistich {
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease;
+  border-radius: 9px;
+  scroll-margin-block: 94px;
+}
+.fg .fg-hemistich.is-reading {
+  background: #dba74130;
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+.fg .fg-bookpage .fg-illumination {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 auto 16px;
+  color: var(--muted);
+  max-width: 95%;
+}
+.fg .fg-illumination .fg-artwork {
+  width: clamp(119px, 28vw, 182px);
+  display: block;
+  aspect-ratio: 2/3;
+  margin: 3px auto 6px;
+}
+.fg .fg-study-art .fg-artwork {
+  display: block;
+  width: min(100%, 370px, 44svh);
+  margin: 0 auto;
+  aspect-ratio: 2/3;
+}
+.fg .fg-study-art b {
+  display: block;
+  font: 400 27px/1.7 FNaskh;
+}
+.fg .fg-results .fg-index-row {
+  align-items: center;
+}
+.fg .fg-results .fg-index-row b {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.fg .fg-index-row .fg-artwork {
+  display: block;
+  width: 42px;
+  aspect-ratio: 2/3;
+  flex: none;
+}
+.fg .fg-index-row .fg-artwork:after {
+  display: none;
+}
+.fg .fg-bookpage .fg-hemistich button {
+  width: 100%;
+  justify-content: center;
+}
+@media (max-width: 460px) {
+  .fg .fg-player {
+    padding-inline: 4px;
+  }
+  .fg .fg-player .fg-audio {
+    font-size: 14px;
+    padding: 5px 6px;
+  }
+  .fg[dir="rtl"] .fg-bar button {
+    font-size: 14px;
+  }
+  .fg .fg-season {
+    margin-top: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fg .fg-hemistich {
+    transition: none;
+  }
+}
+.fg .fg-view-switch {
+  display: flex;
+  justify-content: center;
+  margin: 12px auto;
+  max-width: 320px;
+  border-radius: 25px;
+  border: 1px solid var(--line);
+  padding: 3px;
+}
+.fg .fg-view-switch button {
+  flex: 1;
+  min-height: 39px;
+  border-radius: 22px;
+  padding: 4px 10px;
+}
+.fg .fg-view-switch button[aria-pressed="true"] {
+  color: var(--navy);
+  background: #e9c584;
+}
+.fg .fg-results.fg-museum {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 18px 12px;
+}
+.fg .fg-museum > :is(small, p, .fg-mark) {
+  grid-column: 1/-1;
+  justify-self: center;
+}
+.fg .fg-results.fg-museum .fg-index-row {
+  display: block;
+  border: 0;
+  padding: 0;
+}
+.fg .fg-museum .fg-index-row > span,
+.fg .fg-museum .fg-index-row > svg {
+  display: none;
+}
+.fg .fg-museum .fg-index-row .fg-artwork {
+  width: 100%;
+  margin-bottom: 5px;
+}
+.fg .fg-museum .fg-index-row b {
+  gap: 5px;
+  color: var(--text);
+  font-weight: 500;
+  font-size: 16px;
+}
+.fg[data-host-fa="true"]
+  :is(
+    .fg-line small,
+    .fg-hemistich > span[dir="ltr"],
+    .fg-echo small,
+    .fg-index-row small,
+    .fg-study-art small[dir="ltr"]
+  ) {
+  display: none;
+}
+.fg[data-host-fa="true"] .fg-hemistich p[dir="ltr"] {
+  display: none;
+}
+.fg[data-host-fa="true"] .fg-words div[dir="ltr"] {
+  direction: ltr;
+}
+.fg[data-host-fa="true"] .fg-hemistich b {
+  line-height: 2;
+}
+.fg[data-host-fa="true"] .fg-bar button {
+  font-family: FVazir, FDM, sans-serif;
+}
+.fg[data-host-fa="true"] .fg-bookpage .fg-hemistich {
+  padding-block: 7px;
+}
+.fg[data-scene="handoff"] .fg-bar .fg-journal {
+  width: auto;
+  padding: 6px 10px;
+}
+@media (max-width: 435px) {
+  .fg .fg-results.fg-museum {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .fg .fg-bar .fg-journal:has(> :only-child) {
+    max-width: 90px;
+  }
+}
+.fg .fg-bar [data-fal="endCircle"] {
+  width: auto !important;
+  padding-inline: 9px !important;
+  min-width: 0;
+  line-height: 1.5;
+}
+@media (max-width: 380px) {
+  .fg .fg-bar:has([data-fal="endCircle"]) [data-fal="night"] {
+    display: none;
+  }
+}
+
+.fg button.fg-pause {
+  position: fixed;
+  z-index: 14;
+  inset-inline-end: 18px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  border-radius: 36px;
+  padding: 12px 19px;
+  background: #0a263d;
+  color: #ffe3a8;
+  box-shadow: 0 3px 14px #03102755;
+  border: 1px solid #d5b66f;
+}
+.fg button.fg-pause[hidden] {
+  display: none;
+}
+.fg button.fg-pause svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* ── Bound Divan of Hafez · Tactile Flip & Open Page Ritual ── */
+.fg .fg-book-table {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.fg .fg-book-whisper {
+  min-height: 54px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: rgba(11, 24, 52, 0.72);
+  border: 1px solid rgba(232, 194, 110, 0.45);
+  color: #fce29d;
+  text-align: center;
+  max-width: 460px;
+  width: 100%;
+  backdrop-filter: blur(8px);
+}
+
+.fg .fg-book-whisper b {
+  display: block;
+  font-family: FNaskh, FVazir, serif;
+  font-size: 1.08rem;
+  font-weight: 500;
+  color: #fff6dc;
+  line-height: 1.75;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fg .fg-book-whisper small {
+  display: block;
+  font-size: 0.76rem;
+  color: #f0cf80;
+  opacity: 0.9;
+}
+
+.fg .fg-divan-wrap {
+  perspective: 1400px;
+  padding: 18px 14px 26px;
+  position: relative;
+}
+
+.fg .fg-divan-wrap::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: min(244px, 66vw);
+  height: 26px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(2, 7, 20, 0.72) 0%,
+    rgba(2, 7, 20, 0.34) 48%,
+    transparent 76%
+  );
+  filter: blur(7px);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+}
+
+.fg .fg-divan-wrap:has(.fg-divan-book:hover)::after,
+.fg .fg-divan-wrap:has(.fg-divan-book.is-riffling)::after {
+  transform: translateX(-50%) scaleX(1.08) scaleY(0.88);
+  opacity: 0.85;
+}
+
+.fg .fg-divan-book {
+  position: relative;
+  z-index: 1;
+  width: min(268px, 72vw);
+  aspect-ratio: 3 / 4.15;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transform-style: preserve-3d;
+  transform: rotateX(10deg) rotateY(-12deg);
+  transition:
+    transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.35s ease;
+  filter:
+    drop-shadow(0 18px 22px rgba(2, 7, 22, 0.62))
+    drop-shadow(0 30px 44px rgba(2, 7, 22, 0.42));
+}
+
+.fg .fg-divan-book::after {
+  content: "";
+  position: absolute;
+  inset: 6px -18px -10px -10px;
+  border-radius: 14px;
+  background: radial-gradient(
+    ellipse at 54% 92%,
+    rgba(2, 6, 18, 0.72),
+    rgba(2, 6, 18, 0.18) 62%,
+    transparent 78%
+  );
+  transform: translateZ(-26px);
+  pointer-events: none;
+  transition:
+    transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.35s ease;
+}
+
+.fg .fg-divan-book:hover,
+.fg .fg-divan-book:focus-visible {
+  transform: rotateX(6deg) rotateY(-17deg) translateY(-6px) scale(1.015);
+  filter:
+    drop-shadow(0 24px 28px rgba(2, 7, 22, 0.66))
+    drop-shadow(0 36px 52px rgba(226, 182, 82, 0.2));
+  outline: none;
+}
+
+.fg .fg-divan-book.is-riffling {
+  cursor: grabbing;
+  transform: rotateX(14deg) rotateY(-22deg) translateY(-4px) scale(1.035);
+  filter:
+    drop-shadow(0 24px 32px rgba(2, 7, 22, 0.68))
+    drop-shadow(0 28px 54px rgba(235, 190, 86, 0.38));
+}
+
+.fg .fg-divan-book.is-settling {
+  transform: rotateX(10deg) rotateY(-14deg) translateY(-2px) scale(1.02);
+  filter:
+    drop-shadow(0 22px 30px rgba(2, 7, 22, 0.62))
+    drop-shadow(0 26px 46px rgba(235, 190, 86, 0.32));
+  transition:
+    transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.42s ease;
+}
+
+.fg .fg-divan-book.is-opening {
+  transform: rotateX(4deg) rotateY(2deg) translateY(-2px) scale(1.065);
+  filter:
+    drop-shadow(0 26px 42px rgba(2, 7, 22, 0.68))
+    drop-shadow(0 14px 48px rgba(248, 210, 112, 0.34));
+  transition:
+    transform 0.82s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.65s ease;
+}
+
+.fg .fg-book-spine {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: -14px;
+  width: 22px;
+  border-radius: 7px 0 0 7px;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(255, 229, 156, 0.24) 0%,
+      transparent 28%,
+      rgba(0, 0, 0, 0.35) 100%
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      #10214a 0 38px,
+      #dfb254 38px 41px,
+      #0a1738 41px 44px
+    );
+  border: 1.5px solid #e7c068;
+  box-shadow:
+    inset -4px 0 9px rgba(0, 0, 0, 0.52),
+    inset 2px 0 4px rgba(255, 232, 166, 0.22);
+}
+
+.fg .fg-book-cover {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px 14px 14px 5px;
+  overflow: hidden;
+  border: 2.5px solid #e7c06a;
+  background: #0f234b;
+  transform-origin: left center;
+  transition:
+    transform 0.76s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.45s ease;
+  z-index: 4;
+  box-shadow:
+    inset 0 0 0 4px rgba(242, 204, 108, 0.3),
+    inset -2px 0 6px rgba(255, 236, 178, 0.25),
+    5px 2px 16px rgba(0, 0, 0, 0.42);
+}
+
+.fg .fg-book-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    118deg,
+    transparent 20%,
+    rgba(255, 240, 190, 0.16) 44%,
+    rgba(255, 248, 224, 0.32) 50%,
+    rgba(255, 236, 175, 0.1) 56%,
+    transparent 76%
+  );
+  transform: translateX(-115%);
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.fg .fg-divan-book:hover .fg-book-cover::after,
+.fg .fg-divan-book.is-riffling .fg-book-cover::after,
+.fg .fg-divan-book.is-opening .fg-book-cover::after {
+  transform: translateX(115%);
+}
+
+.fg .fg-divan-book:hover .fg-book-cover {
+  transform: rotateY(-7deg);
+}
+
+.fg .fg-divan-book.is-riffling .fg-book-cover {
+  transform: rotateY(-28deg);
+}
+
+.fg .fg-divan-book.is-settling .fg-book-cover {
+  transform: rotateY(-15deg);
+}
+
+.fg .fg-divan-book.is-opening .fg-book-cover {
+  transform: rotateY(-148deg);
+  box-shadow:
+    inset 0 0 0 4px rgba(242, 204, 108, 0.28),
+    -10px 8px 26px rgba(0, 0, 0, 0.48);
+}
+
+.fg .fg-book-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.fg .fg-book-plaque {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  padding: 7px 16px;
+  border-radius: 12px;
+  background: rgba(9, 20, 44, 0.86);
+  border: 1.5px solid #f0cb75;
+  text-align: center;
+  min-width: 146px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.fg .fg-book-plaque b {
+  display: block;
+  font-family: FNaskh, FVazir, serif;
+  font-size: 1.12rem;
+  color: #ffe39c;
+  line-height: 1.5;
+}
+
+.fg .fg-book-plaque small {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: rgba(255, 245, 219, 0.85);
+}
+
+.fg .fg-book-leaves {
+  position: absolute;
+  inset: 5px 4px 5px 4px;
+  border-radius: 3px 11px 11px 3px;
+  background: linear-gradient(90deg, #dfd0b0, #fbf3df 16%, #f4e6c7 84%, #dfc487 100%);
+  z-index: 2;
+  overflow: hidden;
+  border: 1px solid #d8b56a;
+  box-shadow: inset 8px 0 14px rgba(72, 44, 8, 0.2);
+  transition: box-shadow 0.55s ease, filter 0.55s ease;
+}
+
+.fg .fg-divan-book.is-opening .fg-book-leaves {
+  box-shadow:
+    inset 10px 0 18px rgba(72, 44, 8, 0.16),
+    inset 0 0 28px rgba(255, 224, 134, 0.52);
+  filter: brightness(1.06);
+}
+
+.fg .fg-book-leaves i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(212, 162, 56, 0.14), #fdf7e6 22%, #efe0be);
+  border-right: 2px solid #d8ab4c;
+  transform-origin: left center;
+  opacity: 0;
+}
+
+.fg .fg-divan-book.is-riffling .fg-book-leaves i,
+.fg .fg-divan-book.is-settling .fg-book-leaves i {
+  opacity: 1;
+  animation: fgPageFlutter 0.34s linear infinite;
+}
+
+.fg .fg-divan-book.is-settling .fg-book-leaves i {
+  animation-duration: 0.52s;
+}
+
+.fg .fg-divan-book.is-riffling .fg-book-leaves i:nth-child(2) { animation-delay: -0.08s; }
+.fg .fg-divan-book.is-riffling .fg-book-leaves i:nth-child(3) { animation-delay: -0.17s; }
+.fg .fg-divan-book.is-riffling .fg-book-leaves i:nth-child(4) { animation-delay: -0.25s; }
+
+@keyframes fgPageFlutter {
+  0%   { transform: rotateY(0deg); opacity: 0.96; }
+  55%  { transform: rotateY(-78deg); opacity: 0.85; }
+  100% { transform: rotateY(-145deg); opacity: 0; }
+}
+
+.fg .fg-book-edge {
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  right: -20px;
+  width: 24px;
+  border-radius: 0 9px 9px 0;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 245, 206, 0.55) 0%,
+      rgba(222, 174, 72, 0.12) 18%,
+      rgba(138, 88, 18, 0.16) 52%,
+      rgba(255, 238, 182, 0.35) 84%,
+      rgba(122, 74, 10, 0.32) 100%
+    ),
+    repeating-linear-gradient(
+      to right,
+      #f8edd2 0 1.8px,
+      #c69432 1.8px 3.2px,
+      #fff8e5 3.2px 4.8px,
+      #dfb357 4.8px 6px
+    );
+  border: 1.5px solid #e8c26b;
+  border-left: none;
+  box-shadow:
+    inset 3px 0 6px rgba(96, 58, 8, 0.38),
+    inset -2px 0 4px rgba(255, 249, 224, 0.65),
+    4px 4px 14px rgba(2, 7, 20, 0.42),
+    0 0 20px rgba(248, 214, 120, 0.44);
+  z-index: 3;
+  transition:
+    box-shadow 0.35s ease,
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fg .fg-book-edge::before {
+  content: "";
+  position: absolute;
+  left: -45%;
+  right: -45%;
+  top: -65%;
+  height: 58%;
+  background: linear-gradient(
+    170deg,
+    transparent 12%,
+    rgba(255, 248, 220, 0.38) 38%,
+    rgba(255, 252, 236, 0.92) 50%,
+    rgba(244, 204, 104, 0.52) 62%,
+    transparent 88%
+  );
+  transform: translateY(-20%) skewY(-14deg);
+  animation: fgGoldEdgeGlint 5.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.fg .fg-book-edge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 250, 226, 0.72),
+    inset 0 -3px 5px rgba(98, 56, 6, 0.45);
+  pointer-events: none;
+}
+
+.fg .fg-divan-book:hover .fg-book-edge {
+  box-shadow:
+    inset 3px 0 6px rgba(96, 58, 8, 0.34),
+    inset -2px 0 5px rgba(255, 250, 228, 0.78),
+    6px 6px 18px rgba(2, 7, 20, 0.48),
+    0 0 26px rgba(252, 220, 128, 0.62);
+}
+
+.fg .fg-divan-book:hover .fg-book-edge::before {
+  animation-duration: 2.8s;
+}
+
+.fg .fg-divan-book.is-riffling .fg-book-edge {
+  box-shadow:
+    inset 2px 0 5px rgba(96, 58, 8, 0.3),
+    inset -2px 0 6px rgba(255, 252, 232, 0.88),
+    6px 6px 20px rgba(2, 7, 20, 0.5),
+    0 0 32px rgba(255, 224, 132, 0.78);
+}
+
+.fg .fg-divan-book.is-riffling .fg-book-edge::before {
+  animation-duration: 1.35s;
+}
+
+@keyframes fgGoldEdgeGlint {
+  0%,
+  16% {
+    transform: translateY(-30%) skewY(-14deg);
+    opacity: 0;
+  }
+  28% {
+    opacity: 0.95;
+  }
+  68% {
+    opacity: 0.85;
+  }
+  84%,
+  100% {
+    transform: translateY(310%) skewY(-14deg);
+    opacity: 0;
+  }
+}
+
+.fg .fg-edge-thumb {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 44%;
+  height: 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff8dc, #e5aa34 55%, #b87a14);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 245, 0.85),
+    0 0 12px rgba(255, 226, 138, 0.92);
+  transition: top 0.08s linear;
+  z-index: 2;
+}
+
+.fg .fg-book-ribbon {
+  position: absolute;
+  bottom: -22px;
+  left: 36%;
+  width: 14px;
+  height: 30px;
+  background: linear-gradient(180deg, #8b182a, #c93349 72%, #a61e34);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  z-index: 1;
+}
+
+.fg .fg-book-hint {
+  margin: 4px 0 2px;
+  font-size: 0.9rem;
+  color: #fce5aa;
+  text-align: center;
+  max-width: 440px;
+}
+
+/* ── Bilingual Commentary Toggle & Side-by-Side Spread ── */
+.fg .fg-paper .fg-omen-alt {
+  margin: -12px auto 18px;
+  text-align: center;
+  color: var(--gold);
+  font-size: clamp(18px, 1.55vw, 22px);
+  line-height: 1.45;
+  opacity: 0.92;
+}
+.fg .fg-paper .fg-omen-alt[lang="fa"] {
+  font-family: FNaskh, FVazir, serif;
+  line-height: 1.7;
+  font-size: clamp(21px, 1.8vw, 26px);
+}
+.fg .fg-bilingual-bar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin: 14px auto 18px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(188, 138, 62, 0.1);
+  direction: ltr;
+  max-width: 100%;
+  flex-wrap: nowrap;
+}
+.fg .fg-story .fg-bilingual-bar,
+.fg .fg-goodbye .fg-bilingual-bar {
+  display: flex;
+  width: fit-content;
+}
+.fg .fg-bilingual-bar button {
+  min-height: 36px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  gap: 5px;
+  white-space: nowrap;
+}
+.fg .fg-bilingual-bar button[lang="fa"],
+.fg .fg-bilingual-bar [lang="fa"] {
+  font-family: FVazir, FDM, sans-serif;
+  font-weight: 600;
+}
+.fg .fg-bilingual-bar button:hover {
+  color: var(--text);
+  background: rgba(206, 154, 68, 0.14);
+}
+.fg .fg-bilingual-bar button[aria-pressed="true"] {
+  background: linear-gradient(120deg, #e5b75f, #f5d48a);
+  color: #101c34;
+  box-shadow: 0 2px 8px rgba(102, 62, 10, 0.24);
+}
+.fg[data-night="true"] .fg-bilingual-bar {
+  background: rgba(8, 22, 48, 0.72);
+  border-color: rgba(247, 203, 120, 0.42);
+}
+.fg[data-night="true"] .fg-bilingual-bar button[aria-pressed="true"] {
+  background: linear-gradient(120deg, #ebb85c, #ffe19d);
+  color: #0b1830;
+}
+.fg .fg-bi-dot {
+  opacity: 0.65;
+  font-weight: 400;
+}
+.fg .fg-paper .fg-commentary-single[lang="en"],
+.fg[dir="rtl"] .fg-paper .fg-commentary-single[lang="en"] {
+  text-align: left;
+}
+.fg .fg-paper .fg-commentary-single[lang="en"] p,
+.fg[dir="rtl"] .fg-paper .fg-commentary-single[lang="en"] p {
+  font: 400 clamp(19px, 1.47vw, 22px)/1.58 var(--face);
+  text-align: left;
+}
+.fg .fg-paper .fg-commentary-single[lang="fa"],
+.fg[dir="rtl"] .fg-paper .fg-commentary-single[lang="fa"] {
+  text-align: right;
+}
+.fg .fg-paper .fg-commentary-single[lang="fa"] p,
+.fg[dir="rtl"] .fg-paper .fg-commentary-single[lang="fa"] p {
+  font-family: FVazir, FDM, sans-serif;
+  font-style: normal;
+  line-height: 1.95;
+  font-size: 21px;
+  text-align: right;
+}
+.fg .fg-paper .fg-commentary-single[lang="fa"] h2 {
+  font-family: FNaskh, FVazir, serif;
+  text-align: right;
+}
+.fg .fg-paper .fg-commentary-single[lang="en"] h2 {
+  font-family: var(--face);
+  text-align: left;
+}
+.fg .fg-bilingual-cols {
+  direction: ltr;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 14px 0 22px;
+  align-items: start;
+}
+.fg .fg-bilingual-reply {
+  margin-top: 12px;
+}
+.fg .fg-bi-col {
+  padding: 15px 17px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(190, 140, 62, 0.075);
+}
+.fg[data-night="true"] .fg-bi-col {
+  background: rgba(247, 203, 120, 0.06);
+  border-color: rgba(247, 203, 120, 0.3);
+}
+.fg .fg-bi-label {
+  font: 700 11px/1.3 var(--sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.fg .fg-bi-col[lang="fa"] .fg-bi-label {
+  font-family: FVazir, FDM, sans-serif;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: right;
+}
+.fg .fg-bi-col[lang="en"] {
+  text-align: left;
+}
+.fg .fg-bi-col[lang="fa"] {
+  text-align: right;
+}
+.fg .fg-paper .fg-bi-col p,
+.fg[dir="rtl"] .fg-paper .fg-bi-col p {
+  font: 400 17px/1.6 var(--face);
+  margin: 10px 0;
+  text-align: left;
+}
+.fg .fg-paper .fg-bi-col[lang="fa"] p,
+.fg[dir="rtl"] .fg-paper .fg-bi-col[lang="fa"] p {
+  font-family: FVazir, FDM, sans-serif;
+  font-size: 17.5px;
+  line-height: 1.95;
+  font-style: normal;
+  text-align: right;
+}
+.fg .fg-paper .fg-bi-col h2 {
+  font-size: 19px;
+  margin: 18px 0 6px;
+  text-align: left;
+}
+.fg .fg-paper .fg-bi-col[lang="fa"] h2 {
+  font-family: FNaskh, FVazir, serif;
+  font-size: 21px;
+  text-align: right;
+}
+
+/* ── Classical Persian Symbolism & Imagery Guide ── */
+.fg .fg-paper details.fg-symbols {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  margin: 14px 0 22px;
+  padding: 2px 0;
+}
+.fg .fg-symbols > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  list-style: none;
+  padding: 12px 6px;
+  color: var(--gold);
+}
+.fg .fg-symbols > summary::after {
+  content: "▾";
+  font-size: 16px;
+  line-height: 1;
+  color: var(--gold);
+  transition: transform 0.22s ease;
+  flex: none;
+}
+.fg .fg-symbols[open] > summary::after {
+  transform: rotate(180deg);
+}
+.fg .fg-symbols > summary::-webkit-details-marker {
+  display: none;
+}
+.fg .fg-symbols-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  text-align: start;
+  margin-inline-end: auto;
+}
+.fg .fg-symbols-title > span:first-child {
+  font-weight: 700;
+  font-size: 16px;
+}
+.fg .fg-symbols-sub {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.fg .fg-symbols-count {
+  flex: none;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold);
+  border: 1px solid var(--line);
+  background: rgba(196, 142, 62, 0.12);
+}
+.fg .fg-symbols[open] > summary .fg-symbols-count {
+  background: linear-gradient(120deg, #e5b75f, #f5d48a);
+  color: #101c34;
+  border-color: transparent;
+}
+.fg .fg-symbol-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 6px 2px 16px;
+}
+.fg .fg-symbol-card {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 13px 14px;
+  background: rgba(196, 142, 62, 0.075);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fg[data-night="true"] .fg-symbol-card {
+  background: rgba(247, 203, 120, 0.06);
+  border-color: rgba(247, 203, 120, 0.3);
+}
+.fg .fg-symbol-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 9px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.fg .fg-symbol-head b {
+  font: 400 28px/1.35 FNaskh, FVazir, serif;
+  color: var(--gold);
+}
+.fg .fg-symbol-say {
+  font: italic 500 14px/1.3 var(--face);
+  color: var(--muted);
+}
+.fg .fg-symbol-lit {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 7px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  margin-top: 2px;
+}
+.fg .fg-symbol-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fg .fg-symbol-layer {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(176, 128, 56, 0.06);
+}
+.fg .fg-symbol-mystic {
+  background: rgba(196, 138, 48, 0.13);
+  border-inline-start: 2.5px solid var(--gold);
+}
+.fg[data-night="true"] .fg-symbol-layer {
+  background: rgba(8, 22, 48, 0.45);
+}
+.fg[data-night="true"] .fg-symbol-mystic {
+  background: rgba(247, 203, 120, 0.11);
+}
+.fg .fg-symbol-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+.fg .fg-symbol-tag [lang="fa"] {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 12.5px;
+}
+.fg .fg-paper .fg-symbol-layer p,
+.fg[dir="rtl"] .fg-paper .fg-symbol-layer p {
+  margin: 4px 0;
+  font: 400 14.5px/1.52 var(--face);
+  white-space: normal;
+  text-align: left;
+}
+.fg .fg-paper .fg-symbol-layer p[lang="fa"],
+.fg[dir="rtl"] .fg-paper .fg-symbol-layer p[lang="fa"] {
+  text-align: right;
+  font-family: FVazir, FDM, sans-serif;
+  font-size: 14.5px;
+  line-height: 1.85;
+  color: var(--text);
+  opacity: 0.94;
+}
+
+@media (max-width: 640px) {
+  .fg .fg-bilingual-cols,
+  .fg .fg-symbol-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .fg .fg-bilingual-bar button {
+    padding: 5px 11px;
+    font-size: 13.5px;
+  }
+}
+
+/* Hafez on film: a clip laid exactly over his painting. It begins and ends
+   on the painting itself, so it can come and go without a jump. */
+.fg .fg-art video {
+  position: absolute;
+  inset: 0;
+  animation: fg-film-in 0.3s ease-out both;
+}
+.fg .fg-art video.is-leaving { transition: opacity 0.4s ease; opacity: 0; }
+@keyframes fg-film-in { from { opacity: 0; } }
+/* The poet himself is the way in: touching him takes a seat. */
+.fg .fg-touch {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(64px + env(safe-area-inset-top));
+  height: calc(var(--picture, 50svh) - 64px);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  z-index: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+.fg .fg-touch:focus-visible { outline: 2px solid var(--gold, #e6c274); outline-offset: -6px; border-radius: 18px; }
+.fg .fg-touch-hint { color: var(--gold, #e6c274); font-size: 1.02rem; margin: 6px 0 14px; animation: fg-hint 2.4s ease-in-out infinite alternate; }
+@keyframes fg-hint { from { opacity: 0.78; } to { opacity: 1; } }
+@media (min-width: 801px) { .fg .fg-touch { display: none; } }
+@media (prefers-reduced-motion: reduce) { .fg .fg-touch-hint { animation: none; } }
+.fg .fg-seat-wide { display: none; }
+@media (min-width: 801px) { .fg .fg-seat-wide { display: contents; } .fg .fg-touch-hint { display: none; } }
+
+/* The one menu: other oracles, sound and look, and the Divan. */
+.fg .fg-bar .fg-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+.fg .fg-bar .fg-menu-btn[aria-expanded="true"] {
+  color: #ffda87;
+  border-color: #fcdd9775;
+}
+.fg .fg-menu {
+  position: absolute;
+  z-index: 6;
+  top: calc(78px + env(safe-area-inset-top));
+  inset-inline-end: clamp(14px, 4vw, 90px);
+  width: min(340px, calc(100% - 28px));
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
+  animation: fg-page 0.25s ease-out both;
+}
+.fg .fg-menu-sheet {
+  text-align: start;
+  display: grid;
+  gap: 2px;
+  padding: 10px 10px 12px;
+  border: 1px solid #ffda913f;
+  border-radius: 18px;
+  background: #05132ef2;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 40px #000b;
+  color: #fff1cd;
+}
+.fg .fg-menu h2 {
+  text-align: start;
+  margin: 10px 8px 4px;
+  font: 600 11px/1.2 var(--sans, system-ui, sans-serif);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e6c274;
+}
+.fg .fg-menu h2:first-child {
+  margin-top: 4px;
+}
+.fg .fg-menu :is(.fg-menu-row, .fg-menu-oracle) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  text-align: start;
+  justify-content: flex-start;
+}
+.fg .fg-menu :is(.fg-menu-row, .fg-menu-oracle):hover,
+.fg .fg-menu :is(.fg-menu-row, .fg-menu-oracle):focus-visible {
+  background: #ffffff12;
+}
+.fg .fg-menu em {
+  margin-inline-start: auto;
+  font-style: normal;
+  font-size: 13px;
+  color: #c9b58b;
+}
+.fg .fg-menu [aria-pressed="true"] em {
+  color: #ffda87;
+}
+.fg .fg-menu-oracles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+}
+.fg .fg-menu-oracle i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+.fg .fg-menu-oracle b {
+  margin-inline-start: auto;
+  font: 400 15px FNaskh, serif;
+  color: #c9b58b;
+}
+@media (max-width: 800px) {
+  .fg .fg-book-whisper {
+    width: calc(100% - 28px);
+  }
+}
+
+/* The ghazal as a printed Divan sets it: Persian alone, a plain heading,
+   each couplet's first half to the right and the second stepped to the
+   left. The sound guides, meanings and readings follow under a rule, as a
+   printed Divan puts its notes under the poem. */
+.fg .fg-bookpage .fg-printed {
+  margin: 6px 0 4px;
+  padding: 18px 4px 22px;
+  border-block: 1px solid #6b4a2a55;
+  text-align: right;
+}
+.fg .fg-bookpage .fg-printed h1 {
+  margin: 0 0 18px;
+  text-align: center;
+  font: 700 1.6rem/1.3 FNaskh, Naskh, serif;
+  letter-spacing: 0;
+}
+.fg .fg-print-bayt {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 14px;
+  font: 400 clamp(16px, 4.6vw, 23px)/1.9 FNaskh, Naskh, serif;
+  color: inherit;
+}
+.fg .fg-print-bayt .fg-m1 {
+  align-self: flex-start;
+  max-width: 94%;
+}
+.fg .fg-print-bayt .fg-m2 {
+  align-self: flex-end;
+  max-width: 94%;
+  text-align: left;
+}
+@media (min-width: 700px) {
+  .fg .fg-print-bayt {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 2.5em;
+  }
+  .fg .fg-print-bayt :is(.fg-m1, .fg-m2) {
+    max-width: none;
+  }
+}
+.fg .fg-bookpage h2.fg-print-notes {
+  margin: 14px 0 6px;
+  text-align: center;
+  font: 600 0.78rem/1.3 var(--sans, system-ui, sans-serif);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9a6a3a;
+}
+
+/* Phones: the book sits high on the screen, under a short strip of the
+   painting, so it is in view the moment it appears. */
+@media (max-width: 800px) {
+  .fg[data-scene="deal"] {
+    --picture: clamp(150px, 22svh, 210px);
+  }
+}
+
+/* One language at a time, with a single flip. */
+.fg .fg-flip {
+  display: flex;
+  width: fit-content;
+  margin: 6px auto 12px;
+  padding: 3px;
+  border: 1px solid #b98a4a66;
+  border-radius: 99px;
+  background: #fff8e955;
+}
+.fg .fg-flip button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+}
+.fg .fg-flip button[lang="fa"] {
+  font: 400 17px FNaskh, Naskh, serif;
+}
+.fg .fg-flip button[aria-pressed="true"] {
+  background: #7a4b22;
+  color: #fff6e4;
+}
+/* Persian side: the couplets as a Divan prints them, compact. */
+.fg .fg-verse.fg-side-fa {
+  direction: ltr;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 4px 2px 8px;
+}
+.fg .fg-verse.fg-side-fa .fg-hemistich {
+  margin: 0;
+  padding: 0;
+  text-align: right;
+}
+.fg .fg-verse.fg-side-fa .fg-hemistich button {
+  width: auto;
+  min-height: 0;
+  padding: 2px 0;
+  justify-content: flex-start;
+}
+.fg .fg-verse.fg-side-fa .fg-m1 { align-self: flex-end; }
+.fg .fg-verse.fg-side-fa .fg-m2 { align-self: flex-start; margin-bottom: 12px; }
+.fg .fg-verse.fg-side-fa b {
+  font: 400 clamp(17px, 4.8vw, 23px)/1.8 FNaskh, Naskh, serif;
+}
+.fg .fg-verse.fg-side-fa .fg-hemistich svg { display: none; }
+/* English side: the English line, the sound guide small under it. */
+.fg .fg-verse.fg-side-en .fg-hemistich {
+  margin: 0 0 4px;
+  padding: 0;
+}
+.fg .fg-verse.fg-side-en .fg-m2 { margin-bottom: 14px; }
+.fg .fg-verse.fg-side-en .fg-hemistich p {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+.fg .fg-verse.fg-side-en .fg-hemistich span {
+  display: block;
+  font-size: 0.82rem;
+  opacity: 0.7;
+}
+
+/* The whole ghazal, with the couplets Hafez gave you lit. */
+.fg .fg-verse .fg-hemistich.fg-lit b,
+.fg .fg-verse .fg-hemistich.fg-lit p {
+  color: #8a3b12;
+}
+.fg .fg-verse.fg-side-fa .fg-hemistich.fg-lit b {
+  background: linear-gradient(transparent 62%, #e9c27a66 62%);
+}
+.fg .fg-verse.fg-side-en .fg-say-only {
+  font-size: 0.95rem;
+  opacity: 0.75;
+}
+
+/* No iOS long-press callout (share / save image) while holding the book. */
+.fg-divan-book,
+.fg-divan-book * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* ---- The leaf as an open, illustrated Divan (landscape spread) ---------- */
+.fg .fg-sp-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  padding: max(6px, env(safe-area-inset-top)) max(52px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(52px, env(safe-area-inset-left));
+  background: radial-gradient(90% 120% at 50% 40%, #2b2240 0%, #121a33 55%, #0a0f1f 100%);
+  container-type: size;
+  color: #2b1d12;
+}
+/* An upright phone: draw the spread on its side, so turning the phone shows
+   it the right way up. iPhone Safari can't lock orientation, and this also
+   works with rotation lock on. With lock off, the browser turns too, this
+   query stops matching and the spread lies flat again. */
+@media (orientation: portrait) {
+  .fg .fg-sp-stage {
+    inset: auto;
+    top: 0;
+    left: 0;
+    width: 100vh;
+    width: 100dvh;
+    height: 100vw;
+    transform: rotate(90deg) translateY(-100%);
+    transform-origin: top left;
+    padding: 6px max(52px, env(safe-area-inset-bottom)) 6px max(52px, env(safe-area-inset-top));
+  }
+}
+.fg .fg-sp-controls {
+  position: absolute;
+  inset: 8px 6px auto auto;
+  display: contents;
+}
+.fg .fg-sp-icon,
+.fg .fg-sp-play {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #d9b96866;
+  background: #0d1830cc;
+  color: #e8c977;
+}
+.fg .fg-sp-controls > .fg-sp-icon {
+  left: max(4px, env(safe-area-inset-left));
+  top: 8px;
+}
+.fg .fg-sp-play {
+  right: max(4px, env(safe-area-inset-right));
+  bottom: 10px;
+  background: #7a2e1c;
+  border-color: #d9b968;
+  color: #fbf5e6;
+}
+.fg .fg-sp-play span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (orientation: portrait) {
+  .fg .fg-sp-controls > .fg-sp-icon { left: 4px; }
+  .fg .fg-sp-play { right: 4px; }
+}
+.fg .fg-sp-icon svg,
+.fg .fg-sp-play svg {
+  width: 20px;
+  height: 20px;
+}
+.fg .fg-spread {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  background: #5c1f18;
+  border-radius: 6px;
+  padding: 5px;
+  box-shadow: 0 18px 40px #0009, inset 0 0 0 1px #8a3a2a;
+  font-size: clamp(10px, min(3.6cqh, 1.5cqw), 18px);
+}
+.fg .fg-sp-left,
+.fg .fg-sp-right {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  background: #faf5e8;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+.fg .fg-sp-left {
+  flex: 0 0 auto;
+  width: clamp(190px, 62cqh, 44%);
+  border-radius: 3px 0 0 3px;
+  box-shadow: inset -24px 0 28px -18px #462d1473;
+  padding: 2.5cqh 1.6cqw 2cqh 1.4cqw;
+  gap: 1.6cqh;
+  align-items: center;
+}
+.fg .fg-sp-right {
+  flex: 1;
+  border-left: 1px solid #8a7350;
+  border-radius: 0 3px 3px 0;
+  box-shadow: inset 24px 0 28px -18px #462d1466;
+  padding: 1.6cqh 2.4cqw 1.6cqh;
+}
+.fg .fg-sp-art {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+}
+.fg .fg-sp-art .fg-artwork {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  border-radius: 2px;
+  outline: 1px solid #b8913a;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px #b8913a, 0 6px 16px #2b1d1240;
+}
+.fg .fg-sp-caption {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fg .fg-sp-caption b {
+  display: block;
+  font: italic 500 1.15em/1.1 FSource, Georgia, serif;
+  color: #5a4128;
+}
+.fg .fg-sp-caption small {
+  font-size: 0.72em;
+  letter-spacing: 0.1em;
+  color: #6b4f2c;
+}
+.fg .fg-sp-turn {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.fg .fg-sp-turn .fg-sp-icon {
+  position: static;
+  background: #fbf5e6;
+  border-color: #b8913a;
+  color: #7a2e1c;
+}
+.fg .fg-sp-next {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border-radius: 22px;
+  border: 1px solid #b8913a;
+  background: #7a2e1c;
+  color: #fbf5e6;
+  font-size: 0.85em;
+}
+.fg .fg-sp-next svg {
+  width: 16px;
+  height: 16px;
+}
+.fg .fg-sp-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72em;
+  color: #5a4128;
+  padding-inline: 0 58px;
+  border-bottom: 1px solid #6b5538;
+  box-shadow: 0 2px 0 -1px #6b5538;
+  padding-bottom: 2px;
+}
+.fg .fg-sp-right h2 {
+  margin: 0.35em 0 0.2em;
+  text-align: center;
+  font: 700 1.2em/1.3 FNaskh, FVazir, serif;
+  color: #7a2e1c;
+}
+.fg .fg-sp-right[lang="en"] h2 {
+  font-family: FSource, Georgia, serif;
+  font-weight: 600;
+}
+.fg .fg-sp-ribbon {
+  position: absolute;
+  top: -5px;
+  right: 14px;
+  width: 40px;
+  height: 52px;
+  padding: 0 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: #7a2e1c;
+  color: #fbf5e6;
+  font: 600 13px/1 FSource, Georgia, serif;
+  letter-spacing: 0.06em;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  box-shadow: none;
+  z-index: 2;
+}
+.fg .fg-sp-right[dir="rtl"] .fg-sp-ribbon {
+  right: auto;
+  left: 14px;
+}
+.fg .fg-sp-poem {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 0.2em;
+}
+.fg .fg-sp-bayt {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.4em;
+  padding: 0.05em 0.45em;
+  border-radius: 3px;
+  font: 400 1em/1.55 FNaskh, FVazir, serif;
+}
+.fg .fg-sp-en {
+  display: flex;
+  flex-direction: column;
+  padding: 0.15em 0.45em;
+  border-radius: 3px;
+  font-family: FSource, Georgia, serif;
+  line-height: 1.3;
+}
+.fg .fg-sp-bayt.fg-lit,
+.fg .fg-sp-en.fg-lit {
+  background: #c9a24a38;
+  box-shadow: inset 0 0 0 1px #b8913a59;
+}
+.fg button.fg-sp-say,
+.fg span.fg-sp-say {
+  all: unset;
+  display: block;
+  cursor: pointer;
+  color: #2b1d12;
+  text-align: justify;
+  text-align-last: justify;
+  border-radius: 2px;
+}
+.fg .fg-sp-en .fg-sp-say {
+  white-space: normal;
+  text-align: start;
+  text-align-last: auto;
+}
+.fg .fg-sp-en .fg-sp-say span {
+  display: block;
+  font-size: 1em;
+}
+.fg .fg-sp-en .fg-sp-say small {
+  display: block;
+  font-style: italic;
+  font-size: 0.8em;
+  color: #6b4f2c;
+}
+.fg .fg-sp-say:focus-visible {
+  outline: 2px solid #7a2e1c;
+  outline-offset: 1px;
+}
+.fg .fg-sp-say.is-playing,
+.fg .fg-sp-say[aria-pressed="true"] {
+  color: #7a2e1c;
+}
+.fg .fg-sp-notes {
+  margin-top: 0.3em;
+  padding-top: 0.25em;
+  border-top: 1px solid #6b5538;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.2em;
+  font-size: 0.66em;
+  line-height: 1.5;
+  color: #5a4128;
+}
+.fg .fg-sp-notes b {
+  color: #7a2e1c;
+}
+/* A narrow page (small phones): one half-line per line, stepped the way a
+   Divan sets verse on a narrow page, instead of two cramped columns. */
+.fg .fg-sp-right {
+  container: fg-page / inline-size;
+}
+@container fg-page (max-width: 430px) {
+  .fg .fg-sp-bayt {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 0.15em;
+  }
+  .fg .fg-sp-bayt > :first-child {
+    text-align-last: start;
+    padding-inline-end: 12%;
+  }
+  .fg .fg-sp-bayt > :last-child {
+    text-align-last: end;
+    padding-inline-start: 12%;
+  }
+}
+.fg .fg-sp-say > span {
+  display: block;
+  text-align: inherit;
+  text-align-last: inherit;
+}
+
+/* ---- The way in: Hafez on one side, the closed Divan on the other ------- */
+.fg .fg-op { padding: 0; background: #0a0f1f; color: #fff1cd; }
+.fg .fg-op-scene { position: absolute; inset: 0; overflow: hidden; }
+.fg .fg-op-scene img,
+.fg .fg-op-scene video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 18% 40%;
+  -webkit-touch-callout: none;
+  pointer-events: none;
+}
+.fg .fg-op-scene video { animation: fg-film-in 0.3s ease-out both; }
+.fg .fg-op-scene video.is-leaving { transition: opacity 0.4s ease; opacity: 0; }
+/* Night falls over the right half, where the book waits. */
+.fg .fg-op-scene i {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 34%, #08102acc 62%, #08102af2 100%),
+    linear-gradient(0deg, #060b1ccc 0%, transparent 28%);
+}
+.fg .fg-op-poet {
+  all: unset;
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.fg .fg-op-poet:focus-visible { outline: 2px solid #e6c274; outline-offset: -8px; border-radius: 18px; }
+.fg .fg-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.fg .fg-sp-controls > .fg-op-menu { left: auto; right: max(4px, env(safe-area-inset-right)); }
+@media (orientation: portrait) { .fg .fg-sp-controls > .fg-op-menu { left: auto; right: 4px; } }
+.fg .fg-op-book {
+  position: absolute;
+  right: 6%;
+  top: 6%;
+  bottom: 54px;
+  width: 40%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  pointer-events: none;
+}
+.fg .fg-op-book .fg-divan-wrap { pointer-events: auto; margin: 0; padding: 0; }
+.fg .fg-op .fg-divan-book { width: auto; height: min(64cqh, 300px); cursor: pointer; }
+.fg .fg-op .fg-book-hint {
+  margin: 4px 0 0;
+  color: #e6c274;
+  font-size: clamp(12px, 3.6cqh, 16px);
+  text-align: center;
+  animation: fg-hint 2.4s ease-in-out infinite alternate;
+}
+.fg .fg-op-wish {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  width: min(360px, 46%);
+  margin: 0;
+}
+.fg .fg-op-wish input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1px solid #e6c27455;
+  background: #07102499;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff1cd;
+  font: 400 15px/1 inherit;
+  font-size: 15px;
+  text-align: center;
+}
+.fg .fg-op-wish input::placeholder { color: #f1dfb38c; }
+.fg .fg-op-wish input:focus { outline: none; border-color: #e6c274; }
+.fg .fg-op .fg-menu {
+  position: absolute;
+  top: 58px;
+  inset-inline-end: auto;
+  right: max(8px, env(safe-area-inset-right));
+  left: auto;
+  max-height: calc(100% - 70px);
+  z-index: 5;
+}
+@media (prefers-reduced-motion: reduce) { .fg .fg-op .fg-book-hint { animation: none; } }
+
+/* ---- The open Divan as a bound book: a stack of gilt-edged leaves under
+   each page, a ruled manuscript frame, a Persian head-band and a faint
+   star lattice in the paper. Faint, sleek and clean. ---------------------- */
+.fg .fg-spread { padding: 5px 5px 4px; }
+.fg .fg-sp-left,
+.fg .fg-sp-right {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56' fill='none' stroke='%23a8802c' stroke-opacity='.11' stroke-width='.8'%3E%3Cpath d='M28 7 49 28 28 49 7 28Z'/%3E%3Cpath d='M13.2 13.2h29.6v29.6H13.2Z'/%3E%3Ccircle cx='28' cy='28' r='5.5'/%3E%3Cpath d='M0 0l7 7M56 0l-7 7M0 56l7-7M56 56l-7-7'/%3E%3C/svg%3E") 0 0 / 56px 56px,
+    #faf5e8;
+}
+/* The other leaves of the book, gold on their edges. */
+.fg .fg-sp-left {
+  margin: 0 0 9px 9px;
+  box-shadow:
+    inset -24px 0 28px -18px #462d1473,
+    -1px 1px 0 #d9bc6a, -2px 2px 0 #fbf3dc, -3px 3px 0 #c9a24a, -4px 4px 0 #f6ecd0,
+    -5px 5px 0 #b8913a, -6px 6px 0 #fbf3dc, -7px 7px 0 #c9a24a, -8px 8px 0 #f1e2b4, -9px 9px 0 #8f6a22;
+}
+.fg .fg-sp-right {
+  margin: 0 9px 9px 0;
+  padding: 2.8cqh 2.8cqw 2.4cqh;
+  box-shadow:
+    inset 24px 0 28px -18px #462d1466,
+    1px 1px 0 #d9bc6a, 2px 2px 0 #fbf3dc, 3px 3px 0 #c9a24a, 4px 4px 0 #f6ecd0,
+    5px 5px 0 #b8913a, 6px 6px 0 #fbf3dc, 7px 7px 0 #c9a24a, 8px 8px 0 #f1e2b4, 9px 9px 0 #8f6a22;
+}
+/* Jadval: the thin gold and lapis rules round a manuscript's text block. */
+.fg .fg-sp-right::before {
+  content: "";
+  position: absolute;
+  inset: 1cqh 1cqw;
+  border: 1px solid #b8913a;
+  outline: 1px solid #2f4f8f47;
+  outline-offset: 2px;
+  border-radius: 1px;
+  pointer-events: none;
+}
+/* Head-band: a gold and lapis rule with a shamsa at its middle. */
+.fg .fg-sp-head {
+  position: relative;
+  border: 0;
+  box-shadow: none;
+  padding-bottom: 0.75em;
+  letter-spacing: 0.04em;
+  background:
+    linear-gradient(#b8913a, #b8913a) 0 calc(100% - 3px) / 100% 1px no-repeat,
+    linear-gradient(#2f4f8f59, #2f4f8f59) 0 100% / 100% 1px no-repeat;
+}
+.fg .fg-sp-right[lang="fa"] .fg-sp-head { font-family: FNaskh, FVazir, serif; letter-spacing: 0; }
+.fg .fg-sp-head::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -0.45em;
+  width: 1.5em;
+  height: 1.5em;
+  transform: translateX(-50%);
+  background: #faf5e8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23faf5e8' stroke='%23b8913a' stroke-width='1'%3E%3Cpath d='M12 3 21 12 12 21 3 12Z'/%3E%3Cpath d='M5.6 5.6h12.8v12.8H5.6Z'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.6' fill='%232f4f8f'/%3E%3C/svg%3E") center / 100% no-repeat;
+  border-radius: 50%;
+}
+/* The ghazal's number sits in a cartouche. */
+.fg .fg-sp-right h2 {
+  position: relative;
+  width: fit-content;
+  margin: 0.75em auto 0.4em;
+  padding: 0 1.9em;
+  border: 1px solid #b8913a;
+  border-radius: 999px;
+  background: #c9a24a1f;
+  box-shadow: 0 0 0 2px #faf5e8, 0 0 0 3px #2f4f8f33;
+}
+.fg .fg-sp-right h2::before,
+.fg .fg-sp-right h2::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 0.36em;
+  height: 0.36em;
+  background: #b8913a;
+  transform: translateY(-50%) rotate(45deg);
+}
+.fg .fg-sp-right h2::before { left: 0.7em; }
+.fg .fg-sp-right h2::after { right: 0.7em; }
+/* A tail-piece closes the poem, so a short ghazal doesn't end on bare paper. */
+.fg .fg-sp-poem::after {
+  content: "";
+  display: block;
+  flex: none;
+  width: 11em;
+  max-width: 100%;
+  height: 1.5em;
+  margin: 0.9em auto 0.2em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 24' fill='none' stroke='%23b8913a' stroke-width='1'%3E%3Cpath d='M4 12h52M104 12h52'/%3E%3Cpath d='M62 12l4-4 4 4-4 4ZM90 12l4-4 4 4-4 4Z' fill='%23b8913a'/%3E%3Cpath d='M80 4 88 12 80 20 72 12Z'/%3E%3Cpath d='M74.3 6.3h11.4v11.4H74.3Z'/%3E%3Ccircle cx='80' cy='12' r='2' fill='%232f4f8f' stroke='none'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0.8;
+}
+.fg .fg-sp-notes { border-top: 0; background: linear-gradient(#b8913a80, #b8913a80) 0 0 / 100% 1px no-repeat; }
+/* A faint shamsa, the sunburst medallion of an illuminated frontispiece,
+   watermarks the text page. */
+.fg .fg-sp-right {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%23a8802c' stroke-opacity='.17' stroke-width='.7'%3E%3Ccircle cx='100' cy='100' r='96'/%3E%3Ccircle cx='100' cy='100' r='90'/%3E%3Cpath d='M100 14 186 100 100 186 14 100Z'/%3E%3Cpath d='M39.2 39.2h121.6v121.6H39.2Z'/%3E%3Cpath d='M100 34 166 100 100 166 34 100Z' transform='rotate(22.5 100 100)'/%3E%3Cpath d='M53.3 53.3h93.4v93.4H53.3Z' transform='rotate(22.5 100 100)'/%3E%3Ccircle cx='100' cy='100' r='46'/%3E%3Cpath d='M100 62 138 100 100 138 62 100Z'/%3E%3Cpath d='M73.1 73.1h53.8v53.8H73.1Z'/%3E%3Ccircle cx='100' cy='100' r='17'/%3E%3C/svg%3E") 50% 64% / auto 58cqh no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56' fill='none' stroke='%23a8802c' stroke-opacity='.11' stroke-width='.8'%3E%3Cpath d='M28 7 49 28 28 49 7 28Z'/%3E%3Cpath d='M13.2 13.2h29.6v29.6H13.2Z'/%3E%3Ccircle cx='28' cy='28' r='5.5'/%3E%3Cpath d='M0 0l7 7M56 0l-7 7M0 56l7-7M56 56l-7-7'/%3E%3C/svg%3E") 0 0 / 56px 56px,
+    #faf5e8;
+}
+
+/* Touch the book: it falls open and its leaves turn, three to seven seconds,
+   before it stops on a page. */
+.fg .fg-op .fg-divan-wrap { perspective: 1100px; }
+.fg .fg-op .fg-divan-book.is-flipping {
+  transform: rotateX(16deg) translateX(34%) scale(1.06);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), filter 0.5s ease;
+  filter: drop-shadow(0 26px 40px rgba(2, 7, 22, 0.7)) drop-shadow(0 12px 46px rgba(248, 210, 112, 0.3));
+  cursor: default;
+}
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-cover {
+  transform: rotateY(-176deg);
+  box-shadow: inset 0 0 0 4px rgba(242, 204, 108, 0.28), -10px 8px 26px rgba(0, 0, 0, 0.48);
+}
+/* The inside of the open cover: a plain gilt-ruled endpaper. */
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: linear-gradient(270deg, #e9dcb9, #fbf3df 18%, #f4e6c7 86%, #dcc68f);
+  box-shadow: inset 0 0 0 5px #faf3df, inset 0 0 0 6px #b8913a;
+  animation: fg-endpaper 0.7s linear both;
+}
+@keyframes fg-endpaper { 0%, 48% { opacity: 0; } 52%, 100% { opacity: 1; } }
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-cover > * { transition: opacity 0.1s linear 0.34s; opacity: 0; }
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-leaves { overflow: visible; }
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-leaves i {
+  opacity: 1;
+  background: linear-gradient(90deg, #e6d5ae, #fdf7e6 14%, #f6ead0 88%, #e2c77f);
+  border-right: 2px solid #c9a24a;
+  box-shadow: 2px 0 8px rgba(60, 38, 8, 0.18);
+  animation: fg-page-turn var(--turn, 420ms) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  backface-visibility: visible;
+}
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-leaves i:nth-child(2) { animation-delay: -0.11s; }
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-leaves i:nth-child(3) { animation-delay: -0.22s; }
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-leaves i:nth-child(4) { animation-delay: -0.33s; }
+@keyframes fg-page-turn {
+  0% { transform: rotateY(0deg); opacity: 1; }
+  92% { transform: rotateY(-176deg); opacity: 1; }
+  100% { transform: rotateY(-178deg); opacity: 0; }
+}
+.fg .fg-op .fg-divan-book.is-flipping.is-opening .fg-book-leaves i { animation: none; opacity: 0; }
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-edge,
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-ribbon { opacity: 0; transition: opacity 0.3s; }
+/* While the leaves turn, nothing else asks for attention. */
+.fg .fg-op.is-flipping .fg-op-wish,
+.fg .fg-op.is-flipping .fg-sp-controls > * { opacity: 0; pointer-events: none; transition: opacity 0.4s; }
+.fg .fg-op.is-flipping .fg-book-hint { animation: none; font-family: FNaskh, FVazir, serif; font-size: clamp(14px, 4.4cqh, 19px); }
+
+/* The leaf's painting is sized from its page in container units. A
+   percentage height here collapsed to nothing in iPhone Safari, because the
+   shrink-wrapped box around it had no definite size. */
+.fg .fg-sp-art { position: relative; align-self: stretch; container-type: size; }
+.fg .fg-sp-art .fg-artwork {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100cqw - 8px, 66.666cqh - 6px);
+  height: min(150cqw - 12px, 100cqh - 8px);
+  max-width: none;
+  aspect-ratio: auto;
+  transform: translate(-50%, -50%);
+}
+/* Faint ruled verse on the turning leaves, so they read as pages of poems. */
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-leaves,
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-leaves i,
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-cover::before {
+  background-image:
+    linear-gradient(#b8913a, #b8913a),
+    repeating-linear-gradient(180deg, transparent 0 0.62em, #6b4f2c3d 0.62em calc(0.62em + 1px), transparent calc(0.62em + 1px) 1.24em),
+    linear-gradient(90deg, #e6d5ae, #fdf7e6 14%, #f6ead0 88%, #e2c77f);
+  background-size: 34% 1px, 72% 66%, 100% 100%;
+  background-position: 50% 13%, 50% 62%, 0 0;
+  background-repeat: no-repeat;
+}
+
+/* ---- The interpretation is the next spread; pages turn both ways -------- */
+.fg .fg-spread { perspective: 1800px; }
+.fg .fg-sp-text { padding-top: 2.8cqh; }
+.fg .fg-sp-text .fg-sp-head { padding-inline: 0; }
+.fg .fg-sp-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  margin-top: 0.9em;
+  padding: 0 0.4em 1em;
+  font-size: clamp(14px, 1.05em, 17px);
+}
+/* The reading sheet lies flat on the page: no card of its own. */
+.fg .fg-sp-scroll > :is(.fg-paper, .fg-copy) {
+  --text: #2b1d12;
+  --muted: #5a4a36;
+  --gold: #7a2e1c;
+  --line: #b8894869;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  animation: none;
+  align-self: auto;
+}
+.fg .fg-sp-scroll > .fg-paper::before,
+.fg .fg-sp-scroll > .fg-paper::after { content: none; }
+.fg .fg-sp-scroll .fg-wait { text-align: center; padding-top: 1em; }
+.fg .fg-sp-scroll .fg-wait .fg-seal { width: 64px; height: 64px; }
+.fg .fg-sp-scroll h1 { font-size: 1.5em; line-height: 1.25; margin: 0.2em 0 0.5em; }
+.fg .fg-sp-scroll :is(textarea, input) { background: #fffdf5; color: #2b1d12; border-color: #b8913a88; }
+.fg .fg-sp-next svg:first-child { margin-inline-end: 2px; }
+
+/* The turning leaf. A Persian book turns forward from the left page to the
+   right: a blank sheet lifts off the left page to the spine, then comes down
+   on the right, and the new pages show beneath it. Back is the mirror. */
+.fg .fg-sp-left::after,
+.fg .fg-sp-right::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, #efe3c4, #fbf5e6 30%, #f6ecd2);
+  box-shadow: 0 0 22px #2b1d1259;
+  backface-visibility: hidden;
+}
+.fg .fg-sp-left::after { transform-origin: right center; }
+.fg .fg-sp-right::after { transform-origin: left center; }
+.fg .fg-turn-fwd .fg-sp-left::after { animation: fg-leaf-lift-l 0.34s cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+.fg .fg-turn-fwd .fg-sp-right::after { animation: fg-leaf-land-r 0.4s cubic-bezier(0.1, 0.5, 0.4, 1) 0.34s both; }
+.fg .fg-turn-fwd .fg-sp-right > * { animation: fg-ink-in 0.25s ease-out 0.62s both; }
+.fg .fg-turn-back .fg-sp-right::after { animation: fg-leaf-lift-r 0.34s cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+.fg .fg-turn-back .fg-sp-left::after { animation: fg-leaf-land-l 0.4s cubic-bezier(0.1, 0.5, 0.4, 1) 0.34s both; }
+.fg .fg-turn-back .fg-sp-left > * { animation: fg-ink-in 0.25s ease-out 0.62s both; }
+@keyframes fg-leaf-lift-l { 0% { opacity: 1; transform: rotateY(0deg); } 99% { opacity: 1; } 100% { opacity: 0; transform: rotateY(88deg); } }
+@keyframes fg-leaf-lift-r { 0% { opacity: 1; transform: rotateY(0deg); } 99% { opacity: 1; } 100% { opacity: 0; transform: rotateY(-88deg); } }
+@keyframes fg-leaf-land-r { 0% { opacity: 1; transform: rotateY(-88deg); } 70% { opacity: 1; transform: rotateY(0deg); } 100% { opacity: 0; transform: rotateY(0deg); } }
+@keyframes fg-leaf-land-l { 0% { opacity: 1; transform: rotateY(88deg); } 70% { opacity: 1; transform: rotateY(0deg); } 100% { opacity: 0; transform: rotateY(0deg); } }
+@keyframes fg-ink-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .fg :is(.fg-turn-fwd, .fg-turn-back) :is(.fg-sp-left, .fg-sp-right)::after { animation: none; }
+  .fg :is(.fg-turn-fwd, .fg-turn-back) :is(.fg-sp-left, .fg-sp-right) > * { animation: fg-ink-in 0.2s ease-out both; }
+}
+
+/* ---- The way in, framed: the whole painting in a gold frame, the book
+   beside it, and one slim bar along the bottom for everything else. ------- */
+.fg .fg-op {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background: radial-gradient(90% 120% at 50% 40%, #1b2140 0%, #101832 55%, #0a0f1f 100%);
+}
+@media (orientation: portrait) { .fg .fg-op { padding: 0; } }
+.fg .fg-op-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3cqw;
+  padding: 10px max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left));
+  container-type: size;
+}
+.fg .fg-op-scene {
+  position: relative;
+  inset: auto;
+  flex: none;
+  width: min(62cqw, 160cqh);
+  height: min(38.75cqw, 100cqh);
+  overflow: hidden;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #e6c274, 0 0 0 4px #101832, 0 0 0 5px #b8913a99, 0 14px 34px #000a;
+}
+.fg .fg-op-scene img,
+.fg .fg-op-scene video { object-fit: contain; object-position: center; }
+.fg .fg-op-poet { width: 100%; z-index: 2; }
+.fg .fg-op-book {
+  position: static;
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  height: 100%;
+  gap: 0;
+  pointer-events: auto;
+}
+.fg .fg-op .fg-divan-book { height: min(62cqh, 280px); }
+/* The hint sits below the ribbon's tail, not across it. */
+.fg .fg-op .fg-book-hint { margin-top: max(26px, 8cqh); }
+.fg .fg-op-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px max(10px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background: linear-gradient(#0c1a3acc, #08122cf2);
+  border-top: 1px solid #b8913a;
+  box-shadow: 0 -3px 0 -2px #e6c27455;
+}
+@media (orientation: portrait) {
+  .fg .fg-op-bar { padding: 5px max(10px, env(safe-area-inset-bottom)) 5px max(10px, env(safe-area-inset-top)); }
+  .fg .fg-op-main { padding: 10px max(14px, env(safe-area-inset-bottom)) 8px max(14px, env(safe-area-inset-top)); }
+}
+.fg .fg-op-bar > .fg-sp-icon,
+.fg .fg-op-bar > .fg-op-menu { position: static; flex: none; width: 40px; height: 40px; }
+.fg .fg-op-bar > span { width: 40px; flex: none; }
+.fg .fg-op-bar .fg-op-wish { position: static; transform: none; flex: 0 1 380px; width: auto; }
+.fg .fg-op .fg-menu { top: auto; bottom: 56px; max-height: calc(100% - 66px); }
+.fg .fg-op.is-flipping .fg-op-bar > * { opacity: 0; pointer-events: none; transition: opacity 0.4s; }
+
+/* Play the whole poem: a labelled pill at the top of the page, beside the
+   ghazal's cartouche. */
+.fg .fg-sp-titlebar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0.75em 0 0.4em;
+}
+.fg .fg-sp-titlebar h2 { margin: 0; }
+.fg .fg-sp-titlebar .fg-sp-play {
+  position: static;
+  justify-self: start;
+  width: auto;
+  height: auto;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0 0.95em 0 0.75em;
+  border-radius: 999px;
+  border: 1px solid #b8913a;
+  background: #7a2e1c;
+  color: #fbf5e6;
+  font: 600 clamp(12px, 0.8em, 14px)/1 FDM, system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 0 0 2px #faf5e8, 0 0 0 3px #b8913a55;
+}
+.fg .fg-sp-right[lang="fa"] .fg-sp-titlebar .fg-sp-play { font-family: FVazir, FNaskh, sans-serif; }
+.fg .fg-sp-titlebar .fg-sp-play span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+.fg .fg-sp-titlebar .fg-sp-play svg { width: 15px; height: 15px; flex: none; }
+.fg .fg-sp-titlebar .fg-sp-play[aria-pressed="true"] { background: #2f4f8f; }
+/* A narrow page keeps the icon and drops the words. */
+@container fg-page (max-width: 430px) {
+  .fg .fg-sp-titlebar .fg-sp-play { padding: 0; width: 40px; min-height: 40px; justify-content: center; }
+  .fg .fg-sp-titlebar .fg-sp-play span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* ---- The reading, typeset. Two pages of the same book: head-bands with a
+   cartouche, an italic title, an illuminated initial, the key couplet
+   between gold rules, a tail-piece and folios. Nothing here is a card or a
+   control panel; the small print is set as back matter. ------------------- */
+.fg .fg-sp-reading .fg-sp-left { flex: 1; width: auto; }
+.fg .fg-sp-reading .fg-rd-page {
+  align-items: stretch;
+  gap: 0;
+  padding: 2.4cqh 2.6cqw 1.4cqh;
+  font-family: FSource, Georgia, FNaskh, serif;
+  color: #2b1d12;
+  text-align: start;
+}
+.fg .fg-sp-reading .fg-rd-page[lang="fa"] { font-family: FNaskh, FVazir, serif; }
+.fg .fg-sp-reading .fg-sp-left::before {
+  content: "";
+  position: absolute;
+  inset: 1cqh 1cqw;
+  border: 1px solid #b8913a;
+  outline: 1px solid #2f4f8f47;
+  outline-offset: 2px;
+  border-radius: 1px;
+  pointer-events: none;
+}
+/* Head-band: lozenge, triple rule, cartouche, triple rule, lozenge. */
+.fg .fg-rd-band { flex: none; display: flex; align-items: center; gap: 6px; height: 22px; }
+.fg .fg-rd-band::before,
+.fg .fg-rd-band::after {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 .8 11.2 6 6 11.2.8 6z' fill='none' stroke='%23b8913a' stroke-width='.9'/%3E%3Ccircle cx='6' cy='6' r='1.6' fill='%23c2413a'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.fg .fg-rd-band > i {
+  flex: 1;
+  min-width: 14px;
+  height: 7px;
+  background:
+    linear-gradient(#b8913a, #b8913a) 0 50% / 100% 1px no-repeat,
+    linear-gradient(#b8913a8c, #b8913a8c) 0 0 / 100% 1px no-repeat,
+    linear-gradient(#b8913a8c, #b8913a8c) 0 100% / 100% 1px no-repeat;
+}
+.fg .fg-rd-band > span {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  height: 20px;
+  padding: 0 16px;
+  border: 1px solid #b8913a;
+  border-radius: 10px;
+  background: #f4e8c8;
+  box-shadow: 0 0 0 2px #faf5e8, 0 0 0 3px #d9b968;
+  font: italic 500 12.5px/1 FSource, Georgia, serif;
+  color: #7a2e1c;
+  white-space: nowrap;
+}
+.fg .fg-rd-band [lang="fa"] { font: 700 12px/1 FNaskh, FVazir, serif; }
+/* A slow glint crosses the gilding now and then: the page is lit by a lamp. */
+.fg .fg-rd-band > span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, #fff8dcd9 50%, transparent 65%) 0 0 / 300% 100% no-repeat;
+  animation: fg-glint 7s ease-in-out 2s infinite;
+  pointer-events: none;
+}
+@keyframes fg-glint { 0%, 70% { background-position: 150% 0; } 100% { background-position: -50% 0; } }
+
+.fg .fg-rd-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+  margin-top: 0.6em;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  font-size: clamp(13.5px, 1.02em, 17px);
+}
+.fg .fg-sp-reading .fg-rd-body > * { flex: none; }
+.fg .fg-sp-reading .fg-rd-title {
+  margin: 0;
+  text-align: center;
+  font: italic 500 1.35em/1.15 FSource, Georgia, serif;
+  color: #7a2e1c;
+}
+.fg .fg-sp-reading .fg-rd-title b { font-style: normal; font-weight: 600; }
+.fg .fg-sp-reading [lang="fa"] .fg-rd-title { font: 700 1.3em/1.4 FNaskh, FVazir, serif; }
+.fg .fg-sp-reading .fg-rd-wish {
+  margin: 0 1.2em;
+  text-align: center;
+  font-style: italic;
+  font-size: 0.9em;
+  line-height: 1.3;
+  color: #5a4128;
+}
+.fg .fg-sp-reading .fg-rd-wish::before { content: "“"; }
+.fg .fg-sp-reading .fg-rd-wish::after { content: "”"; }
+.fg .fg-sp-reading :is(.fg-rd-lead, .fg-rd-alt),
+.fg .fg-sp-reading .fg-rd-text :is(.fg-commentary-single, .fg-bi-col) p {
+  margin: 0;
+  max-width: none;
+  font: 400 1em/1.42 FSource, Georgia, serif;
+  color: #2b1d12;
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+.fg .fg-sp-reading :is(.fg-rd-lead, .fg-rd-alt)[lang="fa"],
+.fg .fg-sp-reading .fg-rd-text :is(.fg-commentary-single, .fg-bi-col) p[lang="fa"] {
+  font: 400 1.04em/1.85 FNaskh, FVazir, serif;
+  text-align: justify;
+}
+.fg .fg-sp-reading .fg-rd-alt { color: #5a4128; font-size: 0.94em; }
+/* The illuminated initial: gold on lapis in a gold frame. */
+.fg .fg-sp-reading .fg-rd-lead[lang="en"]::first-letter {
+  float: left;
+  margin: 0.1em 0.24em 0 0;
+  padding: 0.08em 0.22em 0.04em;
+  border: 1.5px solid #d9b968;
+  background: #1f3a6b;
+  box-shadow: 0 0 0 1px #faf5e8, 0 0 0 2px #b8913a;
+  font: 600 2.55em/1 FSource, Georgia, serif;
+  color: #f0d58a;
+  text-shadow: 0 0 6px #f0d58a80;
+}
+/* The key couplet, quoted between thin gold rules. */
+.fg .fg-sp-reading .fg-rd-quote {
+  margin: 0.15em 1.2em 0;
+  padding: 0.4em 0;
+  border: 0;
+  border-block: 1px solid #d8c18a;
+  background: none;
+  text-align: center;
+  clear: both;
+}
+.fg .fg-sp-reading .fg-rd-quote p { margin: 0; }
+.fg .fg-sp-reading .fg-rd-quote p[lang="fa"] { font: 400 1.06em/1.6 FNaskh, FVazir, serif; color: #7a2e1c; }
+.fg .fg-sp-reading .fg-rd-quote p[lang="en"] { font: italic 400 0.9em/1.3 FSource, Georgia, serif; color: #5a4128; }
+/* If the page has room left, the leaf's plate fills it as a small vignette. */
+.fg .fg-sp-reading .fg-rd-body > .fg-rd-vig {
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
+  position: relative;
+}
+.fg .fg-rd-vig .fg-artwork {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: min(100cqh - 10px, 30cqw);
+  width: min(66.666cqh - 6.67px, 20cqw);
+  aspect-ratio: auto;
+  transform: translate(-50%, -50%);
+  border-radius: 2px;
+  outline: 1px solid #b8913a;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 1px #b8913a, 0 3px 10px #2b1d1233;
+}
+.fg .fg-rd-vig .fg-artwork::after { content: none; }
+@container (max-height: 58px) { .fg .fg-rd-vig .fg-artwork { display: none; } }
+/* Folio line. */
+.fg .fg-rd-foot {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: 0.3em;
+  font: italic 400 12px/1.2 FSource, Georgia, serif;
+  color: #7a5a35;
+}
+.fg .fg-rd-page[lang="fa"] .fg-rd-foot { font: 400 12px/1.4 FNaskh, FVazir, serif; }
+.fg .fg-rd-foot [lang="fa"] { font: 400 12.5px/1.2 FNaskh, FVazir, serif; }
+.fg .fg-sp-left .fg-rd-foot { padding-inline-start: 30px; }
+.fg .fg-sp-left[dir="rtl"] .fg-rd-foot { padding-inline: 0 30px; flex-direction: row-reverse; }
+/* The lifted corner turns the page back to the poem. */
+.fg .fg-rd-corner {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cdefs%3E%3ClinearGradient id='c' x1='0' y1='44' x2='13' y2='31' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23b8913a'/%3E%3Cstop offset='1' stop-color='%23faf5e8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 44V18L26 44z' fill='%23eadcb6'/%3E%3Cpath d='M0 44V18L26 44z' fill='url(%23c)' opacity='.5'/%3E%3Cpath d='M0 18 26 44' stroke='%23c9ab6a'/%3E%3C/svg%3E") left bottom / 100% no-repeat;
+  filter: drop-shadow(2px -2px 3px #2b1d1240);
+  transform-origin: left bottom;
+  animation: fg-corner 4.5s ease-in-out 3s infinite;
+  cursor: pointer;
+}
+@keyframes fg-corner { 0%, 78%, 100% { transform: scale(1); } 88% { transform: scale(1.22); } }
+
+/* The right page: running text, then the back matter. */
+.fg .fg-sp-reading .fg-sp-scroll { margin-top: 0.6em; padding: 0 0.1em 0.6em; scrollbar-width: none; font-size: clamp(13.5px, 1.02em, 17px); }
+.fg .fg-sp-reading :is(.fg-sp-scroll, .fg-rd-body)::-webkit-scrollbar { display: none; }
+.fg .fg-sp-reading .fg-rd-text { display: flex; flex-direction: column; gap: 0.6em; font-family: FSource, Georgia, FNaskh, serif; }
+.fg .fg-sp-reading .fg-rd-text > * { margin-block: 0; }
+.fg .fg-sp-reading .fg-rd-text .fg-commentary-single { display: flex; flex-direction: column; gap: 0.55em; padding: 0; border: 0; background: none; }
+.fg .fg-sp-reading .fg-rd-text .fg-commentary-single p + p:not(h2 + p) { text-indent: 1.2em; }
+.fg .fg-sp-reading .fg-rd-text :is(.fg-commentary-single, .fg-bi-col) h2 {
+  position: static;
+  width: auto;
+  margin: 0.2em 0 -0.2em;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  text-align: center;
+  font: italic 500 1.02em/1.2 FSource, Georgia, serif;
+  letter-spacing: 0.02em;
+  color: #7a2e1c;
+}
+.fg .fg-sp-reading .fg-rd-text :is(.fg-commentary-single, .fg-bi-col) h2[lang="fa"] { font: 700 1em/1.5 FNaskh, FVazir, serif; }
+.fg .fg-sp-reading .fg-rd-text h2::before,
+.fg .fg-sp-reading .fg-rd-text h2::after { content: none; }
+.fg .fg-sp-reading .fg-rd-text .fg-bilingual-cols { display: flex; flex-direction: column; gap: 0.7em; }
+.fg .fg-sp-reading .fg-rd-text .fg-bi-col { display: flex; flex-direction: column; gap: 0.55em; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.fg .fg-sp-reading .fg-rd-text .fg-bi-col + .fg-bi-col { padding-top: 0.6em; border-top: 1px solid #d8c18a; }
+.fg .fg-sp-reading .fg-rd-text .fg-bi-label { display: none; }
+/* The language of the reading: three quiet words, not a switch. */
+.fg .fg-sp-reading .fg-rd-text .fg-bilingual-bar {
+  align-self: center;
+  display: flex;
+  gap: 0;
+  margin: -0.1em 0 -0.2em;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.fg .fg-sp-reading .fg-rd-text .fg-bilingual-bar button {
+  min-height: 30px;
+  padding: 0 0.7em;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: italic 400 0.82em/1 FSource, Georgia, FNaskh, serif;
+  color: #8a7350;
+}
+.fg .fg-sp-reading .fg-rd-text .fg-bilingual-bar button + button { border-inline-start: 1px solid #d8c18a; }
+.fg .fg-sp-reading .fg-rd-text .fg-bilingual-bar button[aria-pressed="true"] { background: none; color: #7a2e1c; text-decoration: underline; text-decoration-color: #b8913a; text-underline-offset: 3px; }
+/* Tail-piece: five gold dots and a red one. */
+.fg .fg-rd-tail {
+  display: block;
+  height: 22px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 22'%3E%3Cg fill='%23b8913a'%3E%3Ccircle cx='8' cy='4' r='2'/%3E%3Ccircle cx='20' cy='4' r='2'/%3E%3Ccircle cx='32' cy='4' r='2'/%3E%3Ccircle cx='14' cy='11' r='2'/%3E%3Ccircle cx='26' cy='11' r='2'/%3E%3C/g%3E%3Ccircle cx='20' cy='18' r='2.4' fill='%23c2413a'/%3E%3C/svg%3E") center / auto 100% no-repeat;
+}
+/* Back matter: notes, the last line, one question, all in small italic. */
+.fg .fg-sp-reading .fg-rd-text :is(.fg-rd-note, small, .fg-rd-colophon) {
+  display: block;
+  margin: 0;
+  text-align: center;
+  font: italic 400 0.8em/1.35 FSource, Georgia, FNaskh, serif;
+  color: #7a5a35;
+}
+.fg .fg-sp-reading .fg-rd-text .fg-rd-link,
+.fg .fg-sp-reading .fg-rd-text .fg-share .fg-audio {
+  display: inline;
+  min-height: 0;
+  padding: 0.5em 0.2em;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: italic 400 0.86em/1.3 FSource, Georgia, FNaskh, serif;
+  color: #7a2e1c;
+  text-decoration: underline;
+  text-decoration-color: #b8913a;
+  text-underline-offset: 3px;
+}
+.fg .fg-sp-reading .fg-rd-text .fg-rd-note .fg-rd-link { font-size: 1em; }
+.fg .fg-sp-reading .fg-rd-text .fg-share .fg-audio svg { display: none; }
+.fg .fg-sp-reading .fg-rd-text details.fg-symbols { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbols > summary {
+  justify-content: center;
+  gap: 0.4em;
+  min-height: 34px;
+  padding: 0;
+  background: none;
+  font: italic 500 0.92em/1.2 FSource, Georgia, FNaskh, serif;
+  color: #7a2e1c;
+}
+.fg .fg-sp-reading .fg-rd-text .fg-symbols-sub,
+.fg .fg-sp-reading .fg-rd-text .fg-symbols-count { display: none; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbols-title > span:first-child { font: inherit; color: inherit; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbol-grid { display: flex; flex-direction: column; gap: 0.7em; padding: 0.2em 0 0; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbol-card { padding: 0 0 0.6em; border: 0; border-bottom: 1px solid #d8c18a; border-radius: 0; background: none; box-shadow: none; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbol-card p { font-size: 0.88em; line-height: 1.4; }
+/* Hafez's last line, as a line of the book you can touch to hear. */
+.fg .fg-sp-reading .fg-rd-text .fg-line {
+  display: block;
+  margin: 0;
+  padding: 0.5em 0 0;
+  border: 0;
+  border-top: 1px solid #d8c18a;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  text-align: center;
+}
+.fg .fg-sp-reading .fg-rd-text .fg-line button {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #7a2e1c;
+  font: 400 1.05em/1.6 FNaskh, FVazir, serif;
+}
+.fg .fg-sp-reading .fg-rd-text .fg-line p { margin: 0; text-align: center; font: italic 400 0.92em/1.35 FSource, Georgia, serif; color: #2b1d12; }
+/* The one question is a note written in the margin: ruled lines, no box. */
+.fg .fg-sp-reading .fg-rd-ask { display: flex; flex-direction: column; align-items: stretch; gap: 0.35em; margin: 0; padding: 0; border: 0; background: none; }
+.fg .fg-sp-reading .fg-rd-ask .fg-input { display: block; margin: 0; }
+.fg .fg-sp-reading .fg-rd-ask .fg-input span { display: block; text-align: center; font: italic 500 0.92em/1.3 FSource, Georgia, FNaskh, serif; letter-spacing: 0; text-transform: none; color: #7a2e1c; }
+.fg .fg-sp-reading .fg-rd-ask textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 0;
+  height: 3.6em;
+  margin-top: 0.2em;
+  padding: 0 0.2em;
+  border: 0;
+  border-radius: 0;
+  background: repeating-linear-gradient(transparent 0 calc(1.8em - 1px), #b8913a8c calc(1.8em - 1px) 1.8em) local;
+  box-shadow: none;
+  resize: none;
+  font: italic 400 16px/1.8 FSource, Georgia, FNaskh, serif;
+  line-height: 1.8em;
+  color: #2b1d12;
+}
+.fg .fg-sp-reading .fg-rd-ask textarea:focus { outline: none; background-color: #f4e8c84d; }
+.fg .fg-sp-reading .fg-rd-ask textarea::placeholder { color: #8a735099; }
+.fg .fg-sp-reading .fg-rd-ask .fg-suggest {
+  align-self: center;
+  min-height: 34px;
+  padding: 0 0.4em;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: italic 400 0.86em/1.3 FSource, Georgia, FNaskh, serif;
+  color: #5a4128;
+  text-align: center;
+  white-space: normal;
+}
+.fg .fg-sp-reading .fg-rd-ask .fg-suggest::before { content: "✦ "; color: #b8913a; font-style: normal; }
+.fg .fg-sp-reading .fg-rd-ask .fg-suggest[hidden] { display: none; }
+.fg .fg-sp-reading .fg-rd-ask .fg-tools { display: flex; align-items: center; justify-content: center; gap: 1.2em; margin: 0; }
+.fg .fg-sp-reading .fg-rd-send {
+  min-height: 36px;
+  padding: 0 1.2em;
+  border: 1px solid #b8913a;
+  border-radius: 999px;
+  background: #7a2e1c;
+  box-shadow: 0 0 0 2px #faf5e8, 0 0 0 3px #d9b96880;
+  font: italic 500 0.9em/1 FSource, Georgia, FNaskh, serif;
+  color: #fbf5e6;
+}
+.fg .fg-sp-reading .fg-rd-send:disabled { opacity: 0.6; }
+.fg .fg-sp-reading .fg-rd-text .fg-share { margin: 0; padding: 0; border: 0; background: none; text-align: center; }
+.fg .fg-sp-reading .fg-rd-text .fg-share .fg-tools { justify-content: center; gap: 0.2em 1em; margin: 0; }
+.fg .fg-sp-reading .fg-rd-text .fg-rule { display: none; }
+/* The waiting and farewell pages take the same type. */
+.fg .fg-sp-reading .fg-sp-scroll :is(.fg-wait, .fg-goodbye) { font-family: FSource, Georgia, FNaskh, serif; text-align: center; }
+.fg .fg-sp-reading .fg-sp-scroll :is(.fg-wait, .fg-goodbye) h1 { font: italic 500 1.3em/1.2 FSource, Georgia, FNaskh, serif; color: #7a2e1c; margin: 0.3em 0; }
+.fg .fg-sp-reading .fg-sp-scroll :is(.fg-wait, .fg-goodbye) p { font: 400 1em/1.42 FSource, Georgia, FNaskh, serif; }
+.fg .fg-sp-reading .fg-sp-scroll .fg-kicker { display: none; }
+.fg .fg-sp-reading .fg-wait .fg-seal { animation: fg-breathe 2.6s ease-in-out infinite; }
+@keyframes fg-breathe { 50% { transform: scale(1.08); opacity: 0.75; } }
+
+/* Alive: each piece of text settles like ink drying, one after another. */
+@keyframes fg-ink-settle { from { opacity: 0; filter: blur(1.5px); } to { opacity: 1; filter: blur(0); } }
+.fg .fg-inked .fg-rd-body > *,
+.fg .fg-inked .fg-rd-text > *,
+.fg .fg-inked .fg-rd-text :is(.fg-commentary-single, .fg-bi-col) > *,
+.fg .fg-inked .fg-sp-scroll > :is(.fg-wait, .fg-goodbye) > * { animation: fg-ink-settle 1.4s ease-out both; animation-delay: calc(var(--ink, 0.3s) + var(--i, 0) * 0.4s); }
+.fg .fg-inked .fg-rd-text > .fg-commentary-single,
+.fg .fg-inked .fg-rd-text > .fg-bilingual-cols { animation: none; }
+.fg .fg-inked :is(.fg-rd-body, .fg-commentary-single, .fg-bi-col, .fg-wait, .fg-goodbye) > :nth-child(2) { --i: 1; }
+.fg .fg-inked :is(.fg-rd-body, .fg-commentary-single, .fg-bi-col, .fg-wait, .fg-goodbye) > :nth-child(3) { --i: 2; }
+.fg .fg-inked :is(.fg-rd-body, .fg-commentary-single, .fg-bi-col, .fg-wait, .fg-goodbye) > :nth-child(4) { --i: 3; }
+.fg .fg-inked :is(.fg-rd-body, .fg-commentary-single, .fg-bi-col, .fg-wait, .fg-goodbye) > :nth-child(n + 5) { --i: 4; }
+.fg .fg-inked .fg-rd-text { --ink: 1.1s; }
+.fg .fg-inked .fg-rd-text > * { --ink: 2.4s; }
+.fg .fg-inked .fg-rd-text > .fg-bilingual-bar { --ink: 0.9s; }
+.fg .fg-inked.fg-turn-fwd { --ink: 0.9s; }
+@media (prefers-reduced-motion: reduce) {
+  .fg .fg-inked :is(.fg-rd-body, .fg-rd-text, .fg-commentary-single, .fg-bi-col, .fg-wait, .fg-goodbye) > * { animation: none; }
+  .fg .fg-rd-band > span::after, .fg .fg-rd-corner, .fg .fg-sp-reading .fg-wait .fg-seal { animation: none; }
+}
+.fg .fg-sp-reading .fg-rd-omen { margin: 0 0.8em; text-align: center; font: italic 400 0.98em/1.3 FSource, Georgia, serif; color: #5a4128; }
+.fg .fg-sp-reading .fg-rd-omen[lang="fa"] { font: 400 1em/1.7 FNaskh, FVazir, serif; }
+.fg .fg-sp-reading .fg-rd-text .fg-line button { display: inline-flex; gap: 0; }
+.fg .fg-sp-reading .fg-rd-text .fg-line button svg { display: none; }
+.fg .fg-sp-reading .fg-rd-text .fg-line button span { font: 400 1.1em/1.6 FNaskh, FVazir, serif; color: #7a2e1c; }
+.fg .fg-sp-reading .fg-rd-text .fg-line small { display: block; font: italic 400 0.78em/1.3 FSource, Georgia, serif; color: #7a5a35; }
+.fg .fg-sp-reading .fg-rd-title b { display: inline-block; margin-inline-start: 0.28em; }
+
+/* ---- The poem set as a printed Divan sets it: each couplet is two steps,
+   the first half-line from the right margin and the second dropped to the
+   left one, at their natural width. Nothing is stretched, so there are no
+   holes between words. The key words run on under a rule, as footnotes. --- */
+.fg .fg-sp-poem { gap: 0.3em; padding: 0.1em 0.2em 0; }
+.fg .fg-sp-bayt,
+.fg .fg-sp-en {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0.1em 0.5em;
+}
+.fg .fg-sp-bayt { font: 400 1.06em/1.7 FNaskh, FVazir, serif; }
+.fg .fg-sp-bayt > .fg-sp-say,
+.fg .fg-sp-en > .fg-sp-say {
+  max-width: 82%;
+  padding: 0;
+  text-align: start;
+  text-align-last: auto;
+  white-space: normal;
+}
+.fg .fg-sp-bayt > .fg-sp-say:first-child,
+.fg .fg-sp-en > .fg-sp-say:first-child { align-self: flex-start; }
+.fg .fg-sp-bayt > .fg-sp-say:last-child:not(:first-child),
+.fg .fg-sp-en > .fg-sp-say:last-child:not(:first-child) { align-self: flex-end; text-align: end; }
+.fg .fg-sp-say > span { text-align: inherit; text-align-last: auto; }
+@container fg-page (max-width: 430px) {
+  .fg .fg-sp-bayt { padding-block: 0.1em; }
+  .fg .fg-sp-bayt > .fg-sp-say { max-width: 90%; padding-inline: 0; text-align-last: auto; }
+}
+/* Footnotes: one full rule, then the notes running on in small type. */
+.fg .fg-sp-notes {
+  display: block;
+  flex: none;
+  margin-top: 0.35em;
+  padding-top: 0.3em;
+  background: linear-gradient(#6b5538, #6b5538) 0 0 / 100% 1px no-repeat;
+  font-size: 0.7em;
+  line-height: 1.55;
+  text-align: justify;
+  max-height: 3.4em;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.fg .fg-sp-notes > span { margin-inline-end: 1.1em; }
+.fg .fg-sp-notes > span:last-child { margin-inline-end: 0; }
+.fg .fg-sp-notes b { font-weight: 400; }
+.fg .fg-sp-notes b::after { content: " —"; color: #6b5538; }
+/* No sans-serif on the pages: the two labelled marks are set in the book's
+   own italic. */
+.fg .fg-sp-stage .fg-sp-next,
+.fg .fg-sp-titlebar .fg-sp-play { font: italic 500 0.95em/1 FSource, Georgia, FNaskh, serif; letter-spacing: 0.01em; }
+.fg .fg-sp-right[lang="fa"] .fg-sp-titlebar .fg-sp-play,
+.fg[dir="rtl"] .fg-sp-stage .fg-sp-next { font: 700 0.9em/1 FNaskh, FVazir, serif; }
+
+/* As the poem is recited, the half-line being spoken warms to red ink with
+   a gold wash under it, so the page follows the voice. */
+.fg .fg-sp-say { transition: color 0.35s ease, background-color 0.35s ease, box-shadow 0.35s ease; }
+.fg .fg-sp-say.is-reading {
+  color: #7a2e1c;
+  background: linear-gradient(transparent 58%, #e6c27480 58% 92%, transparent 92%);
+  text-shadow: 0 0 10px #e6c27466;
+}
+
+/* The book that falls open is the same Divan: leather boards, gilt page
+   edges, and leaves printed with stepped verse under a small head-band. */
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-leaves,
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-leaves i,
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-cover::before {
+  background-image:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 150' preserveAspectRatio='none' fill='none'><rect x='5' y='5' width='90' height='140' stroke='%23b8913a' stroke-width='.8'/><rect x='7' y='7' width='86' height='136' stroke='%232f4f8f' stroke-opacity='.3' stroke-width='.4'/><path d='M12 17H36M64 17H88' stroke='%23b8913a' stroke-width='.7'/><rect x='38' y='13' width='24' height='8' rx='4' fill='%23f4e8c8' stroke='%23b8913a' stroke-width='.7'/><circle cx='50' cy='17' r='1.3' fill='%23c2413a'/><path d='M38 30H88M12 35.5H62M38 43H88M12 48.5H62M38 56H88M12 61.5H62M38 69H88M12 74.5H62M38 82H88M12 87.5H62M38 95H88M12 100.5H62M38 108H88M12 113.5H62M38 121H88M12 126.5H62' stroke='%236b4f2c' stroke-opacity='.42' stroke-width='1.1' stroke-linecap='round'/><path d='M44 140l6-3 6 3-6 3z' fill='%23b8913a'/></svg>"),
+    linear-gradient(90deg, #e6d5ae, #fdf7e6 14%, #f6ead0 88%, #ecd9a8);
+  background-size: 100% 100%, 100% 100%;
+  background-position: 0 0, 0 0;
+  background-repeat: no-repeat;
+}
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-leaves {
+  box-shadow:
+    1px 1px 0 #d9bc6a, 2px 2px 0 #fbf3dc, 3px 3px 0 #c9a24a, 4px 4px 0 #f6ecd0, 5px 5px 0 #b8913a, 6px 6px 0 #8f6a22,
+    6px 6px 0 5px #5c1f18, 6px 6px 0 6px #8a3a2a, 10px 16px 26px #000a;
+}
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-cover::before {
+  box-shadow:
+    1px 1px 0 #d9bc6a, 2px 2px 0 #fbf3dc, 3px 3px 0 #c9a24a, 4px 4px 0 #f6ecd0, 5px 5px 0 #b8913a, 6px 6px 0 #8f6a22,
+    6px 6px 0 5px #5c1f18, 6px 6px 0 6px #8a3a2a;
+}
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-leaves i { border-right: 2px solid #c9a24a; }
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-cover {
+  overflow: visible;
+  box-shadow: 0 0 0 5px #5c1f18, 0 0 0 6px #8a3a2a, -10px 16px 26px #000a;
+}
+.fg .fg-op .fg-divan-book.is-flipping .fg-book-cover::before { box-shadow: inset 0 0 0 1px #c9a24a; }
+.fg .fg-op .fg-book-hint,
+.fg .fg-op.is-flipping .fg-book-hint { font-family: FSource, Georgia, FNaskh, serif; font-style: italic; }
+.fg[dir="rtl"] .fg-op .fg-book-hint { font-family: FNaskh, FVazir, serif; font-style: normal; }
+
+/* Marks, not buttons. Turning on is a line of italic with a gold rule under
+   it, and the way back is a bare gold glyph in the margin. */
+.fg .fg-sp-stage .fg-sp-turn .fg-sp-next {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(#b8913a, #b8913a) 0 calc(50% + 0.85em) / 100% 1px no-repeat;
+  box-shadow: none;
+  color: #7a2e1c;
+  font-size: 1.12em;
+}
+.fg .fg-sp-stage .fg-sp-turn .fg-sp-next svg { color: #b8913a; animation: fg-nudge 2.8s ease-in-out infinite; }
+@keyframes fg-nudge { 0%, 70%, 100% { transform: translateX(0); } 85% { transform: translateX(4px); } }
+.fg .fg-sp-stage .fg-sp-turn .fg-sp-icon { border: 0; background: none; box-shadow: none; color: #b8913a; }
+.fg .fg-sp-stage > .fg-sp-controls > .fg-sp-icon { border-color: transparent; background: none; box-shadow: none; color: #d9b968; }
+@media (prefers-reduced-motion: reduce) { .fg .fg-sp-stage .fg-sp-turn .fg-sp-next svg { animation: none; } }
+.fg .fg-sp-right .fg-sp-titlebar .fg-sp-play,
+.fg .fg-sp-right[lang="fa"] .fg-sp-titlebar .fg-sp-play { font: italic 500 0.95em/1 FSource, Georgia, FNaskh, serif; }
+.fg .fg-sp-caption small { font-family: FSource, Georgia, FNaskh, serif; font-style: italic; letter-spacing: 0.04em; }
+
+/* Notes on the symbols lie open on the page in red ink, the way a scribe
+   glosses a margin. Nothing to unfold. */
+.fg .fg-sp-reading .fg-rd-text .fg-symbols > summary { pointer-events: none; list-style: none; border-top: 1px solid #d8c18a; padding-top: 0.5em; min-height: 0; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbols > summary::after,
+.fg .fg-sp-reading .fg-rd-text .fg-symbols > summary::-webkit-details-marker { display: none; content: none; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbol-grid { gap: 0.55em; padding-top: 0.4em; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbol-card { border-bottom: 0; padding: 0 0.7em 0 0; border-inline-start: 0; position: relative; padding-inline-start: 0.8em; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbol-card::before { content: ""; position: absolute; inset-inline-start: 0; top: 0.2em; bottom: 0.2em; width: 1px; background: #c2413a99; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbol-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5em; margin: 0; padding: 0; border: 0; background: none; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbol-head b { font: 700 1.05em/1.5 FNaskh, FVazir, serif; color: #a3271f; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbol-head span { font: italic 400 0.82em/1.3 FSource, Georgia, FNaskh, serif; color: #7a2e1c; background: none; border: 0; padding: 0; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbol-layers { display: block; margin: 0; padding: 0; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbol-layer { display: block; margin: 0.15em 0 0; padding: 0; border: 0; background: none; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbol-tag { display: inline; padding: 0; border: 0; background: none; font: italic 500 0.78em/1.3 FSource, Georgia, FNaskh, serif; letter-spacing: 0.03em; color: #a3271f; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbol-layer p { margin: 0; font: 400 0.84em/1.4 FSource, Georgia, serif; color: #4a2a1c; text-align: start; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbol-layer p[lang="fa"] { font: 400 0.88em/1.7 FNaskh, FVazir, serif; }
+/* The Persian reading opens with a shamsa, gold on lapis, where the Latin
+   page has its initial. */
+.fg .fg-sp-reading .fg-rd-lead[lang="fa"]::before {
+  content: "";
+  float: right;
+  width: 2.3em;
+  height: 2.3em;
+  margin: 0.25em 0 0 0.5em;
+  border: 1.5px solid #d9b968;
+  box-shadow: 0 0 0 1px #faf5e8, 0 0 0 2px #b8913a;
+  background: #1f3a6b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f0d58a' stroke-width='1'%3E%3Cpath d='M12 3 21 12 12 21 3 12Z'/%3E%3Cpath d='M5.6 5.6h12.8v12.8H5.6Z'/%3E%3Ccircle cx='12' cy='12' r='2.4' fill='%23f0d58a' stroke='none'/%3E%3C/svg%3E") center / 82% no-repeat;
+}
+.fg .fg-sp-reading .fg-rd-page[lang="en"] .fg-symbol-layer p[lang="fa"],
+.fg .fg-sp-reading .fg-rd-page[lang="fa"] .fg-symbol-layer p[lang="en"] { display: none; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbol-head { box-shadow: none; border-radius: 0; -webkit-backdrop-filter: none; backdrop-filter: none; position: static; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbol-head::before,
+.fg .fg-sp-reading .fg-rd-text .fg-symbol-head::after { content: none; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbol-card { overflow: visible; }
+.fg .fg-sp-reading .fg-rd-text .fg-symbols > summary { cursor: default; }
+
+/* ---- One scene, edge to edge. The painting fills the screen, and the Divan
+   in Hafez's hands is the book you touch: it glows softly, and when touched
+   the leather book lifts out of the scene and falls open. ----------------- */
+.fg .fg-op-main { display: block; position: relative; padding: 0; overflow: hidden; }
+@media (orientation: portrait) { .fg .fg-op-main { padding: 0; } }
+/* The wide painting is 2.4:1 and always covers the stage. */
+.fg .fg-op-canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100cqw, 240cqh);
+  height: max(41.6667cqw, 100cqh);
+  transform: translate(-50%, -50%);
+  background: #0a0f1f center / 100% 100% no-repeat;
+}
+/* The original painting sits in the middle of the wide one, where the film
+   of Hafez plays. */
+.fg .fg-op-canvas .fg-op-scene {
+  position: absolute;
+  inset: 0 auto 0 16.6667%;
+  width: 66.6667%;
+  height: 100%;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.fg .fg-op-canvas .fg-op-scene img,
+.fg .fg-op-canvas .fg-op-scene video { object-fit: fill; }
+/* A feather on the film's edges, so it melts into the wider painting. */
+.fg .fg-op-canvas .fg-op-scene video { -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.fg .fg-op-touch {
+  all: unset;
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  min-width: 56px;
+  min-height: 48px;
+  border-radius: 46%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(closest-side, #fff4cc73, #f6d27a33 60%, transparent);
+  box-shadow: 0 0 30px 14px #f6d27a73, inset 0 0 18px #fff1c24d;
+  animation: fg-book-call 2.8s ease-in-out infinite;
+}
+.fg .fg-op-touch:focus-visible { outline: 2px solid #e6c274; outline-offset: 2px; }
+@keyframes fg-book-call { 0%, 100% { opacity: 0.3; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.06); } }
+/* The leather book is not on the page until the Divan is touched. */
+.fg .fg-op-main > .fg-op-book {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  background: radial-gradient(70% 90% at 50% 50%, #060b1ce6, #060b1c99 70%, #060b1c66);
+  transition: opacity 0.5s ease, visibility 0s linear 0.5s;
+}
+.fg .fg-op.is-flipping .fg-op-main > .fg-op-book { opacity: 1; visibility: visible; transition: opacity 0.5s ease; }
+.fg .fg-op.is-flipping .fg-op-touch { animation: none; opacity: 0; transition: opacity 0.3s; }
+.fg .fg-op .fg-op-book .fg-divan-book { cursor: default; height: min(66cqh, 300px); }
+.fg .fg-op .fg-op-book .fg-divan-book.is-flipping { transform: rotateX(16deg) translateX(50%) scale(1.06); }
+/* The bar: where to touch, then the optional intention. */
+.fg .fg-op-cue {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  font: italic 500 clamp(13px, 4.2cqh, 16px)/1.2 FSource, Georgia, FNaskh, serif;
+  color: #e6c274;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fg[dir="rtl"] .fg-op-cue { font: 400 clamp(13px, 4.2cqh, 16px)/1.4 FNaskh, FVazir, serif; }
+.fg .fg-op-bar .fg-op-wish { flex: 0 1 300px; }
+.fg .fg-op-bar { container-type: normal; }
+@media (prefers-reduced-motion: reduce) { .fg .fg-op-touch { animation: none; opacity: 0.8; } }
+.fg .fg-op-bar .fg-op-wish input { font: italic 400 15px/1.2 FSource, Georgia, FNaskh, serif; }
+.fg .fg-op-bar .fg-op-wish input { font-size: 16px; }
+
+/* Truly edge to edge: the painting runs under the bar, which is only a
+   shadow along the bottom with the cue, the intention and two gold marks. */
+.fg .fg-op > .fg-op-main { position: absolute; inset: 0; }
+.fg .fg-op > .fg-op-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  padding-top: 22px;
+  border-top: 0;
+  box-shadow: none;
+  background: linear-gradient(transparent, #060b1c99 45%, #060b1ce6);
+  pointer-events: none;
+}
+.fg .fg-op > .fg-op-bar > * { pointer-events: auto; }
+.fg .fg-op > .fg-op-bar > .fg-op-cue { pointer-events: none; text-shadow: 0 1px 6px #000c; }
+.fg .fg-op > .fg-op-bar > .fg-sp-icon,
+.fg .fg-op > .fg-op-bar > .fg-op-menu { border-color: transparent; background: none; box-shadow: none; color: #f0d58a; filter: drop-shadow(0 1px 4px #000c); }
+.fg .fg-op-bar .fg-op-wish input { background: #060b1c80; border-color: #e6c27466; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }

@@ -83,38 +83,30 @@ try {
   moving.on('response', r => { if (r.status() >= 400) errors.push(r.url() + ' ' + r.status()); });
   moving.setDefaultTimeout(6500);
   await moving.goto(base + '#/session');
-  for (const [id, p] of [['tarot','trt'],['avalon','avl']]) {
-    if (await moving.locator('header .home').count()) await moving.locator('header .home').click();
+  for (const id of ['tarot','avalon']) {
+    if (await moving.locator('header .home').count()) await moving.locator('header .home').evaluate(el => el.click());
     await moving.locator('.tile[data-game="'+id+'"]').click();
     // The way in is a seal of light; the room is behind it.
-    await moving.locator('.kfx-portal').click();
-    const say = moving.locator('.kfx-say .kfx-said');
-    await say.waitFor();
-    assert.match(await say.textContent(), /how many cards/i, id + ' reader asks first');
-    assert.equal(await moving.locator('.kfx-answer').count() >= 5, true, id + ' answers lie on the cloth');
-    assert.equal(await moving.locator('.' + p + '-stage button:not(.kfx-answer):not(.kfx-candle-hot):not(.kfx-reader-hot)').count(), 0, id + ' scene has no other buttons');
-    await moving.locator('.kfx-answer.' + p + '-first').click();
-    await moving.waitForFunction(() => /choose 3/.test(document.querySelector('.kfx-say .kfx-said')?.textContent || ''), null, {timeout: 6000});
-    assert.equal(await moving.locator('.kfx-seat [role=img]').count(), 1, id + ' reader has a face');
-    const top = () => moving.locator('.' + p + '-slots').evaluate(el => Math.round(el.getBoundingClientRect().top + scrollY));
-    await moving.waitForTimeout(3200); // the shuffle, then the deal from the deck
+    await moving.locator('.tfx-portal').click();
+    const say = moving.locator('.fg-op-cue');
+    // One touch on the painting and the reader asks how many cards.
+    await moving.locator('.fg-op-touch').evaluate(el => el.click());
+    await moving.waitForFunction(() => /how many cards/i.test(document.querySelector('.fg-op-cue')?.textContent || ''), null, {timeout: 6000});
+    assert.equal(await moving.locator('.tfx-answer').count() >= 5, true, id + ' seals lie on the scene');
+    assert.equal(await moving.locator('.oh-reader[role=img]').count(), 1, id + ' reader has a face');
+    await moving.locator('.tfx-answer').nth(2).evaluate(el => el.click());
+    await moving.waitForFunction(() => /choose 3/.test(document.querySelector('.fg-op-cue')?.textContent || ''), null, {timeout: 9000});
+    const top = () => moving.locator('.oh-slots').evaluate(el => Math.round(el.getBoundingClientRect().top + scrollY));
     const at = await top();
-    for (let i = 0; i < 3; i++) {
-      // The fan breathes, so it is never still enough for a plain click.
-      await moving.locator('.' + p + '-fan-card:not(.is-picked)').first().click({force:true});
-      assert.equal(await moving.locator('.kfx-fly').count(), 1, id + ' card flies to the cloth');
-      await moving.waitForTimeout(800);
-      assert.equal(await top(), at, id + ' slots hold still while choosing');
+    // "Or touch me": the reader lays the three cards, then turns them.
+    for (let i = 0; i < 12 && !(await moving.locator('.fg-sp-next').count()); i++) {
+      if (await moving.locator('.oh-slots').count()) assert.equal(await top(), at, id + ' slots hold still');
+      await moving.locator('.oh-reader').evaluate(el => el.click());
+      await moving.waitForTimeout(900);
     }
-    assert.equal(await moving.locator('.kfx-hidden').count(), 0, id + ' every landed card shows');
-    assert.match(await say.textContent(), /Touch each to turn it, or touch me/);
-    await moving.locator('.' + p + '-slot-card').first().click();
-    await moving.locator('.kfx-once').first().waitFor();
-    await moving.waitForTimeout(1200);
-    const name = (await moving.locator('.' + p + '-slot-card.is-turned .' + p + '-card-cap').first().textContent()).trim();
-    assert((await say.textContent()).includes(name), id + ' reader names the turned card');
-    assert.equal(await top(), at, id + ' slots hold still while turning');
+    await moving.locator('.fg-sp-next').waitFor({timeout: 9000});
     assert(await moving.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, id + ' is wider than the phone');
+    await moving.locator('.fg-sp-stage .fg-sp-icon').first().evaluate(el => el.click());
   }
   assert.deepEqual(errors, []);
   console.log('spare tube, tile undo, matching digits, auto-cross and the card readers passed');

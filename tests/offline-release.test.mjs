@@ -110,7 +110,7 @@ test('both workers agree on which files may follow the install, and the release 
   const later = publicFiles.filter(optionalFile);
   assert.ok(later.length > 150 && later.includes(room) && later.includes('assets/audio/setar.mp3'));
   for (const path of publicFiles) assert.equal(optional(path), optionalFile(path), path);
-  for (const path of ['js/tarot.js', 'css/tarot.css', 'assets/art/tarot.webp', 'js/hafez-deck.js', 'index.html'])
+  for (const path of ['js/oracle-book/tarot-view.js', 'css/oracle-book.css', 'assets/art/tarot.webp', 'js/hafez-deck.js', 'index.html'])
     assert.equal(optionalFile(path), false, path);
   assert.ok(sharedFiles.includes('new-games.json'));
 });

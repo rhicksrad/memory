@@ -17,13 +17,11 @@
 @import 'pier.css';
 @import 'shiraz.css';
 @import 'hafez.css';
-@import 'avalon.css';
-@import 'khayyam.css';
-@import 'rumi.css';
-@import 'tarot.css';
-@import 'iching.css';
 @import 'hearth.css';
-@import 'dealer-fx.css';
+@import 'oracle-hub.css';
+@import 'oracle-book.css';
+@import 'oracle-table-fx.css';
+@import 'oracle-book-room.css';
 @font-face {
   font-family: 'Fraunces';
   src: url('../assets/fonts/fraunces-var.woff2') format('woff2');
