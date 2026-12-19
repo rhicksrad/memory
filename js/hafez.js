@@ -4,17 +4,14 @@ import { HAFEZ_DECK } from './hafez-deck.js';
 const JOURNAL_KEY = 'keep-in-mind-hafez-journal-v1';
 const POET_KEY = 'keep-in-mind-hafez-poet-v1';
 
+// Only the paintings of Hafez that have film rotate, one per visit.
 const POET_PORTRAITS = [
   { file: 'poet-01.webp', label: ['حیاط مهتابی شیراز', 'Moonlit Shiraz Courtyard'] },
   { file: 'poet-02.webp', label: ['دیوان بسته در دست حافظ', 'Offering the Bound Divān'] },
   { file: 'poet-03.webp', label: ['شب یلدای شیراز', 'Shab-e Yaldā Courtyard'] },
   { file: 'poet-04.webp', label: ['بهار نوروز شیراز', 'Nowruz Spring Blossoms'] },
   { file: 'poet-05.webp', label: ['گل و بلبل شیراز', 'Roses & Nightingale'] },
-  { file: 'poet-06.webp', label: ['خلوت اندیشه و شعر', 'Contemplative Scholar'] },
-  { file: 'poet-07.webp', label: ['خرقهٔ زعفرانی درویش', 'Saffron Kherqeh Dervish'] },
-  { file: 'poet-08.webp', label: ['نگارگری صفوی حافظ', 'Safavid Miniature Homage'] },
   { file: 'poet-09.webp', label: ['فانوس برفی شب یلدا', 'Snowy Yaldā Lantern'] },
-  { file: 'poet-10.webp', label: ['غروب باغ نوروزی', 'Nowruz Garden Dusk'] },
 ];
 
 const LIVE_ORACLE = typeof location !== 'undefined' && location.protocol === 'https:' && navigator.onLine !== false ? (document.querySelector('meta[name="oracle-origin"]')?.content || '') : '';
@@ -753,6 +750,7 @@ export function hafez(ctx) {
   }
 
   const shell = h('div', { class: 'hfz-shell', 'data-game': 'hafez' });
+  let menuOpen = false;
   root.replaceChildren(shell);
 
   function renderTopBar() {
@@ -802,8 +800,33 @@ export function hafez(ctx) {
       onClick: () => { stopTimers(); view = 'journal'; render(); },
     }, t(['دفترچه', 'Journal']) + (journal.length ? ' (' + num(journal.length) + ')' : ''));
 
+    // Everything but the scene sits in one menu: the views, the setar and
+    // the other reading rooms.
+    const others = (ctx.rooms || []).map((room) => h('button', {
+      type: 'button',
+      class: 'hfz-chip hfz-room',
+      onClick: () => { menuOpen = false; stopTimers(); ctx.openRoom(room.id); },
+    }, t(room.title)));
+    const panel = h('div', { class: 'hfz-menu', hidden: !menuOpen },
+      h('div', { class: 'hfz-menu-group', role: 'group', 'aria-label': t(['فال حافظ', 'Fāl-e Hāfez']) },
+        bookBtn, indexBtn, journalBtn, circleBtn, setarBtn),
+      others.length ? h('p', { class: 'hfz-menu-head' }, t(['فال‌های دیگر', 'Other oracles'])) : null,
+      others.length ? h('div', { class: 'hfz-menu-group' }, ...others) : null,
+    );
+    const menuBtn = h('button', {
+      type: 'button',
+      class: 'hfz-chip hfz-menu-btn',
+      'aria-expanded': String(menuOpen),
+      onClick: () => {
+        menuOpen = !menuOpen;
+        panel.hidden = !menuOpen;
+        menuBtn.setAttribute('aria-expanded', String(menuOpen));
+        menuBtn.textContent = menuOpen ? t(['بستن', 'Close']) : t(['منو', 'Menu']);
+      },
+    }, menuOpen ? t(['بستن', 'Close']) : t(['منو', 'Menu']));
+    for (const b of [bookBtn, indexBtn, journalBtn, circleBtn]) b.addEventListener('click', () => { menuOpen = false; }, true);
     return h('div', { class: 'hfz-bar', role: 'toolbar', 'aria-label': t(['بخش‌های فال حافظ', 'Fāl-e Hāfez views']) },
-      bookBtn, circleBtn, indexBtn, journalBtn, setarBtn);
+      menuBtn, panel);
   }
 
   function renderCircleBanner() {
@@ -851,20 +874,11 @@ export function hafez(ctx) {
 
   function poetHero(idx, small = false) {
     const p = POET_PORTRAITS[idx % POET_PORTRAITS.length];
-    const cycleBtn = h('button', {
-      type: 'button',
-      class: 'hfz-poet-cycle',
-      onClick: () => {
-        nextPoet();
-        render();
-      },
-    }, `✦ ${t(p.label)} (${num((idx % POET_PORTRAITS.length) + 1)}/${num(POET_PORTRAITS.length)}) ↻`);
     const hero = h('div', { class: 'hfz-hero-art' + (small ? ' hfz-hero-sm' : '') },
       h('img', {
         src: new URL(`../assets/art/hafez/${p.file}`, import.meta.url).href,
         alt: t(['حافظ شیرازی — ', 'Hāfez of Shiraz — ']) + t(p.label),
       }),
-      cycleBtn,
     );
     screenFilm(hero, p.file.replace('.webp', ''), small ? 'read' : 'greet');
     return hero;
@@ -886,6 +900,7 @@ export function hafez(ctx) {
   });
   filmEl.addEventListener('error', () => { filmLive = false; filmEl.remove(); });
   function screenFilm(hero, file, kind) {
+    if (!FILMED.includes(`${file}-${kind}`)) kind = kind === 'greet' ? 'read' : 'greet';
     if (reduceMotion || !FILMED.includes(`${file}-${kind}`)) return;
     const key = `${file}/${kind}`;
     if (key !== filmKey) {
@@ -1338,7 +1353,7 @@ export function hafez(ctx) {
       }, t(['پایان دورهمی', 'End Circle']))
       : null;
 
-    const readingBanner = poetHero(circleActive ? poetIdx : (poetIdx + 1) % POET_PORTRAITS.length, true);
+    const readingBanner = poetHero(poetIdx, true);
 
     return h('article', { class: 'hfz-page' },
       renderCircleBanner(),
