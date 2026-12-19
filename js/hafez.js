@@ -807,7 +807,20 @@ export function hafez(ctx) {
       class: 'hfz-chip hfz-room',
       onClick: () => { menuOpen = false; stopTimers(); ctx.openRoom(room.id); },
     }, t(room.title)));
+    // The scenes cover the page, so the page's own controls are reached here.
+    const pass = (label, selector) => document.querySelector(selector) && h('button', {
+      type: 'button',
+      class: 'hfz-chip hfz-pass',
+      onClick: () => { menuOpen = false; render(); document.querySelector(selector)?.click(); },
+    }, t(label));
+    const page = view === 'book' ? [
+      pass(['خانه', 'Home'], 'header .home'),
+      pass(['راهنما', 'How to play'], '.game-tools .help, .help'),
+      pass(['برگزیده', 'Favourite'], '.favorite'),
+      pass(['English', 'فارسی'], 'header .language'),
+    ].filter(Boolean) : [];
     const panel = h('div', { class: 'hfz-menu', hidden: !menuOpen },
+      page.length ? h('div', { class: 'hfz-menu-group' }, ...page) : null,
       h('div', { class: 'hfz-menu-group', role: 'group', 'aria-label': t(['فال حافظ', 'Fāl-e Hāfez']) },
         bookBtn, indexBtn, journalBtn, circleBtn, setarBtn),
       others.length ? h('p', { class: 'hfz-menu-head' }, t(['فال‌های دیگر', 'Other oracles'])) : null,
@@ -931,7 +944,6 @@ export function hafez(ctx) {
     const bookEl = h('button', {
       type: 'button',
       class: 'hfz-divan-book hfz-first',
-      'aria-label': t(['گشودن دیوان حافظ', 'Open the Divān of Hafez']),
       onClick: () => {
         if (settling) return;
         finishOpen(pickRandomPoem(currentPoem?.number));
@@ -952,19 +964,36 @@ export function hafez(ctx) {
     // iOS long-press on the book art opens Safari's share sheet; keep the touch ours.
     bookEl.addEventListener('contextmenu', (e) => e.preventDefault());
 
+    // The book falls open and its leaves turn for three to seven seconds
+    // before it stops on a page.
     function finishOpen(targetPoem) {
-      if (left) return;
+      if (left || settling) return;
+      try { document.documentElement.requestFullscreen?.()?.catch?.(() => {}); } catch { /* iPhone has none */ }
       paper.tick(0.75);
       if (reduceMotion) {
         openPoem(targetPoem, true);
         return;
       }
       settling = true;
-      bookEl.classList.add('is-opening');
-      status.textContent = t(['دیوان باز می‌شود…', 'Opening the Divān…']);
-      settleTimer = setTimeout(() => {
-        if (!left) openPoem(targetPoem, true);
-      }, 520);
+      bookEl.classList.add('is-flipping');
+      stageEl.classList.add('is-flipping');
+      const total = 2600 + Math.random() * 4000, began = performance.now();
+      const turn = () => {
+        if (left || !settling) return;
+        const p = (performance.now() - began) / total;
+        if (p >= 1) {
+          status.textContent = t(['دیوان باز می‌شود…', 'Opening the Divān…']);
+          bookEl.classList.add('is-opening');
+          settleTimer = setTimeout(() => { if (!left) openPoem(targetPoem, true); }, 420);
+          return;
+        }
+        const passing = HAFEZ_DECK[Math.floor(Math.random() * HAFEZ_DECK.length)];
+        status.textContent = t(['غزل ', 'Ghazal ']) + num(passing.sources?.[0] ?? passing.number);
+        paper.tick(0.6);
+        bookEl.style.setProperty('--turn', Math.round(420 + 480 * p * p) + 'ms');
+        settleTimer = setTimeout(turn, 80 + 200 * p * p * p);
+      };
+      turn();
     }
 
     const wishInput = h('input', {
@@ -987,7 +1016,7 @@ export function hafez(ctx) {
       onClick: () => document.querySelector('header.bar .home, header.bar button')?.click(),
     }, h('span', { 'aria-hidden': 'true' }, '‹'));
 
-    return h('div', { class: 'hfz-sp-stage hfz-op', role: 'dialog', 'aria-label': t(['فال حافظ', 'Fāl-e Hāfez']) },
+    const stageEl = h('div', { class: 'hfz-sp-stage hfz-op', role: 'dialog', 'aria-label': t(['فال حافظ', 'Fāl-e Hāfez']) },
       scene,
       home,
       renderTopBar(),
@@ -995,6 +1024,7 @@ export function hafez(ctx) {
       form,
       renderCircleBanner(),
     );
+    return stageEl;
   }
 
   // The leaf as an open, illustrated Divān: its painting on the left page,
@@ -1053,7 +1083,7 @@ export function hafez(ctx) {
       type: 'button',
       class: 'hfz-sp-icon',
       'aria-label': t(['بازگشت', 'Back']),
-      onClick: () => { stopTimers(); abortAi(); nextPoet(); view = 'book'; render(); },
+      onClick: () => { stopTimers(); abortAi(); nextPoet(); if (document.fullscreenElement) document.exitFullscreen?.().catch?.(() => {}); view = 'book'; render(); },
     }, h('span', { 'aria-hidden': 'true' }, '‹'));
     const next = h('button', {
       type: 'button',
@@ -1564,6 +1594,7 @@ export function hafez(ctx) {
 
   return () => {
     left = true;
+    if (document.fullscreenElement) document.exitFullscreen?.().catch?.(() => {});
     removeEventListener('popstate', onPop);
     abortAi();
     stopTimers();

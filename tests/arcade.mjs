@@ -212,11 +212,19 @@ async function check(engine, server) {
       await enter(id);
       assert.equal(await $('header h1').innerText(), game.title[1]);
       await inspect(id,true);
-      await $('.help').click();
+      // Hafez opens as a full-screen scene; the page's controls sit in its menu.
+      const scene = id === 'hafez';
+      const press = async (sel, label) => {
+        if (!scene) return $(sel).click();
+        await $('.hfz-menu-btn').click();
+        await $('.hfz-menu .hfz-pass').getByText(label,{exact:true}).click();
+      };
+      await press('.help','How to play');
       await $('.game-dialog').getByText(game.help[1],{exact:true}).waitFor();
       await $('.game-dialog .primary').click();
-      await $('.favorite').click();
+      await press('.favorite','Favourite');
       await $(firstMoves[id]+':enabled').first().click();
+      if (scene) { await $('.hfz-sp-next').click(); await $('.hfz-page').waitFor(); }
       if (['streams','flood','maze'].includes(id)) await $('.garden-tip').first().click();
       if (id === 'slide' || id === 'pour') await $('.leisure-tip').first().click();
       if (id === 'pour') await $('.leisure-tip').first().click();
