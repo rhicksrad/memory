@@ -1170,7 +1170,8 @@ export function hafez(ctx) {
     const hits = scanSymbols(sourceText, 4);
     if (!hits.length) return null;
 
-    return h('details', { class: 'hfz-symbols' },
+    // On the reading spread the notes lie open as red-ink glosses.
+    return h('details', { class: 'hfz-symbols', open: view === 'reading' ? '' : null },
       h('summary', { class: 'hfz-symbols-summary' },
         h('span', { class: 'hfz-symbols-title' },
           h('span', { class: 'hfz-symbols-main' }, t(['شرح نمادهای غزل', 'Classical Symbols in This Ghazal'])),
