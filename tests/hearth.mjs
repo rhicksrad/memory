@@ -124,11 +124,15 @@ try {
           await page.locator(marked[id] + '[data-fan]').first().waitFor();
         }
         const before = await page.locator('.game-area').innerText();
+        // Hafez's reading is two spreads of one book: the poem, then its
+        // interpretation on the next page. Both count as the reading.
+        let spreads = '';
         for (let i = 0; i < steps; i++) {
           await page.locator(marked[id]).first().click();
           await page.waitForTimeout(id === 'tarot' || id === 'avalon' ? 700 : 900);
+          if (id === 'hafez' && i < steps - 1) spreads += await page.locator('.game-area').innerText();
         }
-        const reading = await page.locator('.game-area').innerText();
+        const reading = spreads + await page.locator('.game-area').innerText();
         assert.ok(reading.length > 400 && reading !== before, id + ' should show a reading');
         if (id === 'rumi') assert.match(reading, /Masnavi|Divān-e Shams|Rubāʿī|Ghazal ·/, 'a Rumi reading names its source');
         await fits(id + ' reading');
