@@ -3,6 +3,7 @@ import { HAFEZ_DECK } from './hafez-deck.js';
 
 const JOURNAL_KEY = 'keep-in-mind-hafez-journal-v1';
 const POET_KEY = 'keep-in-mind-hafez-poet-v1';
+const SIDE_KEY = 'keep-in-mind-hafez-side-v1';
 
 // Only the paintings of Hafez that have film rotate, one per visit.
 const POET_PORTRAITS = [
@@ -751,6 +752,7 @@ export function hafez(ctx) {
 
   const shell = h('div', { class: 'hfz-shell', 'data-game': 'hafez' });
   let menuOpen = false;
+  let side = (() => { try { return localStorage.getItem(SIDE_KEY) === 'en' ? 'en' : 'fa'; } catch { return 'fa'; } })();
   root.replaceChildren(shell);
 
   function renderTopBar() {
@@ -920,8 +922,8 @@ export function hafez(ctx) {
       HAFEZ_DECK[riffleIndex].couplets[0].fa);
     const status = h('p', { class: 'hfz-hint-line', role: 'status' },
       t([
-        'لبهٔ زرین کتاب را نگه دارید یا بکشید تا ورق بخورد، سپس رها کنید.',
-        'Press or slide along the gilded page edge to riffle, then release to open.',
+        'دیوان را نگه دارید تا ورق بخورد و هر وقت دلتان گفت رها کنید.',
+        'Press and hold the book. Let go when your heart says stop.',
       ]));
 
     const thumb = h('span', { class: 'hfz-edge-thumb', 'aria-hidden': 'true' });
@@ -1009,10 +1011,6 @@ export function hafez(ctx) {
       type: 'button',
       class: 'hfz-book-edge',
       'aria-label': t(['ورق زدن لبهٔ زرین دیوان حافظ', 'Riffle the gilded page edge of the Divān']),
-      onPointerdown: startRiffle,
-      onPointermove: moveRiffle,
-      onPointerup: endRiffle,
-      onPointercancel: endRiffle,
       onKeydown: (e) => {
         if (e.key === ' ' || e.key === 'Enter') {
           e.preventDefault();
@@ -1021,13 +1019,8 @@ export function hafez(ctx) {
       },
     }, thumb);
 
-    const cover = h('button', {
-      type: 'button',
+    const cover = h('span', {
       class: 'hfz-book-cover',
-      onClick: () => {
-        if (settling || riffling) return;
-        finishOpen(pickRandomPoem(currentPoem?.number));
-      },
     },
       h('span', { class: 'hfz-cover-frame' },
         h('span', { class: 'hfz-cover-fa', dir: 'rtl' }, 'دیوان حافظ'),
@@ -1038,6 +1031,11 @@ export function hafez(ctx) {
     const spine = h('span', { class: 'hfz-book-spine', 'aria-hidden': 'true' });
     const ribbon = h('span', { class: 'hfz-ribbon', 'aria-hidden': 'true' });
     bookEl.append(spine, cover, leaves, edge, ribbon);
+    // The whole book is held, not just its edge, so there is one thing to do.
+    bookEl.addEventListener('pointerdown', (e) => { bookEl.setPointerCapture?.(e.pointerId); startRiffle(e); });
+    bookEl.addEventListener('pointermove', moveRiffle);
+    bookEl.addEventListener('pointerup', endRiffle);
+    bookEl.addEventListener('pointercancel', endRiffle);
 
     const wishId = 'hfz-wish-input';
     const wishInput = h('input', {
@@ -1058,7 +1056,7 @@ export function hafez(ctx) {
         if (settling) return;
         finishOpen(pickRandomPoem(currentPoem?.number));
       },
-    }, t(['باز کردن دیوان حافظ', 'Open the Divān']));
+    }, t(['گشودن اتفاقی دیوان', 'Open at random']));
 
     const heroImg = poetHero(poetIdx, false);
 
@@ -1238,13 +1236,21 @@ export function hafez(ctx) {
     const poem = currentPoem || HAFEZ_DECK[0];
     const inJournal = journal.some((j) => j.number === poem.number && j.wish === wish.trim());
 
+    // One language on screen at a time, with one flip.
     const coupletNodes = poem.couplets.map((c) =>
       h('div', { class: 'hfz-couplet' },
-        h('p', { class: 'hfz-fa', dir: 'rtl' }, c.fa),
-        showTranslit && c.say ? h('p', { class: 'hfz-say', dir: 'ltr' }, c.say) : null,
         h('p', { class: 'hfz-en', dir: 'ltr' }, c.en),
+        showTranslit && c.say ? h('p', { class: 'hfz-say', dir: 'ltr' }, c.say) : null,
       ),
     );
+    const flipBtn = (key, label) => h('button', {
+      type: 'button',
+      'aria-pressed': String(side === key),
+      lang: key,
+      onClick: () => { side = key; try { localStorage.setItem(SIDE_KEY, key); } catch {} render(); },
+    }, label);
+    const flip = h('div', { class: 'hfz-flip', role: 'group', 'aria-label': t(['زبان شعر', 'Language of the poem']) },
+      flipBtn('fa', 'فارسی'), flipBtn('en', 'English'));
 
     const wordsBlock = poem.words?.length
       ? h('div', { class: 'hfz-words', 'aria-label': t(['واژه‌های کلیدی غزل', 'Key words in this ghazal']) },
@@ -1359,7 +1365,7 @@ export function hafez(ctx) {
       renderCircleBanner(),
       readingBanner,
       h('header', { class: 'hfz-page-head' },
-        h('span', { class: 'hfz-ghazal-num' }, t(['غزل ', 'Ghazal ']) + num(poem.number)),
+        h('span', { class: 'hfz-ghazal-num' }, t(['غزل ', 'Ghazal ']) + num(poem.sources?.[0] ?? poem.number)),
         h('h2', { class: 'hfz-poem-title', dir: 'rtl' }, poem.titleFa),
         h('p', { class: 'hfz-poem-sub', dir: 'ltr' }, poem.titleEn),
       ),
@@ -1367,7 +1373,14 @@ export function hafez(ctx) {
         ? h('p', { class: 'hfz-wish-echo' },
           h('strong', {}, t(['نیت شما: ', 'Your wish: '])), wish.trim())
         : null,
-      h('div', { class: 'hfz-couplets' }, ...coupletNodes),
+      flip,
+      side === 'fa' ? h('div', { class: 'hfz-printed', dir: 'rtl', lang: 'fa' },
+        h('p', { class: 'hfz-printed-head' }, 'غزل ' + (poem.sources?.[0] ?? poem.number).toLocaleString('fa-IR', { useGrouping: false })),
+        ...poem.couplets.reduce((rows, c, i) => {
+          if (i % 2 === 0) rows.push(h('p', { class: 'hfz-print-bayt' }, h('span', { class: 'hfz-m1' }, c.fa)));
+          else rows.at(-1).append(h('span', { class: 'hfz-m2' }, c.fa));
+          return rows;
+        }, [])) : h('div', { class: 'hfz-couplets' }, ...coupletNodes),
       renderReflectionSection(poem),
       renderSymbolsGuide(poem),
       wordsBlock,
@@ -1527,7 +1540,17 @@ export function hafez(ctx) {
             ? renderJournalView()
             : renderBookView();
     shell.replaceChildren(renderTopBar(), body);
+    if (view !== 'book' && !history.state?.hfz) history.pushState({ ...history.state, hfz: 1 }, '');
   }
+  // The phone's back gesture returns to the book instead of leaving the room.
+  function onPop() {
+    if (left || view === 'book') return;
+    stopTimers();
+    if (circleActive && view === 'reading') return render();
+    view = 'book';
+    render();
+  }
+  addEventListener('popstate', onPop);
 
   render();
 
@@ -1537,6 +1560,7 @@ export function hafez(ctx) {
 
   return () => {
     left = true;
+    removeEventListener('popstate', onPop);
     abortAi();
     stopTimers();
     stopSetar();
