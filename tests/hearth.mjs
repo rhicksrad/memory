@@ -10,7 +10,7 @@ const server = await serve(0);
 const readings = { hafez: 1, khayyam: 1, rumi: 1, iching: 7, tarot: 5, avalon: 5 };
 const marked = { hafez: '.hfz-first', khayyam: '.khy-first', rumi: '.rum-first', iching: '.ich-first', tarot: '.trt-first', avalon: '.avl-first' };
 const stage = { hafez: '.hfz-book-stage', khayyam: '.khy-dial-stage', rumi: '.rum-dial-stage', iching: '.ich-coin-stage', tarot: '.trt-prompt', avalon: '.avl-prompt' };
-const art = { hafez: '.hfz-poet-cycle', khayyam: '.khy-portrait-cycle', rumi: '.rum-portrait-cycle', iching: '.ich-hero-art', tarot: '.trt-reader-art', avalon: '.avl-keeper-art' };
+const art = { hafez: '.hfz-hero-art', khayyam: '.khy-portrait-cycle', rumi: '.rum-portrait-cycle', iching: '.ich-hero-art', tarot: '.trt-reader-art', avalon: '.avl-keeper-art' };
 try {
   for (const engine of process.env.WEBKIT === '1' ? [chromium, webkit] : [chromium]) {
     const browser = await engine.launch({ executablePath: engine === chromium ? process.env.CHROMIUM_PATH : undefined });

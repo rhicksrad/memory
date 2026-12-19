@@ -975,3 +975,41 @@
     animation: none;
   }
 }
+
+/* One menu instead of a row of chips: the views, the setar and the other
+   reading rooms. */
+.hfz-bar {
+  position: relative;
+  justify-content: flex-end;
+}
+.hfz-menu-btn {
+  padding-inline: 20px;
+}
+.hfz-menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  width: min(330px, 100%);
+  padding: 12px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(226, 184, 92, 0.55);
+  background: #0f2440f7;
+  box-shadow: 0 18px 40px rgba(9, 22, 38, 0.35);
+}
+.hfz-menu[hidden] {
+  display: none;
+}
+.hfz-menu-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hfz-menu-head {
+  margin: 14px 4px 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #e6c274;
+}

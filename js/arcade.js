@@ -383,6 +383,12 @@ export function arcade({ frame, title, t, num, button, speak, shortcuts, state, 
       root,t,num,stage:level,level:round.challenge,adaptive:!round.legacy,
       record,guests,tea,openCard:illustrated && guests ? openCard : null,decks,
       rng:seeded(id,level),state:progress.state || null,sound,
+      // The reading rooms link to one another from their own menus.
+      rooms:rooms.has(id) ? games.filter(g=>rooms.has(g.id) && g.id!==id).map(({id,title})=>({id,title})) : [],
+      openRoom(other) {
+        const next=games.find(g=>g.id===other && rooms.has(g.id));
+        if (next) play(next);
+      },
       assist(kind) {
         if (finished || !root.isConnected) return;
         const updated = recordAssist(round,kind);
