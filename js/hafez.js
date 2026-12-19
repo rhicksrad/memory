@@ -7,12 +7,12 @@ const SIDE_KEY = 'keep-in-mind-hafez-side-v1';
 
 // Only the paintings of Hafez that have film rotate, one per visit.
 const POET_PORTRAITS = [
-  { file: 'poet-01.webp', label: ['حیاط مهتابی شیراز', 'Moonlit Shiraz Courtyard'] },
-  { file: 'poet-02.webp', label: ['دیوان بسته در دست حافظ', 'Offering the Bound Divān'] },
-  { file: 'poet-03.webp', label: ['شب یلدای شیراز', 'Shab-e Yaldā Courtyard'] },
-  { file: 'poet-04.webp', label: ['بهار نوروز شیراز', 'Nowruz Spring Blossoms'] },
-  { file: 'poet-05.webp', label: ['گل و بلبل شیراز', 'Roses & Nightingale'] },
-  { file: 'poet-09.webp', label: ['فانوس برفی شب یلدا', 'Snowy Yaldā Lantern'] },
+  { file: 'poet-01.webp', book: [38, 65, 22, 20], label: ['حیاط مهتابی شیراز', 'Moonlit Shiraz Courtyard'] },
+  { file: 'poet-02.webp', book: [40, 57, 20, 20], label: ['دیوان بسته در دست حافظ', 'Offering the Bound Divān'] },
+  { file: 'poet-03.webp', book: [29, 62, 21, 17], label: ['شب یلدای شیراز', 'Shab-e Yaldā Courtyard'] },
+  { file: 'poet-04.webp', book: [36, 54, 18, 23], label: ['بهار نوروز شیراز', 'Nowruz Spring Blossoms'] },
+  { file: 'poet-05.webp', book: [31, 72, 23, 20], label: ['گل و بلبل شیراز', 'Roses & Nightingale'] },
+  { file: 'poet-09.webp', book: [29, 64, 21, 22], label: ['فانوس برفی شب یلدا', 'Snowy Yaldā Lantern'] },
 ];
 
 const LIVE_ORACLE = typeof location !== 'undefined' && location.protocol === 'https:' && navigator.onLine !== false ? (document.querySelector('meta[name="oracle-origin"]')?.content || '') : '';
@@ -933,21 +933,33 @@ export function hafez(ctx) {
   // the bottom. Touching the book opens it straight to a page.
   function renderBookView() {
     const p = POET_PORTRAITS[poetIdx % POET_PORTRAITS.length];
-    const scene = h('div', { class: 'hfz-op-scene' },
-      h('img', { src: new URL(`../assets/art/hafez/${p.file}`, import.meta.url).href, alt: '', draggable: 'false' }),
-    );
-    screenFilm(scene, p.file.replace('.webp', ''), 'greet');
-    const status = h('p', { class: 'hfz-op-hint', role: 'status' },
-      t(['برای گشودن، دیوان را لمس کنید', 'Touch the book to open it']));
-
-    const bookEl = h('button', {
+    // The scene fills the screen: a wide version of the painting, with the
+    // original in the middle where the film plays. The Divan in his hands
+    // (p.book: left, top, width, height in percent) is what you touch.
+    const touch = h('button', {
       type: 'button',
-      class: 'hfz-divan-book hfz-first',
+      class: 'hfz-op-touch hfz-first',
+      style: `left:${p.book[0]}%;top:${p.book[1]}%;width:${p.book[2]}%;height:${p.book[3]}%`,
+      'aria-label': t(['دیوان را بگشا', 'Open the Divān']),
       onClick: () => {
         if (settling) return;
         finishOpen(pickRandomPoem(currentPoem?.number));
       },
-    },
+    });
+    touch.addEventListener('contextmenu', (e) => e.preventDefault());
+    const scene = h('div', { class: 'hfz-op-scene' },
+      h('img', { src: new URL(`../assets/art/hafez/${p.file}`, import.meta.url).href, alt: '', draggable: 'false' }),
+      touch,
+    );
+    screenFilm(scene, p.file.replace('.webp', ''), 'greet');
+    const canvas = h('div', {
+      class: 'hfz-op-canvas',
+      style: `background-image:url('${new URL(`../assets/art/hafez/${p.file.replace('.webp', '-wide.webp')}`, import.meta.url).href}')`,
+    }, scene);
+    const status = h('p', { class: 'hfz-op-hint', role: 'status' });
+    const cue = h('p', { class: 'hfz-op-cue' }, t(['دیوان را در دست او لمس کنید', 'Touch the book in his hands']));
+
+    const bookEl = h('div', { class: 'hfz-divan-book' },
       h('span', { class: 'hfz-book-spine', 'aria-hidden': 'true' }),
       h('span', { class: 'hfz-book-cover' },
         h('span', { class: 'hfz-cover-frame' },
@@ -960,8 +972,6 @@ export function hafez(ctx) {
       h('span', { class: 'hfz-book-edge', 'aria-hidden': 'true' }),
       h('span', { class: 'hfz-ribbon', 'aria-hidden': 'true' }),
     );
-    // iOS long-press on the book art opens Safari's share sheet; keep the touch ours.
-    bookEl.addEventListener('contextmenu', (e) => e.preventDefault());
 
     // The book falls open and its leaves turn for three to seven seconds
     // before it stops on a page.
@@ -1017,10 +1027,10 @@ export function hafez(ctx) {
 
     const stageEl = h('div', { class: 'hfz-sp-stage hfz-op', role: 'dialog', 'aria-label': t(['فال حافظ', 'Fāl-e Hāfez']) },
       h('div', { class: 'hfz-op-main' },
-        scene,
-        h('div', { class: 'hfz-op-book' }, h('div', { class: 'hfz-book-stage' }, bookEl), status)),
-      // One slim bar holds everything else, so nothing is drawn over the painting.
-      h('div', { class: 'hfz-op-bar' }, home, form, renderTopBar()),
+        canvas,
+        h('div', { class: 'hfz-op-book', 'aria-hidden': 'true' }, h('div', { class: 'hfz-book-stage' }, bookEl), status)),
+      // A shadow along the bottom holds the cue, the intention and the marks.
+      h('div', { class: 'hfz-op-bar' }, home, cue, form, renderTopBar()),
       renderCircleBanner(),
     );
     return stageEl;

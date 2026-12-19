@@ -2302,3 +2302,109 @@ span.hfz-sp-say {
 .hfz-sp-reading .hfz-sp-scroll .hfz-symbols .hfz-symbol-head::after { content: none; }
 .hfz-sp-reading .hfz-sp-scroll .hfz-symbols .hfz-symbol-card { overflow: visible; }
 .hfz-sp-reading .hfz-sp-scroll .hfz-symbols .hfz-symbol-card .hfz-symbol-tag span { color: #a3271f; }
+
+/* ---- One scene, edge to edge. The painting fills the screen, and the Divan
+   in Hafez's hands is the book you touch: it glows softly, and when touched
+   the leather book lifts out of the scene and falls open. ----------------- */
+.hfz-op-main { display: block; position: relative; padding: 0; overflow: hidden; }
+@media (orientation: portrait) { .hfz-op-main { padding: 0; } }
+/* The wide painting is 2.4:1 and always covers the stage. */
+.hfz-op-canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100cqw, 240cqh);
+  height: max(41.6667cqw, 100cqh);
+  transform: translate(-50%, -50%);
+  background: #0a0f1f center / 100% 100% no-repeat;
+}
+/* The original painting sits in the middle of the wide one, where the film
+   of Hafez plays. */
+.hfz-op-canvas .hfz-op-scene {
+  position: absolute;
+  inset: 0 auto 0 16.6667%;
+  width: 66.6667%;
+  height: 100%;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.hfz-op-canvas .hfz-op-scene img,
+.hfz-op-canvas .hfz-op-scene video { object-fit: fill; }
+/* A feather on the film's edges, so it melts into the wider painting. */
+.hfz-op-canvas .hfz-op-scene video { -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.hfz-op-touch {
+  all: unset;
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  min-width: 56px;
+  min-height: 48px;
+  border-radius: 46%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(closest-side, #fff4cc73, #f6d27a33 60%, transparent);
+  box-shadow: 0 0 30px 14px #f6d27a73, inset 0 0 18px #fff1c24d;
+  animation: hfz-book-call 2.8s ease-in-out infinite;
+}
+.hfz-op-touch:focus-visible { outline: 2px solid #e6c274; outline-offset: 2px; }
+@keyframes hfz-book-call { 0%, 100% { opacity: 0.3; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.06); } }
+/* The leather book is not on the page until the Divan is touched. */
+.hfz-op-main > .hfz-op-book {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  background: radial-gradient(70% 90% at 50% 50%, #060b1ce6, #060b1c99 70%, #060b1c66);
+  transition: opacity 0.5s ease, visibility 0s linear 0.5s;
+}
+.hfz-op.is-flipping .hfz-op-main > .hfz-op-book { opacity: 1; visibility: visible; transition: opacity 0.5s ease; }
+.hfz-op.is-flipping .hfz-op-touch { animation: none; opacity: 0; transition: opacity 0.3s; }
+.hfz-op .hfz-op-book .hfz-divan-book { cursor: default; height: min(66cqh, 300px); }
+.hfz-op .hfz-op-book .hfz-divan-book.is-flipping { transform: rotateX(16deg) translateX(50%) scale(1.06); }
+/* The bar: where to touch, then the optional intention. */
+.hfz-op-cue {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  font: italic 500 clamp(13px, 4.2cqh, 16px)/1.2 Fraunces, Georgia, 'Noto Naskh Arabic', serif;
+  color: #e6c274;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[dir="rtl"] .hfz-op-cue { font: 400 clamp(13px, 4.2cqh, 16px)/1.4 'Noto Naskh Arabic', Vazirmatn, serif; }
+.hfz-op-bar .hfz-op-wish { flex: 0 1 300px; }
+.hfz-op-bar { container-type: normal; }
+@media (prefers-reduced-motion: reduce) { .hfz-op-touch { animation: none; opacity: 0.8; } }
+.hfz-op-bar .hfz-op-wish { font: italic 400 15px/1.2 Fraunces, Georgia, 'Noto Naskh Arabic', serif; }
+.hfz-op-bar .hfz-op-wish { font-size: 16px; }
+
+/* Truly edge to edge: the painting runs under the bar, which is only a
+   shadow along the bottom with the cue, the intention and two gold marks. */
+.hfz-op > .hfz-op-main { position: absolute; inset: 0; }
+.hfz-op > .hfz-op-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  padding-top: 22px;
+  border-top: 0;
+  box-shadow: none;
+  background: linear-gradient(transparent, #060b1c99 45%, #060b1ce6);
+  pointer-events: none;
+}
+.hfz-op > .hfz-op-bar > * { pointer-events: auto; }
+.hfz-op > .hfz-op-bar > .hfz-op-cue { pointer-events: none; text-shadow: 0 1px 6px #000c; }
+.hfz-op > .hfz-op-bar > .hfz-sp-icon,
+.hfz-op > .hfz-op-bar > .hfz-bar .hfz-menu-btn { border-color: transparent; background: none; box-shadow: none; color: #f0d58a; filter: drop-shadow(0 1px 4px #000c); }
+.hfz-op-bar .hfz-op-wish { background: #060b1c80; border-color: #e6c27466; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
