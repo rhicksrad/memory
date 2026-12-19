@@ -1741,22 +1741,9 @@ span.hfz-sp-say {
 .hfz-sp-reading .hfz-bar { position: absolute; top: 8px; right: max(4px, env(safe-area-inset-right)); z-index: 7; }
 .hfz-sp-reading .hfz-menu-btn { min-height: 44px; background: #0d1830cc; color: #e8c977; border-color: #d9b96866; }
 .hfz-sp-reading .hfz-menu { width: min(300px, 80cqw); inset-inline-end: auto; right: 0; max-height: calc(100cqh - 70px); overflow-y: auto; }
-.hfz-sp-reading .hfz-sp-right { margin-right: 36px; }
 .hfz-sp-scroll .hfz-hero-art { display: none; }
 /* The poem is on the facing spread; the reading page carries only the reading. */
 .hfz-sp-scroll :is(.hfz-page-head, .hfz-flip, .hfz-printed, .hfz-couplets) { display: none; }
-/* Here the reading is set on a lapis page, gold on blue as in an illuminated
-   frontispiece, so its night-ink panels keep their own colours. */
-.hfz-sp-reading .hfz-sp-text {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56' fill='none' stroke='%23e6c274' stroke-opacity='.09' stroke-width='.8'%3E%3Cpath d='M28 7 49 28 28 49 7 28Z'/%3E%3Cpath d='M13.2 13.2h29.6v29.6H13.2Z'/%3E%3Ccircle cx='28' cy='28' r='5.5'/%3E%3C/svg%3E") 0 0 / 56px 56px,
-    linear-gradient(100deg, #0b1c36, #12294a 30%, #0f2440);
-  color: #f9f2e1;
-}
-.hfz-sp-reading .hfz-sp-text .hfz-sp-head { color: #e6c274; }
-.hfz-sp-reading .hfz-sp-text .hfz-sp-head::after { background-color: #10264a; }
-.hfz-sp-scroll .hfz-page { color: #f9f2e1; text-align: start; }
-
 /* ---- The way in, framed: the whole painting in a gold frame, the book
    beside it, and one slim bar along the bottom for everything else. ------- */
 .hfz-op {
@@ -1822,3 +1809,352 @@ span.hfz-sp-say {
 .hfz-op.is-flipping .hfz-op-bar > * { opacity: 0; pointer-events: none; transition: opacity 0.4s; }
 .hfz-op .hfz-cover-en { font-size: 0.62rem; white-space: nowrap; letter-spacing: 0.04em; }
 .hfz-op .hfz-cover-fa { white-space: nowrap; font-size: 1.05rem; }
+
+/* ---- The reading, typeset. Two pages of the same book: head-bands with a
+   cartouche, an italic title, an illuminated initial, the key couplet
+   between gold rules, a tail-piece and folios. Nothing here is a card or a
+   control panel; the small print is set as back matter. ------------------- */
+.hfz-sp-reading .hfz-sp-left { flex: 1; width: auto; }
+.hfz-sp-reading .hfz-rd-page {
+  align-items: stretch;
+  gap: 0;
+  padding: 2.4cqh 2.6cqw 1.4cqh;
+  font-family: Fraunces, Georgia, 'Noto Naskh Arabic', serif;
+  color: #2b1d12;
+  text-align: start;
+}
+.hfz-sp-reading .hfz-rd-page[lang="fa"] { font-family: 'Noto Naskh Arabic', Vazirmatn, serif; }
+.hfz-sp-reading .hfz-sp-left::before {
+  content: "";
+  position: absolute;
+  inset: 1cqh 1cqw;
+  border: 1px solid #b8913a;
+  outline: 1px solid #2f4f8f47;
+  outline-offset: 2px;
+  border-radius: 1px;
+  pointer-events: none;
+}
+/* Head-band: lozenge, triple rule, cartouche, triple rule, lozenge. */
+.hfz-rd-band { flex: none; display: flex; align-items: center; gap: 6px; height: 22px; }
+.hfz-rd-band::before,
+.hfz-rd-band::after {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 .8 11.2 6 6 11.2.8 6z' fill='none' stroke='%23b8913a' stroke-width='.9'/%3E%3Ccircle cx='6' cy='6' r='1.6' fill='%23c2413a'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.hfz-rd-band > i {
+  flex: 1;
+  min-width: 14px;
+  height: 7px;
+  background:
+    linear-gradient(#b8913a, #b8913a) 0 50% / 100% 1px no-repeat,
+    linear-gradient(#b8913a8c, #b8913a8c) 0 0 / 100% 1px no-repeat,
+    linear-gradient(#b8913a8c, #b8913a8c) 0 100% / 100% 1px no-repeat;
+}
+.hfz-rd-band > span {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  height: 20px;
+  padding: 0 16px;
+  border: 1px solid #b8913a;
+  border-radius: 10px;
+  background: #f4e8c8;
+  box-shadow: 0 0 0 2px #faf5e8, 0 0 0 3px #d9b968;
+  font: italic 500 12.5px/1 Fraunces, Georgia, serif;
+  color: #7a2e1c;
+  white-space: nowrap;
+}
+.hfz-rd-band [lang="fa"] { font: 700 12px/1 'Noto Naskh Arabic', Vazirmatn, serif; }
+/* A slow glint crosses the gilding now and then: the page is lit by a lamp. */
+.hfz-rd-band > span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, #fff8dcd9 50%, transparent 65%) 0 0 / 300% 100% no-repeat;
+  animation: hfz-glint 7s ease-in-out 2s infinite;
+  pointer-events: none;
+}
+@keyframes hfz-glint { 0%, 70% { background-position: 150% 0; } 100% { background-position: -50% 0; } }
+
+.hfz-rd-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+  margin-top: 0.6em;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  font-size: clamp(13.5px, 1.02em, 17px);
+}
+.hfz-sp-reading .hfz-rd-body > * { flex: none; }
+.hfz-sp-reading .hfz-rd-title {
+  margin: 0;
+  text-align: center;
+  font: italic 500 1.35em/1.15 Fraunces, Georgia, serif;
+  color: #7a2e1c;
+}
+.hfz-sp-reading .hfz-rd-title b { font-style: normal; font-weight: 600; }
+.hfz-sp-reading .hfz-rd-page[lang="fa"] .hfz-rd-title { font: 700 1.3em/1.4 'Noto Naskh Arabic', Vazirmatn, serif; }
+.hfz-sp-reading .hfz-rd-wish {
+  margin: 0 1.2em;
+  text-align: center;
+  font-style: italic;
+  font-size: 0.9em;
+  line-height: 1.3;
+  color: #5a4128;
+}
+.hfz-sp-reading .hfz-rd-wish::before { content: "“"; }
+.hfz-sp-reading .hfz-rd-wish::after { content: "”"; }
+.hfz-sp-reading :is(.hfz-rd-lead, .hfz-rd-alt),
+.hfz-sp-reading .hfz-rd-text :is(.hfz-commentary-single, .hfz-bi-col) p {
+  margin: 0;
+  max-width: none;
+  font: 400 1em/1.42 Fraunces, Georgia, serif;
+  color: #2b1d12;
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+.hfz-sp-reading :is(.hfz-rd-lead, .hfz-rd-alt)[lang="fa"],
+.hfz-sp-reading .hfz-rd-text :is(.hfz-commentary-single, .hfz-bi-col) p[lang="fa"] {
+  font: 400 1.04em/1.85 'Noto Naskh Arabic', Vazirmatn, serif;
+  text-align: justify;
+}
+.hfz-sp-reading .hfz-rd-alt { color: #5a4128; font-size: 0.94em; }
+/* The illuminated initial: gold on lapis in a gold frame. */
+.hfz-sp-reading .hfz-rd-lead[lang="en"]::first-letter {
+  float: left;
+  margin: 0.1em 0.24em 0 0;
+  padding: 0.08em 0.22em 0.04em;
+  border: 1.5px solid #d9b968;
+  background: #1f3a6b;
+  box-shadow: 0 0 0 1px #faf5e8, 0 0 0 2px #b8913a;
+  font: 600 2.55em/1 Fraunces, Georgia, serif;
+  color: #f0d58a;
+  text-shadow: 0 0 6px #f0d58a80;
+}
+/* The key couplet, quoted between thin gold rules. */
+.hfz-sp-reading .hfz-rd-quote {
+  margin: 0.15em 1.2em 0;
+  padding: 0.4em 0;
+  border: 0;
+  border-block: 1px solid #d8c18a;
+  background: none;
+  text-align: center;
+  clear: both;
+}
+.hfz-sp-reading .hfz-rd-quote p { margin: 0; }
+.hfz-sp-reading .hfz-rd-quote p[lang="fa"] { font: 400 1.06em/1.6 'Noto Naskh Arabic', Vazirmatn, serif; color: #7a2e1c; }
+.hfz-sp-reading .hfz-rd-quote p[lang="en"] { font: italic 400 0.9em/1.3 Fraunces, Georgia, serif; color: #5a4128; }
+/* If the page has room left, the leaf's plate fills it as a small vignette. */
+.hfz-sp-reading .hfz-rd-body > .hfz-rd-vig {
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
+  position: relative;
+}
+.hfz-rd-vig .hfz-sp-artwork {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: min(100cqh - 10px, 30cqw);
+  width: min(66.666cqh - 6.67px, 20cqw);
+  aspect-ratio: auto;
+  transform: translate(-50%, -50%);
+  border-radius: 2px;
+  outline: 1px solid #b8913a;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 1px #b8913a, 0 3px 10px #2b1d1233;
+}
+.hfz-rd-vig .hfz-sp-artwork::after { content: none; }
+@container (max-height: 58px) { .hfz-rd-vig .hfz-sp-artwork { display: none; } }
+/* Folio line. */
+.hfz-rd-foot {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: 0.3em;
+  font: italic 400 12px/1.2 Fraunces, Georgia, serif;
+  color: #7a5a35;
+}
+.hfz-rd-page[lang="fa"] .hfz-rd-foot { font: 400 12px/1.4 'Noto Naskh Arabic', Vazirmatn, serif; }
+.hfz-rd-foot [lang="fa"] { font: 400 12.5px/1.2 'Noto Naskh Arabic', Vazirmatn, serif; }
+.hfz-sp-left .hfz-rd-foot { padding-inline-start: 30px; }
+.hfz-sp-left[dir="rtl"] .hfz-rd-foot { padding-inline: 0 30px; flex-direction: row-reverse; }
+/* The lifted corner turns the page back to the poem. */
+.hfz-rd-corner {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cdefs%3E%3ClinearGradient id='c' x1='0' y1='44' x2='13' y2='31' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23b8913a'/%3E%3Cstop offset='1' stop-color='%23faf5e8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 44V18L26 44z' fill='%23eadcb6'/%3E%3Cpath d='M0 44V18L26 44z' fill='url(%23c)' opacity='.5'/%3E%3Cpath d='M0 18 26 44' stroke='%23c9ab6a'/%3E%3C/svg%3E") left bottom / 100% no-repeat;
+  filter: drop-shadow(2px -2px 3px #2b1d1240);
+  transform-origin: left bottom;
+  animation: hfz-corner 4.5s ease-in-out 3s infinite;
+  cursor: pointer;
+}
+@keyframes hfz-corner { 0%, 78%, 100% { transform: scale(1); } 88% { transform: scale(1.22); } }
+
+
+/* The right page: the reading in book type on the same paper, then the back
+   matter. Its old night-ink panels are flattened into running text. */
+.hfz-sp-reading .hfz-sp-right { margin-right: 36px; }
+.hfz-sp-reading .hfz-sp-scroll { margin-top: 0.6em; padding: 0 0.1em 0.6em; scrollbar-width: none; font-size: clamp(13.5px, 1.02em, 17px); }
+.hfz-sp-reading :is(.hfz-sp-scroll, .hfz-rd-body)::-webkit-scrollbar { display: none; }
+.hfz-sp-reading .hfz-sp-scroll .hfz-page { display: flex; flex-direction: column; gap: 0.6em; color: #2b1d12; font-family: Fraunces, Georgia, 'Noto Naskh Arabic', serif; }
+.hfz-sp-reading .hfz-sp-scroll .hfz-page > * { margin-block: 0; }
+.hfz-sp-reading .hfz-sp-scroll :is(.hfz-wish-echo, .hfz-ref-head, .hfz-symbols-sub, .hfz-symbols-count) { display: none; }
+.hfz-sp-reading .hfz-sp-scroll :is(.hfz-reflection, .hfz-step-box, .hfz-followup-answer, .hfz-followup-form, .hfz-symbols, .hfz-symbol-card, .hfz-complete-box, .hfz-circle-banner) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #2b1d12;
+}
+.hfz-sp-reading .hfz-reflection { display: flex; flex-direction: column; gap: 0.55em; }
+.hfz-sp-reading .hfz-sp-scroll :is(.hfz-ref-para, .hfz-step-box p, .hfz-symbol-card p, .hfz-full-line) {
+  margin: 0;
+  font: 400 1em/1.42 Fraunces, Georgia, serif;
+  color: #2b1d12;
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+.hfz-sp-reading .hfz-sp-right[lang="fa"] :is(.hfz-ref-para, .hfz-step-box p, .hfz-ai-omen),
+.hfz-sp-reading .hfz-sp-scroll .hfz-full-line { font: 400 1.04em/1.85 'Noto Naskh Arabic', Vazirmatn, serif; }
+.hfz-sp-reading .hfz-sp-scroll .hfz-ai-omen { margin: 0 0.8em; text-align: center; font: italic 400 0.98em/1.3 Fraunces, Georgia, serif; color: #5a4128; }
+/* The illuminated initial opens the reading. */
+.hfz-sp-reading .hfz-sp-right[lang="en"] .hfz-reflection > .hfz-ref-para:first-of-type::first-letter {
+  float: left;
+  margin: 0.1em 0.24em 0 0;
+  padding: 0.08em 0.22em 0.04em;
+  border: 1.5px solid #d9b968;
+  background: #1f3a6b;
+  box-shadow: 0 0 0 1px #faf5e8, 0 0 0 2px #b8913a;
+  font: 600 2.55em/1 Fraunces, Georgia, serif;
+  color: #f0d58a;
+}
+.hfz-sp-reading .hfz-step-box { display: flex; flex-direction: column; gap: 0.3em; }
+.hfz-sp-reading .hfz-sp-scroll :is(.hfz-step-box strong, .hfz-subhead, .hfz-followup-label, .hfz-symbols-main) {
+  display: block;
+  text-align: center;
+  font: italic 500 1.02em/1.3 Fraunces, Georgia, 'Noto Naskh Arabic', serif;
+  letter-spacing: 0.02em;
+  color: #7a2e1c;
+}
+/* Tail-piece: five gold dots and a red one close the reading. */
+.hfz-sp-reading .hfz-reflection::after {
+  content: "";
+  display: block;
+  height: 22px;
+  margin-top: 0.3em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 22'%3E%3Cg fill='%23b8913a'%3E%3Ccircle cx='8' cy='4' r='2'/%3E%3Ccircle cx='20' cy='4' r='2'/%3E%3Ccircle cx='32' cy='4' r='2'/%3E%3Ccircle cx='14' cy='11' r='2'/%3E%3Ccircle cx='26' cy='11' r='2'/%3E%3C/g%3E%3Ccircle cx='20' cy='18' r='2.4' fill='%23c2413a'/%3E%3C/svg%3E") center / auto 100% no-repeat;
+}
+/* The one question is a note in the margin: ruled lines, no box. */
+.hfz-sp-reading .hfz-followup-form { display: flex; flex-direction: column; gap: 0.35em; order: 9; }
+.hfz-sp-reading .hfz-sp-scroll .hfz-followup-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  height: 3.6em;
+  min-height: 0;
+  padding: 0 0.2em;
+  border: 0;
+  border-radius: 0;
+  background: repeating-linear-gradient(transparent 0 calc(1.8em - 1px), #b8913a8c calc(1.8em - 1px) 1.8em) local;
+  box-shadow: none;
+  resize: none;
+  font: italic 400 16px/1.8 Fraunces, Georgia, 'Noto Naskh Arabic', serif;
+  line-height: 1.8em;
+  color: #2b1d12;
+}
+.hfz-sp-reading .hfz-followup-input::placeholder { color: #7a5a35; }
+.hfz-sp-reading .hfz-followup-actions { display: flex; justify-content: center; }
+.hfz-sp-reading .hfz-followup-q { margin: 0; text-align: center; font-style: italic; color: #5a4128; }
+.hfz-sp-reading .hfz-followup-err { margin: 0; text-align: center; font-style: italic; color: #7a2e1c; }
+/* Notes on the symbols, set as plain entries. */
+.hfz-sp-reading .hfz-sp-scroll .hfz-symbols-summary { justify-content: center; min-height: 36px; padding: 0; background: none; color: #7a2e1c; border-top: 1px solid #d8c18a; }
+.hfz-sp-reading .hfz-sp-scroll .hfz-symbols-summary::after { color: #7a2e1c; }
+.hfz-sp-reading .hfz-symbol-grid { display: flex; flex-direction: column; gap: 0.7em; padding: 0.2em 0 0; }
+.hfz-sp-reading .hfz-sp-scroll .hfz-symbol-card { padding-bottom: 0.6em; border-bottom: 1px solid #d8c18a; }
+.hfz-sp-reading .hfz-sp-scroll .hfz-symbol-card :is(b, span, strong, p) { color: #2b1d12; background: none; border: 0; }
+.hfz-sp-reading .hfz-sp-scroll .hfz-symbol-card b { color: #7a2e1c; }
+.hfz-sp-reading .hfz-sp-scroll .hfz-symbol-card p { font-size: 0.9em; }
+/* The key words run on as one glossary line. */
+.hfz-sp-reading .hfz-words { display: block; margin: 0; padding: 0.5em 0 0; border-top: 1px solid #d8c18a; text-align: center; line-height: 1.7; }
+.hfz-sp-reading .hfz-sp-scroll .hfz-word-chip {
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: italic 400 0.9em/1.6 Fraunces, Georgia, serif;
+  color: #5a4128;
+}
+.hfz-sp-reading .hfz-sp-scroll .hfz-word-chip strong { font: 700 1.1em/1.6 'Noto Naskh Arabic', Vazirmatn, serif; color: #7a2e1c; }
+.hfz-sp-reading .hfz-word-chip + .hfz-word-chip::before { content: "◆"; margin-inline: 0.9em; font-style: normal; font-size: 0.55em; color: #b8913a; vertical-align: 0.2em; }
+/* Everything you can do next is small italic print, with one red seal. */
+.hfz-sp-reading .hfz-sp-scroll :is(.hfz-tools-row, .hfz-actions) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.1em 1.2em; margin: 0; padding: 0; }
+.hfz-sp-reading .hfz-sp-scroll .hfz-tools-row > :not(:last-child) { display: none; }
+.hfz-sp-reading .hfz-sp-scroll .hfz-btn-ghost {
+  min-height: 40px;
+  padding: 0 0.3em;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: italic 400 0.9em/1.3 Fraunces, Georgia, 'Noto Naskh Arabic', serif;
+  color: #7a2e1c;
+  text-decoration: underline;
+  text-decoration-color: #b8913a;
+  text-underline-offset: 3px;
+}
+.hfz-sp-reading .hfz-sp-scroll .hfz-btn-ghost:disabled { color: #5a4128; text-decoration: none; opacity: 1; }
+.hfz-sp-reading .hfz-sp-scroll .hfz-btn-primary {
+  min-height: 40px;
+  padding: 0 1.3em;
+  border: 1px solid #b8913a;
+  border-radius: 999px;
+  background: #7a2e1c;
+  box-shadow: 0 0 0 2px #faf5e8, 0 0 0 3px #d9b96880;
+  font: italic 500 0.92em/1 Fraunces, Georgia, 'Noto Naskh Arabic', serif;
+  color: #fbf5e6;
+}
+.hfz-sp-reading .hfz-sp-scroll .hfz-credit { margin: 0; text-align: center; font: italic 400 0.76em/1.35 Fraunces, Georgia, serif; color: #6b4f2c; }
+.hfz-sp-reading .hfz-sp-scroll .hfz-circle-banner { text-align: center; font-style: italic; color: #5a4128; }
+
+/* Alive: each piece of text settles like ink drying, one after another. */
+@keyframes hfz-ink-settle { from { opacity: 0; filter: blur(1.5px); } to { opacity: 1; filter: blur(0); } }
+.hfz-inked .hfz-rd-body > *,
+.hfz-inked .hfz-sp-scroll .hfz-page > :not(.hfz-reflection),
+.hfz-inked .hfz-reflection > * { animation: hfz-ink-settle 1.4s ease-out both; animation-delay: calc(var(--ink, 0.3s) + var(--i, 0) * 0.4s); }
+.hfz-inked :is(.hfz-rd-body, .hfz-reflection) > :nth-child(2) { --i: 1; }
+.hfz-inked :is(.hfz-rd-body, .hfz-reflection) > :nth-child(3) { --i: 2; }
+.hfz-inked :is(.hfz-rd-body, .hfz-reflection) > :nth-child(4) { --i: 3; }
+.hfz-inked :is(.hfz-rd-body, .hfz-reflection) > :nth-child(n + 5) { --i: 4; }
+.hfz-inked .hfz-reflection { --ink: 1.1s; }
+.hfz-inked .hfz-sp-scroll .hfz-page > :not(.hfz-reflection) { --ink: 2.4s; }
+.hfz-inked.hfz-turn-fwd { --ink: 0.9s; }
+@media (prefers-reduced-motion: reduce) {
+  .hfz-inked :is(.hfz-rd-body, .hfz-reflection, .hfz-page) > * { animation: none; }
+  .hfz-rd-band > span::after, .hfz-rd-corner { animation: none; }
+}
+.hfz-sp-reading .hfz-rd-title b { display: inline-block; margin-inline-start: 0.28em; }

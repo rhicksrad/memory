@@ -1063,27 +1063,47 @@ export function hafez(ctx) {
   // The interpretation is the next spread of the same book: the painting
   // stays on the left page, the reading is set on the right, and the page
   // turns back to the poem.
+  // The reading is the next spread, set as two typeset pages of the same
+  // book. The left page opens it (title, your wish, the key couplet between
+  // gold rules, the leaf's plate as a vignette); the right carries the text.
+  let inked = '';
   function renderReadingSpread() {
     const poem = currentPoem || HAFEZ_DECK[0];
     const g = poem.sources?.[0] ?? poem.number;
+    const faNum = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const band = (...kids) => h('div', { class: 'hfz-rd-band' }, h('i', {}), h('span', {}, ...kids), h('i', {}));
     const back = h('button', { type: 'button', class: 'hfz-sp-icon', 'aria-label': t(['بازگشت به شعر', 'Back to the poem']), onClick: toLeaf },
       h('span', { 'aria-hidden': 'true' }, '‹'));
-    const toPoem = h('button', { type: 'button', class: 'hfz-sp-next', onClick: toLeaf },
-      h('span', { 'aria-hidden': 'true' }, '‹ '), t(['شعر', 'Poem']));
-    return h('div', { class: 'hfz-sp-stage hfz-sp-reading' + turning(), role: 'dialog', 'aria-label': t(['تعبیر فال', 'Your reading']) },
+    const corner = h('button', { type: 'button', class: 'hfz-rd-corner', 'aria-label': t(['برگشتن به شعر', 'Turn back to the poem']), onClick: toLeaf });
+    const [l1, l2] = poem.couplets;
+    const quote = l1 ? h('blockquote', { class: 'hfz-rd-quote' },
+      h('p', { lang: 'fa', dir: 'rtl' }, l1.fa, l2 ? h('br', {}) : null, l2 ? l2.fa : null),
+      l1.en ? h('p', { lang: 'en', dir: 'ltr' }, l1.en + (l2?.en ? ' ' + l2.en : '')) : null) : null;
+    // The ink settles once for each new page, not on every redraw.
+    const key = poem.number + '/' + (aiReading && aiReading.number === poem.number ? 'live' : 'guide') + '/' + (isRtlMode() ? 'fa' : 'en');
+    const fresh = key !== inked;
+    inked = key;
+    return h('div', { class: 'hfz-sp-stage hfz-sp-reading' + (fresh ? ' hfz-inked' : '') + turning(), role: 'dialog', 'aria-label': t(['تعبیر فال', 'Your reading']) },
       back,
       renderTopBar(),
       h('div', { class: 'hfz-spread', dir: 'ltr' },
-        h('section', { class: 'hfz-sp-left' },
-          h('div', { class: 'hfz-sp-art' }, leafArt(poem)),
-          h('div', { class: 'hfz-sp-caption' },
-            h('div', {}, h('b', {}, t([poem.titleFa, poem.titleEn])), h('small', {}, t(['غزل ', 'Ghazal ']) + num(g))),
-            toPoem)),
-        h('section', { class: 'hfz-sp-right hfz-sp-text', dir: t(['rtl', 'ltr']), lang: t(['fa', 'en']) },
-          h('div', { class: 'hfz-sp-head' },
-            h('span', {}, t(['دیوان حافظ', 'The Divān of Hafez'])),
-            h('span', {}, t(['تعبیر فال', 'Your reading']))),
+        h('section', { class: 'hfz-sp-left hfz-rd-page', dir: t(['rtl', 'ltr']), lang: t(['fa', 'en']) },
+          band(h('span', { lang: 'fa', dir: 'rtl' }, 'تعبیر فال')),
+          h('div', { class: 'hfz-rd-body' },
+            h('h2', { class: 'hfz-rd-title' }, t(['تعبیرِ ', 'Your reading of ']), h('b', {}, t([poem.titleFa, poem.titleEn]))),
+            wish.trim() ? h('p', { class: 'hfz-rd-wish', dir: 'auto' }, wish.trim()) : null,
+            quote,
+            h('div', { class: 'hfz-rd-vig', 'aria-hidden': 'true' }, leafArt(poem))),
+          h('div', { class: 'hfz-rd-foot' },
+            h('span', { lang: 'fa' }, faNum(g * 2)),
+            h('span', {}, t(['دیوان حافظ', 'The Divān of Hafez']))),
+          corner),
+        h('section', { class: 'hfz-sp-right hfz-sp-text hfz-rd-page', dir: t(['rtl', 'ltr']), lang: t(['fa', 'en']) },
+          band(h('span', { lang: 'en', dir: 'ltr' }, 'for you'), ' · ', h('span', { lang: 'fa', dir: 'rtl' }, 'برای تو')),
           h('div', { class: 'hfz-sp-scroll' }, renderReadingView()),
+          h('div', { class: 'hfz-rd-foot' },
+            h('span', {}, t(['تعبیر فال', 'Your reading'])),
+            h('span', { lang: 'fa' }, faNum(g * 2 + 1))),
         ),
       ),
     );
