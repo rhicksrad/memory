@@ -2213,3 +2213,56 @@ span.hfz-sp-say {
 .hfz-sp-titlebar .hfz-sp-play { font: italic 500 0.95em/1 Fraunces, Georgia, 'Noto Naskh Arabic', serif; letter-spacing: 0.01em; }
 .hfz-sp-right[lang="fa"] .hfz-sp-titlebar .hfz-sp-play,
 [dir="rtl"] .hfz-sp-stage .hfz-sp-next { font: 700 0.9em/1 'Noto Naskh Arabic', Vazirmatn, serif; }
+
+/* The book that falls open is the same Divan: leather boards, gilt page
+   edges, and leaves printed with stepped verse under a small head-band. */
+.hfz-op .hfz-divan-book.is-flipping .hfz-book-leaves,
+.hfz-op .hfz-divan-book.is-flipping .hfz-leaf,
+.hfz-op .hfz-divan-book.is-flipping .hfz-book-cover::before {
+  background-image:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 150' preserveAspectRatio='none' fill='none'><rect x='5' y='5' width='90' height='140' stroke='%23b8913a' stroke-width='.8'/><rect x='7' y='7' width='86' height='136' stroke='%232f4f8f' stroke-opacity='.3' stroke-width='.4'/><path d='M12 17H36M64 17H88' stroke='%23b8913a' stroke-width='.7'/><rect x='38' y='13' width='24' height='8' rx='4' fill='%23f4e8c8' stroke='%23b8913a' stroke-width='.7'/><circle cx='50' cy='17' r='1.3' fill='%23c2413a'/><path d='M38 30H88M12 35.5H62M38 43H88M12 48.5H62M38 56H88M12 61.5H62M38 69H88M12 74.5H62M38 82H88M12 87.5H62M38 95H88M12 100.5H62M38 108H88M12 113.5H62M38 121H88M12 126.5H62' stroke='%236b4f2c' stroke-opacity='.42' stroke-width='1.1' stroke-linecap='round'/><path d='M44 140l6-3 6 3-6 3z' fill='%23b8913a'/></svg>"),
+    linear-gradient(90deg, #e6d5ae, #fdf7e6 14%, #f6ead0 88%, #ecd9a8);
+  background-size: 100% 100%, 100% 100%;
+  background-position: 0 0, 0 0;
+  background-repeat: no-repeat;
+}
+.hfz-op .hfz-divan-book.is-flipping .hfz-book-leaves {
+  box-shadow:
+    1px 1px 0 #d9bc6a, 2px 2px 0 #fbf3dc, 3px 3px 0 #c9a24a, 4px 4px 0 #f6ecd0, 5px 5px 0 #b8913a, 6px 6px 0 #8f6a22,
+    6px 6px 0 5px #5c1f18, 6px 6px 0 6px #8a3a2a, 10px 16px 26px #000a;
+}
+.hfz-op .hfz-divan-book.is-flipping .hfz-book-cover::before {
+  box-shadow:
+    1px 1px 0 #d9bc6a, 2px 2px 0 #fbf3dc, 3px 3px 0 #c9a24a, 4px 4px 0 #f6ecd0, 5px 5px 0 #b8913a, 6px 6px 0 #8f6a22,
+    6px 6px 0 5px #5c1f18, 6px 6px 0 6px #8a3a2a;
+}
+.hfz-op .hfz-divan-book.is-flipping .hfz-leaf { border-right: 2px solid #c9a24a; }
+.hfz-op .hfz-divan-book.is-flipping .hfz-book-cover {
+  overflow: visible;
+  box-shadow: 0 0 0 5px #5c1f18, 0 0 0 6px #8a3a2a, -10px 16px 26px #000a;
+}
+.hfz-op .hfz-divan-book.is-flipping .hfz-book-cover::before { box-shadow: inset 0 0 0 1px #c9a24a; }
+.hfz-op .hfz-op-hint,
+.hfz-op.is-flipping .hfz-op-hint { font-family: Fraunces, Georgia, 'Noto Naskh Arabic', serif; font-style: italic; }
+[dir="rtl"] .hfz-op .hfz-op-hint { font-family: 'Noto Naskh Arabic', Vazirmatn, serif; font-style: normal; }
+
+/* Marks, not buttons. Turning on is a line of italic with a gold rule under
+   it, and the way back is a bare gold glyph in the margin. */
+.hfz-sp-stage .hfz-sp-caption .hfz-sp-next {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(#b8913a, #b8913a) 0 calc(50% + 0.85em) / 100% 1px no-repeat;
+  box-shadow: none;
+  color: #7a2e1c;
+  font-size: 1.12em;
+}
+.hfz-sp-stage .hfz-sp-caption .hfz-sp-next span[aria-hidden] { color: #b8913a; animation: hfz-nudge 2.8s ease-in-out infinite; }
+@keyframes hfz-nudge { 0%, 70%, 100% { transform: translateX(0); } 85% { transform: translateX(4px); } }
+.hfz-sp-stage .hfz-sp-caption .hfz-sp-icon { border: 0; background: none; box-shadow: none; color: #b8913a; }
+.hfz-sp-stage > .hfz-sp-icon { border-color: transparent; background: none; box-shadow: none; color: #d9b968; }
+@media (prefers-reduced-motion: reduce) { .hfz-sp-stage .hfz-sp-caption .hfz-sp-next span[aria-hidden] { animation: none; } }
+
+.hfz-sp-stage .hfz-sp-caption .hfz-sp-next { font: italic 500 1.12em/1 Fraunces, Georgia, 'Noto Naskh Arabic', serif; }
+.hfz-sp-caption small { font-family: Fraunces, Georgia, 'Noto Naskh Arabic', serif; font-style: italic; }
