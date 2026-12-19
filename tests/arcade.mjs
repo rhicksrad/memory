@@ -236,12 +236,17 @@ async function check(engine, server) {
       const progress = () => page.evaluate(id=>JSON.parse(localStorage.getItem('arcade-v1-garden-'+id)),id);
       const first = await progress();
       assert.ok(first?.state || first?.level>1,id+' should save after a move');
-      await $('header .language').click();
+      // In Hafez the reading is a spread of the book, so the menu is used again.
+      const viaMenu = async label => {
+        await $('.hfz-menu-btn').click();
+        await $('.hfz-menu .hfz-pass').getByText(label,{exact:true}).click();
+      };
+      if (scene) await viaMenu('فارسی'); else await $('header .language').click();
       assert.equal(await $('html').getAttribute('dir'),'rtl');
       assert.equal(await $('header h1').innerText(),game.title[0]);
       await inspect(id+' in Farsi');
-      await $('header .language').click();
-      await home();
+      if (scene) await viaMenu('English'); else await $('header .language').click();
+      if (scene) { await viaMenu('Home'); await $('.hero').waitFor(); } else await home();
       assert.equal(await $('.tile').first().getAttribute('data-game'),id);
       if (id === 'bounce') {
         await $('.shelves').selectOption('stars');
@@ -262,12 +267,12 @@ async function check(engine, server) {
         assert.deepEqual(await progress(), first);
       } else await enter(id);
       assert.equal(await $('.favorite').getAttribute('aria-pressed'),'true');
-      await $('.favorite').click();
+      if (scene) await viaMenu('Favourite'); else await $('.favorite').click();
       if (rooms.has(id)) {
         // A reading has no level to choose and nothing to restart.
         assert.equal(await $('.game-tools .level, .game-tools .restart').count(),0,id);
         assert.match(await $('.room-note').innerText(),/does not foretell/);
-        await home();
+        if (scene) { await viaMenu('Home'); await $('.hero').waitFor(); } else await home();
         continue;
       }
       await $('.level').click();

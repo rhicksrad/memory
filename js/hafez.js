@@ -813,7 +813,7 @@ export function hafez(ctx) {
       class: 'hfz-chip hfz-pass',
       onClick: () => { menuOpen = false; render(); document.querySelector(selector)?.click(); },
     }, t(label));
-    const page = view === 'book' ? [
+    const page = view === 'book' || view === 'reading' ? [
       pass(['خانه', 'Home'], 'header .home'),
       pass(['راهنما', 'How to play'], '.game-tools .help, .help'),
       pass(['برگزیده', 'Favourite'], '.favorite'),
@@ -935,7 +935,6 @@ export function hafez(ctx) {
     const p = POET_PORTRAITS[poetIdx % POET_PORTRAITS.length];
     const scene = h('div', { class: 'hfz-op-scene' },
       h('img', { src: new URL(`../assets/art/hafez/${p.file}`, import.meta.url).href, alt: '', draggable: 'false' }),
-      h('i'),
     );
     screenFilm(scene, p.file.replace('.webp', ''), 'greet');
     const status = h('p', { class: 'hfz-op-hint', role: 'status' },
@@ -1017,11 +1016,11 @@ export function hafez(ctx) {
     }, h('span', { 'aria-hidden': 'true' }, '‹'));
 
     const stageEl = h('div', { class: 'hfz-sp-stage hfz-op', role: 'dialog', 'aria-label': t(['فال حافظ', 'Fāl-e Hāfez']) },
-      scene,
-      home,
-      renderTopBar(),
-      h('div', { class: 'hfz-op-book' }, h('div', { class: 'hfz-book-stage' }, bookEl), status),
-      form,
+      h('div', { class: 'hfz-op-main' },
+        scene,
+        h('div', { class: 'hfz-op-book' }, h('div', { class: 'hfz-book-stage' }, bookEl), status)),
+      // One slim bar holds everything else, so nothing is drawn over the painting.
+      h('div', { class: 'hfz-op-bar' }, home, form, renderTopBar()),
       renderCircleBanner(),
     );
     return stageEl;
@@ -1056,6 +1055,40 @@ export function hafez(ctx) {
     });
   }
 
+  // Which way the page is turning on the next draw: 'fwd', 'back' or ''.
+  let turn = '';
+  const turning = () => { const cls = turn ? ' hfz-turn-' + turn : ''; turn = ''; return cls; };
+  const toLeaf = () => { stopTimers(); turn = 'back'; view = 'leaf'; render(); };
+
+  // The interpretation is the next spread of the same book: the painting
+  // stays on the left page, the reading is set on the right, and the page
+  // turns back to the poem.
+  function renderReadingSpread() {
+    const poem = currentPoem || HAFEZ_DECK[0];
+    const g = poem.sources?.[0] ?? poem.number;
+    const back = h('button', { type: 'button', class: 'hfz-sp-icon', 'aria-label': t(['بازگشت به شعر', 'Back to the poem']), onClick: toLeaf },
+      h('span', { 'aria-hidden': 'true' }, '‹'));
+    const toPoem = h('button', { type: 'button', class: 'hfz-sp-next', onClick: toLeaf },
+      h('span', { 'aria-hidden': 'true' }, '‹ '), t(['شعر', 'Poem']));
+    return h('div', { class: 'hfz-sp-stage hfz-sp-reading' + turning(), role: 'dialog', 'aria-label': t(['تعبیر فال', 'Your reading']) },
+      back,
+      renderTopBar(),
+      h('div', { class: 'hfz-spread', dir: 'ltr' },
+        h('section', { class: 'hfz-sp-left' },
+          h('div', { class: 'hfz-sp-art' }, leafArt(poem)),
+          h('div', { class: 'hfz-sp-caption' },
+            h('div', {}, h('b', {}, t([poem.titleFa, poem.titleEn])), h('small', {}, t(['غزل ', 'Ghazal ']) + num(g))),
+            toPoem)),
+        h('section', { class: 'hfz-sp-right hfz-sp-text', dir: t(['rtl', 'ltr']), lang: t(['fa', 'en']) },
+          h('div', { class: 'hfz-sp-head' },
+            h('span', {}, t(['دیوان حافظ', 'The Divān of Hafez'])),
+            h('span', {}, t(['تعبیر فال', 'Your reading']))),
+          h('div', { class: 'hfz-sp-scroll' }, renderReadingView()),
+        ),
+      ),
+    );
+  }
+
   function renderLeafView() {
     const poem = currentPoem || HAFEZ_DECK[0];
     const g = poem.sources?.[0] ?? poem.number;
@@ -1088,9 +1121,9 @@ export function hafez(ctx) {
     const next = h('button', {
       type: 'button',
       class: 'hfz-sp-next hfz-first',
-      onClick: () => { view = 'reading'; persist(); render(); },
+      onClick: () => { turn = 'fwd'; view = 'reading'; persist(); render(); },
     }, t(['تعبیر', 'Reading']), h('span', { 'aria-hidden': 'true' }, ' ›'));
-    return h('div', { class: 'hfz-sp-stage', role: 'dialog', 'aria-label': t([poem.titleFa, poem.titleEn]) },
+    return h('div', { class: 'hfz-sp-stage' + turning(), role: 'dialog', 'aria-label': t([poem.titleFa, poem.titleEn]) },
       back,
       h('div', { class: 'hfz-spread', dir: 'ltr' },
         h('section', { class: 'hfz-sp-left' },
@@ -1565,7 +1598,7 @@ export function hafez(ctx) {
     const body = view === 'circle-summary'
       ? renderCircleSummaryView()
       : view === 'reading'
-        ? renderReadingView()
+        ? renderReadingSpread()
         : view === 'leaf'
           ? renderLeafView()
         : view === 'index'
@@ -1573,7 +1606,7 @@ export function hafez(ctx) {
           : view === 'journal'
             ? renderJournalView()
             : renderBookView();
-    shell.replaceChildren(...(view === 'book' || view === 'leaf' ? [] : [renderTopBar()]), body);
+    shell.replaceChildren(...(view === 'book' || view === 'leaf' || view === 'reading' ? [] : [renderTopBar()]), body);
     if (view !== 'book' && !history.state?.hfz) history.pushState({ ...history.state, hfz: 1 }, '');
   }
   // The phone's back gesture returns to the book instead of leaving the room.
@@ -1581,6 +1614,7 @@ export function hafez(ctx) {
     if (left || view === 'book') return;
     stopTimers();
     if (circleActive && view === 'reading') return render();
+    if (view === 'reading' && currentPoem) { turn = 'back'; view = 'leaf'; return render(); }
     view = 'book';
     render();
   }

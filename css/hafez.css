@@ -1665,3 +1665,160 @@ span.hfz-sp-say {
   aspect-ratio: auto;
   transform: translate(-50%, -50%);
 }
+
+/* ---- The interpretation is the next spread; pages turn both ways -------- */
+.hfz-spread { perspective: 1800px; }
+.hfz-sp-text { padding-top: 2.8cqh; }
+.hfz-sp-text .hfz-sp-head { padding-inline: 0; }
+.hfz-sp-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  margin-top: 0.9em;
+  padding: 0 0.4em 1em;
+  font-size: clamp(14px, 1.05em, 17px);
+}
+/* The reading sheet lies flat on the page: no card of its own. */
+.hfz-sp-scroll > .hfz-page {
+  --text: #2b1d12;
+  --muted: #5a4a36;
+  --gold: #7a2e1c;
+  --line: #b8894869;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  animation: none;
+  align-self: auto;
+}
+.hfz-sp-scroll > .hfz-page::before,
+.hfz-sp-scroll > .hfz-page::after { content: none; }
+.hfz-sp-scroll .hfz-wait { text-align: center; padding-top: 1em; }
+.hfz-sp-scroll .hfz-wait .hfz-seal { width: 64px; height: 64px; }
+.hfz-sp-scroll h1 { font-size: 1.5em; line-height: 1.25; margin: 0.2em 0 0.5em; }
+.hfz-sp-scroll :is(textarea, input) { background: #fffdf5; color: #2b1d12; border-color: #b8913a88; }
+.hfz-sp-next svg:first-child { margin-inline-end: 2px; }
+
+/* The turning leaf. A Persian book turns forward from the left page to the
+   right: a blank sheet lifts off the left page to the spine, then comes down
+   on the right, and the new pages show beneath it. Back is the mirror. */
+.hfz-sp-left::after,
+.hfz-sp-right::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, #efe3c4, #fbf5e6 30%, #f6ecd2);
+  box-shadow: 0 0 22px #2b1d1259;
+  backface-visibility: hidden;
+}
+.hfz-sp-left::after { transform-origin: right center; }
+.hfz-sp-right::after { transform-origin: left center; }
+.hfz-turn-fwd .hfz-sp-left::after { animation: hfz-leaf-lift-l 0.34s cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+.hfz-turn-fwd .hfz-sp-right::after { animation: hfz-leaf-land-r 0.4s cubic-bezier(0.1, 0.5, 0.4, 1) 0.34s both; }
+.hfz-turn-fwd .hfz-sp-right > * { animation: hfz-ink-in 0.25s ease-out 0.62s both; }
+.hfz-turn-back .hfz-sp-right::after { animation: hfz-leaf-lift-r 0.34s cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+.hfz-turn-back .hfz-sp-left::after { animation: hfz-leaf-land-l 0.4s cubic-bezier(0.1, 0.5, 0.4, 1) 0.34s both; }
+.hfz-turn-back .hfz-sp-left > * { animation: hfz-ink-in 0.25s ease-out 0.62s both; }
+@keyframes hfz-leaf-lift-l { 0% { opacity: 1; transform: rotateY(0deg); } 99% { opacity: 1; } 100% { opacity: 0; transform: rotateY(88deg); } }
+@keyframes hfz-leaf-lift-r { 0% { opacity: 1; transform: rotateY(0deg); } 99% { opacity: 1; } 100% { opacity: 0; transform: rotateY(-88deg); } }
+@keyframes hfz-leaf-land-r { 0% { opacity: 1; transform: rotateY(-88deg); } 70% { opacity: 1; transform: rotateY(0deg); } 100% { opacity: 0; transform: rotateY(0deg); } }
+@keyframes hfz-leaf-land-l { 0% { opacity: 1; transform: rotateY(88deg); } 70% { opacity: 1; transform: rotateY(0deg); } 100% { opacity: 0; transform: rotateY(0deg); } }
+@keyframes hfz-ink-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  :is(.hfz-turn-fwd, .hfz-turn-back) :is(.hfz-sp-left, .hfz-sp-right)::after { animation: none; }
+  :is(.hfz-turn-fwd, .hfz-turn-back) :is(.hfz-sp-left, .hfz-sp-right) > * { animation: hfz-ink-in 0.2s ease-out both; }
+}
+.hfz-sp-reading .hfz-bar { position: absolute; top: 8px; right: max(4px, env(safe-area-inset-right)); z-index: 7; }
+.hfz-sp-reading .hfz-menu-btn { min-height: 44px; background: #0d1830cc; color: #e8c977; border-color: #d9b96866; }
+.hfz-sp-reading .hfz-menu { width: min(300px, 80cqw); inset-inline-end: auto; right: 0; max-height: calc(100cqh - 70px); overflow-y: auto; }
+.hfz-sp-reading .hfz-sp-right { margin-right: 36px; }
+.hfz-sp-scroll .hfz-hero-art { display: none; }
+/* The poem is on the facing spread; the reading page carries only the reading. */
+.hfz-sp-scroll :is(.hfz-page-head, .hfz-flip, .hfz-printed, .hfz-couplets) { display: none; }
+/* Here the reading is set on a lapis page, gold on blue as in an illuminated
+   frontispiece, so its night-ink panels keep their own colours. */
+.hfz-sp-reading .hfz-sp-text {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56' fill='none' stroke='%23e6c274' stroke-opacity='.09' stroke-width='.8'%3E%3Cpath d='M28 7 49 28 28 49 7 28Z'/%3E%3Cpath d='M13.2 13.2h29.6v29.6H13.2Z'/%3E%3Ccircle cx='28' cy='28' r='5.5'/%3E%3C/svg%3E") 0 0 / 56px 56px,
+    linear-gradient(100deg, #0b1c36, #12294a 30%, #0f2440);
+  color: #f9f2e1;
+}
+.hfz-sp-reading .hfz-sp-text .hfz-sp-head { color: #e6c274; }
+.hfz-sp-reading .hfz-sp-text .hfz-sp-head::after { background-color: #10264a; }
+.hfz-sp-scroll .hfz-page { color: #f9f2e1; text-align: start; }
+
+/* ---- The way in, framed: the whole painting in a gold frame, the book
+   beside it, and one slim bar along the bottom for everything else. ------- */
+.hfz-op {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background: radial-gradient(90% 120% at 50% 40%, #1b2140 0%, #101832 55%, #0a0f1f 100%);
+}
+@media (orientation: portrait) { .hfz-op { padding: 0; } }
+.hfz-op-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3cqw;
+  padding: 10px max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left));
+  container-type: size;
+}
+.hfz-op-scene {
+  position: relative;
+  inset: auto;
+  flex: none;
+  width: min(62cqw, 160cqh);
+  height: min(38.75cqw, 100cqh);
+  overflow: hidden;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #e6c274, 0 0 0 4px #101832, 0 0 0 5px #b8913a99, 0 14px 34px #000a;
+}
+.hfz-op-scene img,
+.hfz-op-scene video { object-fit: contain; object-position: center; }
+.hfz-op-book {
+  position: static;
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  height: 100%;
+  gap: 0;
+  pointer-events: auto;
+}
+.hfz-op .hfz-divan-book { height: min(62cqh, 280px); }
+.hfz-op .hfz-op-hint { margin-top: max(26px, 8cqh); }
+.hfz-op-bar {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px max(10px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background: linear-gradient(#0c1a3acc, #08122cf2);
+  border-top: 1px solid #b8913a;
+}
+@media (orientation: portrait) {
+  .hfz-op-bar { padding: 5px max(10px, env(safe-area-inset-bottom)) 5px max(10px, env(safe-area-inset-top)); }
+  .hfz-op-main { padding: 10px max(14px, env(safe-area-inset-bottom)) 8px max(14px, env(safe-area-inset-top)); }
+}
+.hfz-op-bar > .hfz-sp-icon { position: static; flex: none; width: 40px; height: 40px; }
+.hfz-op-bar .hfz-op-form { position: static; transform: none; flex: 0 1 380px; width: auto; }
+.hfz-op .hfz-op-bar .hfz-bar { position: static; flex: none; }
+.hfz-op .hfz-op-bar .hfz-menu-btn { min-height: 40px; padding-block: 4px; }
+.hfz-op .hfz-op-bar .hfz-menu { position: absolute; top: auto; bottom: calc(100% + 6px); right: 8px; max-height: calc(100cqh - 70px); }
+.hfz-op.is-flipping .hfz-op-bar > * { opacity: 0; pointer-events: none; transition: opacity 0.4s; }
+.hfz-op .hfz-cover-en { font-size: 0.62rem; white-space: nowrap; letter-spacing: 0.04em; }
+.hfz-op .hfz-cover-fa { white-space: nowrap; font-size: 1.05rem; }

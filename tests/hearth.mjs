@@ -124,11 +124,15 @@ try {
           await page.locator(marked[id] + '[data-fan]').first().waitFor();
         }
         const before = await page.locator('.game-area').innerText();
+        // Hafez's reading is two spreads of one book: the poem, then its
+        // interpretation on the next page. Both count as the reading.
+        let spreads = '';
         for (let i = 0; i < steps; i++) {
           await page.locator(marked[id]).first().click();
           await page.waitForTimeout(id === 'tarot' || id === 'avalon' ? 700 : 900);
+          if (id === 'hafez' && i < steps - 1) spreads += await page.locator('.game-area').innerText();
         }
-        const reading = await page.locator('.game-area').innerText();
+        const reading = spreads + await page.locator('.game-area').innerText();
         assert.ok(reading.length > 400 && reading !== before, id + ' should show a reading');
         if (id === 'rumi') assert.match(reading, /Masnavi|Divān-e Shams|Rubāʿī|Ghazal ·/, 'a Rumi reading names its source');
         await fits(id + ' reading');
@@ -136,11 +140,18 @@ try {
         await page.reload();
         await page.locator('.tile[data-game=' + id + ']').evaluate(el => el.click());
         await page.waitForSelector('.game-area');
-        await page.locator('header .language').click();
+        // Hafez's reading is a spread of the book that covers the page, so the
+        // language switch is reached through the room's menu.
+        const language = async label => {
+          if (id !== 'hafez') return page.locator('header .language').click();
+          await page.locator('.hfz-menu-btn').click();
+          await page.locator('.hfz-menu .hfz-pass').getByText(label, { exact: true }).click();
+        };
+        await language('فارسی');
         assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
         assert.match(await page.locator('.room-note').innerText(), /پیش‌گویی نمی‌کند/, id);
         await fits(id + ' in Farsi');
-        await page.locator('header .language').click();
+        await language('English');
       }
       assert.deepEqual(errors, []);
       console.log(engine.name(), 'five hearth rounds and six readings passed');
