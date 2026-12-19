@@ -136,11 +136,18 @@ try {
         await page.reload();
         await page.locator('.tile[data-game=' + id + ']').evaluate(el => el.click());
         await page.waitForSelector('.game-area');
-        await page.locator('header .language').click();
+        // Hafez's reading is a spread of the book that covers the page, so the
+        // language switch is reached through the room's menu.
+        const language = async label => {
+          if (id !== 'hafez') return page.locator('header .language').click();
+          await page.locator('.hfz-menu-btn').click();
+          await page.locator('.hfz-menu .hfz-pass').getByText(label, { exact: true }).click();
+        };
+        await language('فارسی');
         assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
         assert.match(await page.locator('.room-note').innerText(), /پیش‌گویی نمی‌کند/, id);
         await fits(id + ' in Farsi');
-        await page.locator('header .language').click();
+        await language('English');
       }
       assert.deepEqual(errors, []);
       console.log(engine.name(), 'five hearth rounds and six readings passed');
