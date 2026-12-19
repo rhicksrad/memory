@@ -1048,3 +1048,25 @@
   color: #e6c274;
 }
 .hfz-divan-book { touch-action: none; cursor: grab; }
+.hfz-flip {
+  display: flex;
+  width: fit-content;
+  margin: 12px auto 0;
+  padding: 3px;
+  border: 1px solid rgba(226, 184, 92, 0.55);
+  border-radius: 999px;
+}
+.hfz-flip button {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.hfz-flip button[aria-pressed='true'] {
+  background: #e2b85c;
+  color: #10284a;
+  font-weight: 700;
+}

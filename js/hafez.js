@@ -3,6 +3,7 @@ import { HAFEZ_DECK } from './hafez-deck.js';
 
 const JOURNAL_KEY = 'keep-in-mind-hafez-journal-v1';
 const POET_KEY = 'keep-in-mind-hafez-poet-v1';
+const SIDE_KEY = 'keep-in-mind-hafez-side-v1';
 
 // Only the paintings of Hafez that have film rotate, one per visit.
 const POET_PORTRAITS = [
@@ -751,6 +752,7 @@ export function hafez(ctx) {
 
   const shell = h('div', { class: 'hfz-shell', 'data-game': 'hafez' });
   let menuOpen = false;
+  let side = (() => { try { return localStorage.getItem(SIDE_KEY) === 'en' ? 'en' : 'fa'; } catch { return 'fa'; } })();
   root.replaceChildren(shell);
 
   function renderTopBar() {
@@ -1234,13 +1236,21 @@ export function hafez(ctx) {
     const poem = currentPoem || HAFEZ_DECK[0];
     const inJournal = journal.some((j) => j.number === poem.number && j.wish === wish.trim());
 
+    // One language on screen at a time, with one flip.
     const coupletNodes = poem.couplets.map((c) =>
       h('div', { class: 'hfz-couplet' },
-        h('p', { class: 'hfz-fa', dir: 'rtl' }, c.fa),
-        showTranslit && c.say ? h('p', { class: 'hfz-say', dir: 'ltr' }, c.say) : null,
         h('p', { class: 'hfz-en', dir: 'ltr' }, c.en),
+        showTranslit && c.say ? h('p', { class: 'hfz-say', dir: 'ltr' }, c.say) : null,
       ),
     );
+    const flipBtn = (key, label) => h('button', {
+      type: 'button',
+      'aria-pressed': String(side === key),
+      lang: key,
+      onClick: () => { side = key; try { localStorage.setItem(SIDE_KEY, key); } catch {} render(); },
+    }, label);
+    const flip = h('div', { class: 'hfz-flip', role: 'group', 'aria-label': t(['زبان شعر', 'Language of the poem']) },
+      flipBtn('fa', 'فارسی'), flipBtn('en', 'English'));
 
     const wordsBlock = poem.words?.length
       ? h('div', { class: 'hfz-words', 'aria-label': t(['واژه‌های کلیدی غزل', 'Key words in this ghazal']) },
@@ -1363,15 +1373,14 @@ export function hafez(ctx) {
         ? h('p', { class: 'hfz-wish-echo' },
           h('strong', {}, t(['نیت شما: ', 'Your wish: '])), wish.trim())
         : null,
-      h('div', { class: 'hfz-printed', dir: 'rtl', lang: 'fa' },
+      flip,
+      side === 'fa' ? h('div', { class: 'hfz-printed', dir: 'rtl', lang: 'fa' },
         h('p', { class: 'hfz-printed-head' }, 'غزل ' + (poem.sources?.[0] ?? poem.number).toLocaleString('fa-IR', { useGrouping: false })),
         ...poem.couplets.reduce((rows, c, i) => {
           if (i % 2 === 0) rows.push(h('p', { class: 'hfz-print-bayt' }, h('span', { class: 'hfz-m1' }, c.fa)));
           else rows.at(-1).append(h('span', { class: 'hfz-m2' }, c.fa));
           return rows;
-        }, [])),
-      h('p', { class: 'hfz-print-notes' }, t(['آوا و معنی', 'Sound guide and meaning'])),
-      h('div', { class: 'hfz-couplets' }, ...coupletNodes),
+        }, [])) : h('div', { class: 'hfz-couplets' }, ...coupletNodes),
       renderReflectionSection(poem),
       renderSymbolsGuide(poem),
       wordsBlock,
