@@ -166,10 +166,17 @@ for (const engine of process.argv.includes('--chromium-only') ? [chromium] : [ch
 
     for (const { id, help } of games) {
       await game(id);
-      await $('.game-tools .help').click();
+      // Hafez opens as a full-screen scene; the page's controls sit in its menu.
+      const pass = async (selector, label) => {
+        if (id !== 'hafez') return $(selector).click();
+        await $('.hfz-menu-btn').click();
+        await $('.hfz-menu .hfz-pass').getByText(label, { exact: true }).click();
+      };
+      await pass('.game-tools .help', 'How to play');
       await george($('.game-dialog .listen'), help[1]);
       await $('.game-dialog .primary').click();
-      await home();
+      if (id === 'hafez') { await pass('header .home', 'Home'); await $('.hero').waitFor(); }
+      else await home();
     }
 
     // Eight original topics (and optional photo words) remain searchable.

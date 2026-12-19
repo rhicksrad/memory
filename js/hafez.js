@@ -488,10 +488,8 @@ export function hafez(ctx) {
   // Book riffling state
   let riffling = false;
   let settling = false;
-  let riffleIndex = Math.floor((rng ? rng() : Math.random()) * HAFEZ_DECK.length);
   let riffleTimer = null;
   let settleTimer = null;
-  let pressStart = 0;
   let left = false;
 
   function abortAi() {
@@ -724,7 +722,7 @@ export function hafez(ctx) {
     followUpError = false;
     showComplete = false;
     fullCouplets = null;
-    view = 'reading';
+    view = 'leaf';
     if (fromRiffle) {
       drawCount += 1;
       paper.chime();
@@ -809,7 +807,20 @@ export function hafez(ctx) {
       class: 'hfz-chip hfz-room',
       onClick: () => { menuOpen = false; stopTimers(); ctx.openRoom(room.id); },
     }, t(room.title)));
+    // The scenes cover the page, so the page's own controls are reached here.
+    const pass = (label, selector) => document.querySelector(selector) && h('button', {
+      type: 'button',
+      class: 'hfz-chip hfz-pass',
+      onClick: () => { menuOpen = false; render(); document.querySelector(selector)?.click(); },
+    }, t(label));
+    const page = view === 'book' ? [
+      pass(['خانه', 'Home'], 'header .home'),
+      pass(['راهنما', 'How to play'], '.game-tools .help, .help'),
+      pass(['برگزیده', 'Favourite'], '.favorite'),
+      pass(['English', 'فارسی'], 'header .language'),
+    ].filter(Boolean) : [];
     const panel = h('div', { class: 'hfz-menu', hidden: !menuOpen },
+      page.length ? h('div', { class: 'hfz-menu-group' }, ...page) : null,
       h('div', { class: 'hfz-menu-group', role: 'group', 'aria-label': t(['فال حافظ', 'Fāl-e Hāfez']) },
         bookBtn, indexBtn, journalBtn, circleBtn, setarBtn),
       others.length ? h('p', { class: 'hfz-menu-head' }, t(['فال‌های دیگر', 'Other oracles'])) : null,
@@ -917,167 +928,186 @@ export function hafez(ctx) {
     queueMicrotask(() => filmEl.isConnected && filmEl.play().catch(() => { filmLive = false; filmEl.remove(); }));
   }
 
+  // The way in: one landscape scene. Hafez sits in his painting on one side,
+  // the closed Divān waits on the other, and an optional wish sits small at
+  // the bottom. Touching the book opens it straight to a page.
   function renderBookView() {
-    const whisper = h('p', { class: 'hfz-whisper', dir: 'rtl', 'aria-live': 'polite' },
-      HAFEZ_DECK[riffleIndex].couplets[0].fa);
-    const status = h('p', { class: 'hfz-hint-line', role: 'status' },
-      t([
-        'دیوان را نگه دارید تا ورق بخورد و هر وقت دلتان گفت رها کنید.',
-        'Press and hold the book. Let go when your heart says stop.',
-      ]));
-
-    const thumb = h('span', { class: 'hfz-edge-thumb', 'aria-hidden': 'true' });
-    const leaves = h('div', { class: 'hfz-book-leaves', 'aria-hidden': 'true' },
-      h('span', { class: 'hfz-leaf l1' }),
-      h('span', { class: 'hfz-leaf l2' }),
-      h('span', { class: 'hfz-leaf l3' }),
+    const p = POET_PORTRAITS[poetIdx % POET_PORTRAITS.length];
+    const scene = h('div', { class: 'hfz-op-scene' },
+      h('img', { src: new URL(`../assets/art/hafez/${p.file}`, import.meta.url).href, alt: '', draggable: 'false' }),
+      h('i'),
     );
+    screenFilm(scene, p.file.replace('.webp', ''), 'greet');
+    const status = h('p', { class: 'hfz-op-hint', role: 'status' },
+      t(['برای گشودن، دیوان را لمس کنید', 'Touch the book to open it']));
 
-    const bookEl = h('div', { class: 'hfz-divan-book' });
+    const bookEl = h('button', {
+      type: 'button',
+      class: 'hfz-divan-book hfz-first',
+      onClick: () => {
+        if (settling) return;
+        finishOpen(pickRandomPoem(currentPoem?.number));
+      },
+    },
+      h('span', { class: 'hfz-book-spine', 'aria-hidden': 'true' }),
+      h('span', { class: 'hfz-book-cover' },
+        h('span', { class: 'hfz-cover-frame' },
+          h('span', { class: 'hfz-cover-fa', dir: 'rtl' }, 'دیوان حافظ'),
+          h('span', { class: 'hfz-cover-en' }, 'Divān-e Hāfez'),
+        ),
+      ),
+      h('span', { class: 'hfz-book-leaves', 'aria-hidden': 'true' },
+        h('span', { class: 'hfz-leaf l1' }), h('span', { class: 'hfz-leaf l2' }), h('span', { class: 'hfz-leaf l3' })),
+      h('span', { class: 'hfz-book-edge', 'aria-hidden': 'true' }),
+      h('span', { class: 'hfz-ribbon', 'aria-hidden': 'true' }),
+    );
+    // iOS long-press on the book art opens Safari's share sheet; keep the touch ours.
+    bookEl.addEventListener('contextmenu', (e) => e.preventDefault());
 
-    function stepRiffle(idx = null) {
-      if (idx !== null) {
-        riffleIndex = ((idx % HAFEZ_DECK.length) + HAFEZ_DECK.length) % HAFEZ_DECK.length;
-      } else {
-        riffleIndex = (riffleIndex + 1 + Math.floor(Math.random() * 3)) % HAFEZ_DECK.length;
-      }
-      const poem = HAFEZ_DECK[riffleIndex];
-      whisper.textContent = poem.couplets[0].fa;
-      const pct = (riffleIndex / Math.max(1, HAFEZ_DECK.length - 1)) * 78 + 11;
-      thumb.style.top = pct.toFixed(1) + '%';
-      paper.tick(0.75);
-    }
-
+    // The book falls open and its leaves turn for three to seven seconds
+    // before it stops on a page.
     function finishOpen(targetPoem) {
-      if (left) return;
+      if (left || settling) return;
+      try { document.documentElement.requestFullscreen?.()?.catch?.(() => {}); } catch { /* iPhone has none */ }
+      paper.tick(0.75);
       if (reduceMotion) {
         openPoem(targetPoem, true);
         return;
       }
       settling = true;
-      bookEl.classList.remove('is-riffling');
-      bookEl.classList.add('is-opening');
-      status.textContent = t(['دیوان باز می‌شود…', 'Opening the Divān…']);
-      settleTimer = setTimeout(() => {
-        if (!left) openPoem(targetPoem, true);
-      }, 360);
-    }
-
-    function startRiffle(e) {
-      if (settling) return;
-      e.preventDefault();
-      pressStart = Date.now();
-      riffling = true;
-      bookEl.classList.add('is-riffling');
-      status.textContent = t(['صفحه‌ها ورق می‌خورند… رها کنید تا باز شود.', 'Pages fluttering… release to stop & open.']);
-      stepRiffle();
-      clearInterval(riffleTimer);
-      riffleTimer = setInterval(() => {
-        if (riffling) stepRiffle();
-      }, 82);
-    }
-
-    function moveRiffle(e) {
-      if (!riffling) return;
-      const rect = edge.getBoundingClientRect();
-      const ratio = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
-      const idx = Math.floor(ratio * (HAFEZ_DECK.length - 1));
-      if (idx !== riffleIndex) stepRiffle(idx);
-    }
-
-    function endRiffle() {
-      if (!riffling) return;
-      riffling = false;
-      clearInterval(riffleTimer);
-      riffleTimer = null;
-      const heldMs = Date.now() - pressStart;
-      const chosen = heldMs < 180 ? pickRandomPoem(currentPoem?.number) : HAFEZ_DECK[riffleIndex];
-      if (heldMs < 180 && !reduceMotion) {
-        let hops = 0;
-        riffleTimer = setInterval(() => {
-          stepRiffle();
-          if (++hops >= 3) {
-            clearInterval(riffleTimer);
-            riffleTimer = null;
-            finishOpen(chosen);
-          }
-        }, 70);
-      } else {
-        finishOpen(chosen);
-      }
-    }
-
-    const edge = h('button', {
-      type: 'button',
-      class: 'hfz-book-edge',
-      'aria-label': t(['ورق زدن لبهٔ زرین دیوان حافظ', 'Riffle the gilded page edge of the Divān']),
-      onKeydown: (e) => {
-        if (e.key === ' ' || e.key === 'Enter') {
-          e.preventDefault();
-          finishOpen(pickRandomPoem(currentPoem?.number));
+      bookEl.classList.add('is-flipping');
+      stageEl.classList.add('is-flipping');
+      const total = 2600 + Math.random() * 4000, began = performance.now();
+      const turn = () => {
+        if (left || !settling) return;
+        const p = (performance.now() - began) / total;
+        if (p >= 1) {
+          status.textContent = t(['دیوان باز می‌شود…', 'Opening the Divān…']);
+          bookEl.classList.add('is-opening');
+          settleTimer = setTimeout(() => { if (!left) openPoem(targetPoem, true); }, 420);
+          return;
         }
-      },
-    }, thumb);
+        const passing = HAFEZ_DECK[Math.floor(Math.random() * HAFEZ_DECK.length)];
+        status.textContent = t(['غزل ', 'Ghazal ']) + num(passing.sources?.[0] ?? passing.number);
+        paper.tick(0.6);
+        bookEl.style.setProperty('--turn', Math.round(420 + 480 * p * p) + 'ms');
+        settleTimer = setTimeout(turn, 80 + 200 * p * p * p);
+      };
+      turn();
+    }
 
-    const cover = h('span', {
-      class: 'hfz-book-cover',
-    },
-      h('span', { class: 'hfz-cover-frame' },
-        h('span', { class: 'hfz-cover-fa', dir: 'rtl' }, 'دیوان حافظ'),
-        h('span', { class: 'hfz-cover-en' }, 'Divān-e Hāfez'),
-      ),
-    );
-
-    const spine = h('span', { class: 'hfz-book-spine', 'aria-hidden': 'true' });
-    const ribbon = h('span', { class: 'hfz-ribbon', 'aria-hidden': 'true' });
-    bookEl.append(spine, cover, leaves, edge, ribbon);
-    // The whole book is held, not just its edge, so there is one thing to do.
-    // iOS long-press on the book art opens Safari's share sheet; keep the hold ours.
-    bookEl.addEventListener('contextmenu', (e) => e.preventDefault());
-    bookEl.addEventListener('pointerdown', (e) => { bookEl.setPointerCapture?.(e.pointerId); startRiffle(e); });
-    bookEl.addEventListener('pointermove', moveRiffle);
-    bookEl.addEventListener('pointerup', endRiffle);
-    bookEl.addEventListener('pointercancel', endRiffle);
-
-    const wishId = 'hfz-wish-input';
     const wishInput = h('input', {
-      id: wishId,
       type: 'text',
-      class: 'hfz-wish-input',
+      class: 'hfz-op-wish',
       dir: 'auto',
       value: wish,
       maxlength: '180',
-      placeholder: t(['نیتی در دل بنویسید (دلخواه)…', 'Write a quiet wish (optional)…']),
+      autocomplete: 'off',
+      'aria-label': t(['نیت شما (دلخواه)', 'Your intention (optional)']),
+      placeholder: t(['نیت شما · دلخواه', 'Your intention · optional']),
       onInput: () => { wish = wishInput.value; },
     });
+    const form = h('form', { class: 'hfz-op-form', onSubmit: (e) => { e.preventDefault(); wishInput.blur(); } }, wishInput);
 
-    const openBtn = h('button', {
+    const home = h('button', {
       type: 'button',
-      class: 'hfz-btn-primary hfz-first',
-      onClick: () => {
-        if (settling) return;
-        finishOpen(pickRandomPoem(currentPoem?.number));
-      },
-    }, t(['گشودن اتفاقی دیوان', 'Open at random']));
+      class: 'hfz-sp-icon',
+      'aria-label': t(['خانه', 'Home']),
+      onClick: () => document.querySelector('header.bar .home, header.bar button')?.click(),
+    }, h('span', { 'aria-hidden': 'true' }, '‹'));
 
-    const heroImg = poetHero(poetIdx, false);
-
-    const invocation = h('p', { class: 'hfz-invocation', dir: 'rtl' },
-      'ای حافظ شیرازی، تو محرم هر رازی…');
-
-    return h('div', { class: 'hfz-stage' },
+    const stageEl = h('div', { class: 'hfz-sp-stage hfz-op', role: 'dialog', 'aria-label': t(['فال حافظ', 'Fāl-e Hāfez']) },
+      scene,
+      home,
+      renderTopBar(),
+      h('div', { class: 'hfz-op-book' }, h('div', { class: 'hfz-book-stage' }, bookEl), status),
+      form,
       renderCircleBanner(),
-      invocation,
-      h('div', { class: 'hfz-wish-wrap' },
-        h('label', { class: 'sr-only', for: wishId }, t(['نیت شما', 'Your intention'])),
-        wishInput,
+    );
+    return stageEl;
+  }
+
+  // The leaf as an open, illustrated Divān: its painting on the left page,
+  // the whole ghazal on the right, in Persian or English by the ribbon.
+  function wholeGhazal(poem) {
+    const g = poem.sources?.[0] ?? poem.number;
+    const lines = divanCache?.[g - 1];
+    if (!lines) return null;
+    const plain = (x) => (x || '').toLowerCase().replace(/[^a-zâ]/g, '');
+    const mine = new Map(poem.couplets.map((c) => [plain(c.say), c]));
+    let any = false;
+    const out = lines.map(([fa, say]) => {
+      const c = mine.get(plain(say));
+      if (c) any = true;
+      return { fa, say, en: c?.en || '', lit: !!c };
+    });
+    return any ? out : null;
+  }
+
+  function leafArt(poem) {
+    const i = Math.max(0, HAFEZ_DECK.indexOf(poem));
+    const x = i % 4, y = Math.floor((i % 16) / 4);
+    const src = new URL(`../assets/art/hafez/leaves/plate${Math.floor(i / 16)}.webp`, import.meta.url).href;
+    return h('span', {
+      class: 'hfz-sp-artwork',
+      role: 'img',
+      'aria-label': t([poem.titleFa, poem.titleEn]),
+      style: `background-image:url('${src}');background-position:${((256 * x + 2) / 772) * 100}% ${((384 * y + 3) / 1158) * 100}%`,
+    });
+  }
+
+  function renderLeafView() {
+    const poem = currentPoem || HAFEZ_DECK[0];
+    const g = poem.sources?.[0] ?? poem.number;
+    if (!divanCache) loadFullDivan().then(() => { if (!left && view === 'leaf') render(); }).catch(() => {});
+    const lines = wholeGhazal(poem) || poem.couplets.map((c) => ({ ...c, lit: true }));
+    const rows = [];
+    for (let i = 0; i < lines.length; i += 2) rows.push(lines.slice(i, i + 2));
+    const isEn = side === 'en';
+    const faNum = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const poemRows = rows.map((r) => h('div', { class: 'hfz-sp-bayt' + (r.some((l) => l.lit) ? ' hfz-lit' : '') + (isEn ? ' hfz-sp-en' : '') },
+      ...r.map((l) => isEn
+        ? h('span', { class: 'hfz-sp-say' }, l.en ? h('span', {}, l.en) : null, h('small', {}, l.say))
+        : h('span', { class: 'hfz-sp-say', lang: 'fa', dir: 'rtl' }, l.fa))));
+    const notes = (poem.words || []).map((w, i) => h('span', {},
+      h('b', {}, isEn ? String(i + 1) : faNum(i + 1)), ' ',
+      h('span', { lang: 'fa', dir: 'rtl' }, w.fa), ' · ', h('span', { dir: 'ltr' }, w.en)));
+    const flipTo = isEn ? 'fa' : 'en';
+    const ribbon = h('button', {
+      type: 'button',
+      class: 'hfz-sp-ribbon',
+      'aria-label': isEn ? 'فارسی' : 'English',
+      onClick: () => { side = flipTo; try { localStorage.setItem(SIDE_KEY, flipTo); } catch {} render(); },
+    }, isEn ? 'فا' : 'EN');
+    const back = h('button', {
+      type: 'button',
+      class: 'hfz-sp-icon',
+      'aria-label': t(['بازگشت', 'Back']),
+      onClick: () => { stopTimers(); abortAi(); nextPoet(); if (document.fullscreenElement) document.exitFullscreen?.().catch?.(() => {}); view = 'book'; render(); },
+    }, h('span', { 'aria-hidden': 'true' }, '‹'));
+    const next = h('button', {
+      type: 'button',
+      class: 'hfz-sp-next hfz-first',
+      onClick: () => { view = 'reading'; persist(); render(); },
+    }, t(['تعبیر', 'Reading']), h('span', { 'aria-hidden': 'true' }, ' ›'));
+    return h('div', { class: 'hfz-sp-stage', role: 'dialog', 'aria-label': t([poem.titleFa, poem.titleEn]) },
+      back,
+      h('div', { class: 'hfz-spread', dir: 'ltr' },
+        h('section', { class: 'hfz-sp-left' },
+          h('div', { class: 'hfz-sp-art' }, leafArt(poem)),
+          h('div', { class: 'hfz-sp-caption' },
+            h('div', {}, h('b', {}, t([poem.titleFa, poem.titleEn])), h('small', {}, t(['غزل ', 'Ghazal ']) + num(g))),
+            next)),
+        h('section', { class: 'hfz-sp-right', dir: isEn ? 'ltr' : 'rtl', lang: isEn ? 'en' : 'fa' },
+          ribbon,
+          h('div', { class: 'hfz-sp-head' },
+            h('span', {}, isEn ? 'The Divān of Hafez' : 'دیوان حافظ'),
+            h('span', {}, isEn ? 'Leaf ' + (HAFEZ_DECK.indexOf(poem) + 1) : 'برگ ' + faNum(HAFEZ_DECK.indexOf(poem) + 1))),
+          h('h2', {}, isEn ? 'Ghazal ' + g : 'غزل ' + faNum(g)),
+          h('div', { class: 'hfz-sp-poem' }, ...poemRows),
+          notes.length ? h('div', { class: 'hfz-sp-notes' }, ...notes) : null,
+        ),
       ),
-      h('div', { class: 'hfz-book-stage' }, bookEl),
-      whisper,
-      status,
-      h('div', { class: 'hfz-actions' }, openBtn),
-      // The painting follows the book, so the Divān is in reach on a phone.
-      heroImg,
     );
   }
 
@@ -1536,12 +1566,14 @@ export function hafez(ctx) {
       ? renderCircleSummaryView()
       : view === 'reading'
         ? renderReadingView()
+        : view === 'leaf'
+          ? renderLeafView()
         : view === 'index'
           ? renderIndexView()
           : view === 'journal'
             ? renderJournalView()
             : renderBookView();
-    shell.replaceChildren(renderTopBar(), body);
+    shell.replaceChildren(...(view === 'book' || view === 'leaf' ? [] : [renderTopBar()]), body);
     if (view !== 'book' && !history.state?.hfz) history.pushState({ ...history.state, hfz: 1 }, '');
   }
   // The phone's back gesture returns to the book instead of leaving the room.
@@ -1562,6 +1594,7 @@ export function hafez(ctx) {
 
   return () => {
     left = true;
+    if (document.fullscreenElement) document.exitFullscreen?.().catch?.(() => {});
     removeEventListener('popstate', onPop);
     abortAi();
     stopTimers();

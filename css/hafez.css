@@ -1079,3 +1079,589 @@
   user-select: none;
   -webkit-user-drag: none;
 }
+
+/* ---- The leaf as an open, illustrated Divan (landscape spread) ---------- */
+.hfz-sp-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  padding: max(6px, env(safe-area-inset-top)) max(52px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(52px, env(safe-area-inset-left));
+  background: radial-gradient(90% 120% at 50% 40%, #2b2240 0%, #121a33 55%, #0a0f1f 100%);
+  container-type: size;
+  color: #2b1d12;
+}
+/* An upright phone: draw the spread on its side, so turning the phone shows
+   it the right way up. iPhone Safari can't lock orientation, and this also
+   works with rotation lock on. With lock off, the browser turns too, this
+   query stops matching and the spread lies flat again. */
+@media (orientation: portrait) {
+  .hfz-sp-stage {
+    inset: auto;
+    top: 0;
+    left: 0;
+    width: 100vh;
+    width: 100dvh;
+    height: 100vw;
+    transform: rotate(90deg) translateY(-100%);
+    transform-origin: top left;
+    padding: 6px max(52px, env(safe-area-inset-bottom)) 6px max(52px, env(safe-area-inset-top));
+  }
+}
+.hfz-sp-icon,
+.hfz-sp-play {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #d9b96866;
+  background: #0d1830cc;
+  color: #e8c977;
+}
+.hfz-sp-stage > .hfz-sp-icon {
+  left: max(4px, env(safe-area-inset-left));
+  top: 8px;
+}
+.hfz-sp-play {
+  right: max(4px, env(safe-area-inset-right));
+  bottom: 10px;
+  background: #7a2e1c;
+  border-color: #d9b968;
+  color: #fbf5e6;
+}
+.hfz-sp-play span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (orientation: portrait) {
+  .hfz-sp-stage > .hfz-sp-icon { left: 4px; }
+  .hfz-sp-play { right: 4px; }
+}
+.hfz-sp-icon svg,
+.hfz-sp-play svg {
+  width: 20px;
+  height: 20px;
+}
+.hfz-spread {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  background: #5c1f18;
+  border-radius: 6px;
+  padding: 5px;
+  box-shadow: 0 18px 40px #0009, inset 0 0 0 1px #8a3a2a;
+  font-size: clamp(10px, min(3.6cqh, 1.5cqw), 18px);
+}
+.hfz-sp-left,
+.hfz-sp-right {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  background: #faf5e8;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+.hfz-sp-left {
+  flex: 0 0 auto;
+  width: clamp(190px, 62cqh, 44%);
+  border-radius: 3px 0 0 3px;
+  box-shadow: inset -24px 0 28px -18px #462d1473;
+  padding: 2.5cqh 1.6cqw 2cqh 1.4cqw;
+  gap: 1.6cqh;
+  align-items: center;
+}
+.hfz-sp-right {
+  flex: 1;
+  border-left: 1px solid #8a7350;
+  border-radius: 0 3px 3px 0;
+  box-shadow: inset 24px 0 28px -18px #462d1466;
+  padding: 1.6cqh 2.4cqw 1.6cqh;
+}
+.hfz-sp-art {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+}
+.hfz-sp-art .hfz-sp-artwork {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  border-radius: 2px;
+  outline: 1px solid #b8913a;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px #b8913a, 0 6px 16px #2b1d1240;
+}
+.hfz-sp-caption {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hfz-sp-caption b {
+  display: block;
+  font: italic 500 1.15em/1.1 Fraunces, Georgia, serif;
+  color: #5a4128;
+}
+.hfz-sp-caption small {
+  font-size: 0.72em;
+  letter-spacing: 0.1em;
+  color: #6b4f2c;
+}
+.hfz-sp-turn {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.hfz-sp-turn .hfz-sp-icon {
+  position: static;
+  background: #fbf5e6;
+  border-color: #b8913a;
+  color: #7a2e1c;
+}
+.hfz-sp-next {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border-radius: 22px;
+  border: 1px solid #b8913a;
+  background: #7a2e1c;
+  color: #fbf5e6;
+  font-size: 0.85em;
+}
+.hfz-sp-next svg {
+  width: 16px;
+  height: 16px;
+}
+.hfz-sp-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72em;
+  color: #5a4128;
+  padding-inline: 0 58px;
+  border-bottom: 1px solid #6b5538;
+  box-shadow: 0 2px 0 -1px #6b5538;
+  padding-bottom: 2px;
+}
+.hfz-sp-right h2 {
+  margin: 0.35em 0 0.2em;
+  text-align: center;
+  font: 700 1.2em/1.3 'Noto Naskh Arabic', Vazirmatn, serif;
+  color: #7a2e1c;
+}
+.hfz-sp-right[lang="en"] h2 {
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 600;
+}
+.hfz-sp-ribbon {
+  position: absolute;
+  top: -5px;
+  right: 14px;
+  width: 40px;
+  height: 52px;
+  padding: 0 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: #7a2e1c;
+  color: #fbf5e6;
+  font: 600 13px/1 Fraunces, Georgia, serif;
+  letter-spacing: 0.06em;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  box-shadow: none;
+  z-index: 2;
+}
+.hfz-sp-right[dir="rtl"] .hfz-sp-ribbon {
+  right: auto;
+  left: 14px;
+}
+.hfz-sp-poem {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 0.2em;
+}
+.hfz-sp-bayt {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.4em;
+  padding: 0.05em 0.45em;
+  border-radius: 3px;
+  font: 400 1em/1.55 'Noto Naskh Arabic', Vazirmatn, serif;
+}
+.hfz-sp-en {
+  display: flex;
+  flex-direction: column;
+  padding: 0.15em 0.45em;
+  border-radius: 3px;
+  font-family: Fraunces, Georgia, serif;
+  line-height: 1.3;
+}
+.hfz-sp-bayt.hfz-lit,
+.hfz-sp-en.hfz-lit {
+  background: #c9a24a38;
+  box-shadow: inset 0 0 0 1px #b8913a59;
+}
+button.hfz-sp-say,
+span.hfz-sp-say {
+  all: unset;
+  display: block;
+  cursor: pointer;
+  color: #2b1d12;
+  text-align: justify;
+  text-align-last: justify;
+  border-radius: 2px;
+}
+.hfz-sp-en .hfz-sp-say {
+  white-space: normal;
+  text-align: start;
+  text-align-last: auto;
+}
+.hfz-sp-en .hfz-sp-say span {
+  display: block;
+  font-size: 1em;
+}
+.hfz-sp-en .hfz-sp-say small {
+  display: block;
+  font-style: italic;
+  font-size: 0.8em;
+  color: #6b4f2c;
+}
+.hfz-sp-say:focus-visible {
+  outline: 2px solid #7a2e1c;
+  outline-offset: 1px;
+}
+.hfz-sp-say.is-playing,
+.hfz-sp-say[aria-pressed="true"] {
+  color: #7a2e1c;
+}
+.hfz-sp-notes {
+  margin-top: 0.3em;
+  padding-top: 0.25em;
+  border-top: 1px solid #6b5538;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.2em;
+  font-size: 0.66em;
+  line-height: 1.5;
+  color: #5a4128;
+}
+.hfz-sp-notes b {
+  color: #7a2e1c;
+}
+/* A narrow page (small phones): one half-line per line, stepped the way a
+   Divan sets verse on a narrow page, instead of two cramped columns. */
+.hfz-sp-right {
+  container: hfz-page / inline-size;
+}
+@container hfz-page (max-width: 430px) {
+  .hfz-sp-bayt {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 0.15em;
+  }
+  .hfz-sp-bayt > :first-child {
+    text-align-last: start;
+    padding-inline-end: 12%;
+  }
+  .hfz-sp-bayt > :last-child {
+    text-align-last: end;
+    padding-inline-start: 12%;
+  }
+}
+.hfz-sp-say > span {
+  display: block;
+  text-align: inherit;
+  text-align-last: inherit;
+}
+
+/* ---- The way in: Hafez on one side, the closed Divan on the other ------- */
+.hfz-op { padding: 0; background: #0a0f1f; color: #fff1cd; }
+.hfz-op-scene { position: absolute; inset: 0; overflow: hidden; }
+.hfz-op-scene img,
+.hfz-op-scene video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 18% 40%;
+  -webkit-touch-callout: none;
+  pointer-events: none;
+}
+.hfz-op-scene video { animation: hfz-film-in 0.3s ease-out both; }
+.hfz-op-scene video.is-leaving { transition: opacity 0.4s ease; opacity: 0; }
+/* Night falls over the right half, where the book waits. */
+.hfz-op-scene i {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 34%, #08102acc 62%, #08102af2 100%),
+    linear-gradient(0deg, #060b1ccc 0%, transparent 28%);
+}
+.hfz-op-book {
+  position: absolute;
+  right: 6%;
+  top: 6%;
+  bottom: 54px;
+  width: 40%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  pointer-events: none;
+}
+.hfz-op-book .hfz-book-stage { pointer-events: auto; margin: 0; padding: 0; }
+.hfz-op .hfz-divan-book { width: auto; height: min(64cqh, 300px); cursor: pointer; }
+.hfz-op .hfz-op-hint {
+  margin: 4px 0 0;
+  color: #e6c274;
+  font-size: clamp(12px, 3.6cqh, 16px);
+  text-align: center;
+  animation: hfz-hint 2.4s ease-in-out infinite alternate;
+}
+.hfz-op-form {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  width: min(360px, 46%);
+  margin: 0;
+}
+.hfz-op-wish {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1px solid #e6c27455;
+  background: #07102499;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff1cd;
+  font: 400 15px/1 inherit;
+  font-size: 15px;
+  text-align: center;
+}
+.hfz-op-wish::placeholder { color: #f1dfb38c; }
+.hfz-op-wish:focus { outline: none; border-color: #e6c274; }
+.hfz-op .hfz-bar {
+  position: absolute;
+  top: 8px;
+  right: max(4px, env(safe-area-inset-right));
+  z-index: 5;
+}
+.hfz-op .hfz-menu-btn { min-height: 44px; background: #0d1830cc; color: #e8c977; border-color: #d9b96866; }
+.hfz-op .hfz-menu { max-height: calc(100cqh - 70px); overflow-y: auto; }
+@media (prefers-reduced-motion: reduce) { .hfz-op .hfz-op-hint { animation: none; } }
+
+@keyframes hfz-film-in { from { opacity: 0; } }
+@keyframes hfz-hint { from { opacity: 0.78; } to { opacity: 1; } }
+.hfz-op .hfz-divan-book { width: auto; height: min(64cqh, 300px); cursor: pointer; touch-action: manipulation; border: 0; padding: 0; background: none; }
+.hfz-op .hfz-book-stage { padding: 0; }
+.hfz-op .hfz-circle-banner { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); width: min(420px, 50%); margin: 0; font-size: 13px; }
+.hfz-sp-stage > .hfz-sp-icon span { font: 400 30px/1 Georgia, serif; margin-top: -4px; }
+.hfz-sp-next span { margin-inline-start: 4px; }
+
+/* ---- The open Divan as a bound book: a stack of gilt-edged leaves under
+   each page, a ruled manuscript frame, a Persian head-band and a faint
+   star lattice in the paper. Faint, sleek and clean. ---------------------- */
+.hfz-spread { padding: 5px 5px 4px; }
+.hfz-sp-left,
+.hfz-sp-right {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56' fill='none' stroke='%23a8802c' stroke-opacity='.11' stroke-width='.8'%3E%3Cpath d='M28 7 49 28 28 49 7 28Z'/%3E%3Cpath d='M13.2 13.2h29.6v29.6H13.2Z'/%3E%3Ccircle cx='28' cy='28' r='5.5'/%3E%3Cpath d='M0 0l7 7M56 0l-7 7M0 56l7-7M56 56l-7-7'/%3E%3C/svg%3E") 0 0 / 56px 56px,
+    #faf5e8;
+}
+/* The other leaves of the book, gold on their edges. */
+.hfz-sp-left {
+  margin: 0 0 9px 9px;
+  box-shadow:
+    inset -24px 0 28px -18px #462d1473,
+    -1px 1px 0 #d9bc6a, -2px 2px 0 #fbf3dc, -3px 3px 0 #c9a24a, -4px 4px 0 #f6ecd0,
+    -5px 5px 0 #b8913a, -6px 6px 0 #fbf3dc, -7px 7px 0 #c9a24a, -8px 8px 0 #f1e2b4, -9px 9px 0 #8f6a22;
+}
+.hfz-sp-right {
+  margin: 0 9px 9px 0;
+  padding: 2.8cqh 2.8cqw 2.4cqh;
+  box-shadow:
+    inset 24px 0 28px -18px #462d1466,
+    1px 1px 0 #d9bc6a, 2px 2px 0 #fbf3dc, 3px 3px 0 #c9a24a, 4px 4px 0 #f6ecd0,
+    5px 5px 0 #b8913a, 6px 6px 0 #fbf3dc, 7px 7px 0 #c9a24a, 8px 8px 0 #f1e2b4, 9px 9px 0 #8f6a22;
+}
+/* Jadval: the thin gold and lapis rules round a manuscript's text block. */
+.hfz-sp-right::before {
+  content: "";
+  position: absolute;
+  inset: 1cqh 1cqw;
+  border: 1px solid #b8913a;
+  outline: 1px solid #2f4f8f47;
+  outline-offset: 2px;
+  border-radius: 1px;
+  pointer-events: none;
+}
+/* Head-band: a gold and lapis rule with a shamsa at its middle. */
+.hfz-sp-head {
+  position: relative;
+  border: 0;
+  box-shadow: none;
+  padding-bottom: 0.75em;
+  letter-spacing: 0.04em;
+  background:
+    linear-gradient(#b8913a, #b8913a) 0 calc(100% - 3px) / 100% 1px no-repeat,
+    linear-gradient(#2f4f8f59, #2f4f8f59) 0 100% / 100% 1px no-repeat;
+}
+.hfz-sp-right[lang="fa"] .hfz-sp-head { font-family: 'Noto Naskh Arabic', Vazirmatn, serif; letter-spacing: 0; }
+.hfz-sp-head::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -0.45em;
+  width: 1.5em;
+  height: 1.5em;
+  transform: translateX(-50%);
+  background: #faf5e8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23faf5e8' stroke='%23b8913a' stroke-width='1'%3E%3Cpath d='M12 3 21 12 12 21 3 12Z'/%3E%3Cpath d='M5.6 5.6h12.8v12.8H5.6Z'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.6' fill='%232f4f8f'/%3E%3C/svg%3E") center / 100% no-repeat;
+  border-radius: 50%;
+}
+/* The ghazal's number sits in a cartouche. */
+.hfz-sp-right h2 {
+  position: relative;
+  width: fit-content;
+  margin: 0.75em auto 0.4em;
+  padding: 0 1.9em;
+  border: 1px solid #b8913a;
+  border-radius: 999px;
+  background: #c9a24a1f;
+  box-shadow: 0 0 0 2px #faf5e8, 0 0 0 3px #2f4f8f33;
+}
+.hfz-sp-right h2::before,
+.hfz-sp-right h2::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 0.36em;
+  height: 0.36em;
+  background: #b8913a;
+  transform: translateY(-50%) rotate(45deg);
+}
+.hfz-sp-right h2::before { left: 0.7em; }
+.hfz-sp-right h2::after { right: 0.7em; }
+/* A tail-piece closes the poem, so a short ghazal doesn't end on bare paper. */
+.hfz-sp-poem::after {
+  content: "";
+  display: block;
+  flex: none;
+  width: 11em;
+  max-width: 100%;
+  height: 1.5em;
+  margin: 0.9em auto 0.2em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 24' fill='none' stroke='%23b8913a' stroke-width='1'%3E%3Cpath d='M4 12h52M104 12h52'/%3E%3Cpath d='M62 12l4-4 4 4-4 4ZM90 12l4-4 4 4-4 4Z' fill='%23b8913a'/%3E%3Cpath d='M80 4 88 12 80 20 72 12Z'/%3E%3Cpath d='M74.3 6.3h11.4v11.4H74.3Z'/%3E%3Ccircle cx='80' cy='12' r='2' fill='%232f4f8f' stroke='none'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0.8;
+}
+.hfz-sp-notes { border-top: 0; background: linear-gradient(#b8913a80, #b8913a80) 0 0 / 100% 1px no-repeat; }
+/* A faint shamsa, the sunburst medallion of an illuminated frontispiece,
+   watermarks the text page. */
+.hfz-sp-right {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%23a8802c' stroke-opacity='.17' stroke-width='.7'%3E%3Ccircle cx='100' cy='100' r='96'/%3E%3Ccircle cx='100' cy='100' r='90'/%3E%3Cpath d='M100 14 186 100 100 186 14 100Z'/%3E%3Cpath d='M39.2 39.2h121.6v121.6H39.2Z'/%3E%3Cpath d='M100 34 166 100 100 166 34 100Z' transform='rotate(22.5 100 100)'/%3E%3Cpath d='M53.3 53.3h93.4v93.4H53.3Z' transform='rotate(22.5 100 100)'/%3E%3Ccircle cx='100' cy='100' r='46'/%3E%3Cpath d='M100 62 138 100 100 138 62 100Z'/%3E%3Cpath d='M73.1 73.1h53.8v53.8H73.1Z'/%3E%3Ccircle cx='100' cy='100' r='17'/%3E%3C/svg%3E") 50% 64% / auto 58cqh no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56' fill='none' stroke='%23a8802c' stroke-opacity='.11' stroke-width='.8'%3E%3Cpath d='M28 7 49 28 28 49 7 28Z'/%3E%3Cpath d='M13.2 13.2h29.6v29.6H13.2Z'/%3E%3Ccircle cx='28' cy='28' r='5.5'/%3E%3Cpath d='M0 0l7 7M56 0l-7 7M0 56l7-7M56 56l-7-7'/%3E%3C/svg%3E") 0 0 / 56px 56px,
+    #faf5e8;
+}
+/* The scenes are fixed over the page; keep the room itself from collapsing. */
+.hfz-shell:has(> .hfz-sp-stage) { min-height: 60vh; }
+.hfz-sp-artwork {
+  display: block;
+  aspect-ratio: 2 / 3;
+  background-color: #15263b;
+  background-size: 406.35% 406.35%;
+  background-repeat: no-repeat;
+}
+.hfz-op .hfz-menu { width: min(300px, 80cqw); inset-inline-end: auto; right: 0; }
+
+/* Touch the book: it falls open and its leaves turn, three to seven seconds,
+   before it stops on a page. */
+.hfz-op .hfz-book-stage { perspective: 1100px; }
+.hfz-op .hfz-divan-book.is-flipping {
+  transform: rotateX(14deg) translateX(34%) scale(1.05);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: default;
+}
+.hfz-op .hfz-divan-book .hfz-book-cover { transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+.hfz-op .hfz-divan-book.is-flipping .hfz-book-cover { transform: rotateY(-176deg); }
+.hfz-op .hfz-divan-book.is-flipping .hfz-book-cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 5px #faf3df, inset 0 0 0 6px #b8913a;
+  animation: hfz-endpaper 0.7s linear both;
+}
+@keyframes hfz-endpaper { 0%, 48% { opacity: 0; } 52%, 100% { opacity: 1; } }
+.hfz-op .hfz-divan-book.is-flipping .hfz-book-cover > * { transition: opacity 0.1s linear 0.34s; opacity: 0; }
+.hfz-op .hfz-divan-book.is-flipping .hfz-book-leaves { inset: 3px 6px 3px 18px; border-radius: 0 8px 8px 0; }
+.hfz-op .hfz-divan-book.is-flipping .hfz-leaf {
+  opacity: 1;
+  transform-origin: left center;
+  border: 0;
+  border-right: 2px solid #c9a24a;
+  box-shadow: 2px 0 8px rgba(60, 38, 8, 0.18);
+  animation: hfz-page-turn var(--turn, 420ms) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+.hfz-op .hfz-divan-book.is-flipping .l2 { animation-delay: -0.14s; }
+.hfz-op .hfz-divan-book.is-flipping .l3 { animation-delay: -0.28s; }
+@keyframes hfz-page-turn {
+  0% { transform: rotateY(0deg); opacity: 1; }
+  92% { transform: rotateY(-176deg); opacity: 1; }
+  100% { transform: rotateY(-178deg); opacity: 0; }
+}
+.hfz-op .hfz-divan-book.is-flipping.is-opening .hfz-leaf { animation: none; opacity: 0; }
+.hfz-op .hfz-divan-book.is-flipping .hfz-book-leaves,
+.hfz-op .hfz-divan-book.is-flipping .hfz-leaf,
+.hfz-op .hfz-divan-book.is-flipping .hfz-book-cover::before {
+  background-image:
+    linear-gradient(#b8913a, #b8913a),
+    repeating-linear-gradient(180deg, transparent 0 0.62em, #6b4f2c3d 0.62em calc(0.62em + 1px), transparent calc(0.62em + 1px) 1.24em),
+    linear-gradient(90deg, #e6d5ae, #fdf7e6 14%, #f6ead0 88%, #e2c77f);
+  background-size: 34% 1px, 72% 66%, 100% 100%;
+  background-position: 50% 13%, 50% 62%, 0 0;
+  background-repeat: no-repeat;
+}
+.hfz-op .hfz-divan-book.is-flipping .hfz-book-edge,
+.hfz-op .hfz-divan-book.is-flipping .hfz-ribbon { opacity: 0; transition: opacity 0.3s; }
+.hfz-op.is-flipping .hfz-op-form,
+.hfz-op.is-flipping .hfz-bar,
+.hfz-op.is-flipping > .hfz-sp-icon { opacity: 0; pointer-events: none; transition: opacity 0.4s; }
+.hfz-op.is-flipping .hfz-op-hint { animation: none; font-size: clamp(14px, 4.4cqh, 19px); }
+/* The leaf's painting is sized from its page in container units; a percentage
+   height collapsed to nothing in iPhone Safari. */
+.hfz-sp-art { position: relative; align-self: stretch; container-type: size; }
+.hfz-sp-art .hfz-sp-artwork {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100cqw - 8px, 66.666cqh - 6px);
+  height: min(150cqw - 12px, 100cqh - 8px);
+  max-width: none;
+  aspect-ratio: auto;
+  transform: translate(-50%, -50%);
+}

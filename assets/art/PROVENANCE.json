@@ -899,5 +899,50 @@
     "tries": 1,
     "date": "2026-12-17",
     "sha256": "63853b90ddac0969e6aaad43e11559d06513a8d13610792f689a739c24969767"
+  },
+  {
+    "id": "hafez-leaves-0",
+    "path": "assets/art/hafez/leaves/plate0.webp",
+    "prompt": "Hafez leaf illuminations, 16 cells of 256x384; copied unchanged from Ketâb (rhicksrad/farsi-personal public/hafez/illuminations.webp), see that repo for the original prompts.",
+    "model": "Gemini image generation (Ketâb studio pipeline)",
+    "tries": 1,
+    "date": "2026-12-19",
+    "sha256": "a1635c93833025e683a889e0c7bbc90b3937aaeb6a1e9bebd5700ff81919bb76"
+  },
+  {
+    "id": "hafez-leaves-1",
+    "path": "assets/art/hafez/leaves/plate1.webp",
+    "prompt": "Hafez leaf illuminations, 16 cells of 256x384; copied unchanged from Ketâb (rhicksrad/farsi-personal public/hafez/plate1.webp), see that repo for the original prompts.",
+    "model": "Gemini image generation (Ketâb studio pipeline)",
+    "tries": 1,
+    "date": "2026-12-19",
+    "sha256": "d6d89ea14ff1ddccbc91af33e5837217bdc0acb9dae7b4d3e6818468ab739719"
+  },
+  {
+    "id": "hafez-leaves-2",
+    "path": "assets/art/hafez/leaves/plate2.webp",
+    "prompt": "Hafez leaf illuminations, 16 cells of 256x384; copied unchanged from Ketâb (rhicksrad/farsi-personal public/hafez/plate2.webp), see that repo for the original prompts.",
+    "model": "Gemini image generation (Ketâb studio pipeline)",
+    "tries": 1,
+    "date": "2026-12-19",
+    "sha256": "2a4d0eef47e0f1b0d0c31a664933ef9f73156df37fc32e2f7c5ab3d6c7c74114"
+  },
+  {
+    "id": "hafez-leaves-3",
+    "path": "assets/art/hafez/leaves/plate3.webp",
+    "prompt": "Hafez leaf illuminations, 16 cells of 256x384; copied unchanged from Ketâb (rhicksrad/farsi-personal public/hafez/plate3.webp), see that repo for the original prompts.",
+    "model": "Gemini image generation (Ketâb studio pipeline)",
+    "tries": 1,
+    "date": "2026-12-19",
+    "sha256": "68ce2ea1bff42d30ab3be09862c0384cbcc82623dab782b4840db01a441d0314"
+  },
+  {
+    "id": "hafez-leaves-4",
+    "path": "assets/art/hafez/leaves/plate4.webp",
+    "prompt": "Hafez leaf illuminations, 16 cells of 256x384; copied unchanged from Ketâb (rhicksrad/farsi-personal public/hafez/plate4.webp), see that repo for the original prompts.",
+    "model": "Gemini image generation (Ketâb studio pipeline)",
+    "tries": 1,
+    "date": "2026-12-19",
+    "sha256": "269878023b4352a060d9f6d4f94e96f4f2d5b507a91eff9f37aa51d4c31ef02d"
   }
 ]
