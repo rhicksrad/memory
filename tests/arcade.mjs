@@ -32,7 +32,7 @@ const firstMoves = {
   ...Object.fromEntries(fairGames.map(([id])=>[id,'.fair-first'])),
   ...Object.fromEntries(clubGames.map(([id])=>[id,'.club-first'])),
   ...Object.fromEntries(studyGames.map(([id])=>[id,'.study-hint'])),
-  bounce:'.leisure-left', shiraz:'.shz-hint', hafez:'.hfz-first', avalon:'.avl-first', khayyam:'.khy-first', rumi:'.rum-first', tarot:'.trt-first', iching:'.ich-first', tahdig:'.hrt-first', mahjong:'.hrt-first', carpet:'.hrt-first', proverbs:'.hrt-first', teatable:'.hrt-first', pour:'.leisure-hint', slide:'.leisure-hint', nonogram:'.logic-cell',
+  bounce:'.leisure-left', shiraz:'.shz-hint', hafez:'.hfz-first', avalon:'.fg-op-touch', khayyam:'.fg-op-touch', rumi:'.fg-op-touch', tarot:'.fg-op-touch', iching:'.fg-op-touch', tahdig:'.hrt-first', mahjong:'.hrt-first', carpet:'.hrt-first', proverbs:'.hrt-first', teatable:'.hrt-first', pour:'.leisure-hint', slide:'.leisure-hint', nonogram:'.logic-cell',
   lanterns:'.logic-cell', sudoku:'.logic-hint', four:'[data-col]', reversi:'[data-cell]',
   boxes:'[data-edge]', streams:'.garden-hint', maze:'.garden-hint', flood:'.garden-hint',
 };
@@ -212,9 +212,17 @@ async function check(engine, server) {
       await enter(id);
       assert.equal(await $('header h1').innerText(), game.title[1]);
       await inspect(id,true);
-      // Hafez opens as a full-screen scene; the page's controls sit in its menu.
+      // Hafez and the other reading rooms open as a full-screen scene; the
+      // page's controls sit in the scene's menu.
       const scene = id === 'hafez';
+      const book = ['khayyam','rumi','iching','tarot','avalon'].includes(id);
+      const viaBook = async label => {
+        // The scene settles in with a slow drift, so the touches are sent directly.
+        if (!await $('.fg-menu').count()) await $('.fg-op-menu').evaluate(el => el.click());
+        await $('.fg-menu .fg-menu-row').filter({hasText:label}).first().evaluate(el => el.click());
+      };
       const press = async (sel, label) => {
+        if (book) return viaBook(label);
         if (!scene) return $(sel).click();
         await $('.hfz-menu-btn').click();
         await $('.hfz-menu .hfz-pass').getByText(label,{exact:true}).click();
@@ -223,7 +231,9 @@ async function check(engine, server) {
       await $('.game-dialog').getByText(game.help[1],{exact:true}).waitFor();
       await $('.game-dialog .primary').click();
       await press('.favorite','Favourite');
-      await $(firstMoves[id]+':enabled').first().click();
+      if (['tarot','avalon'].includes(id)) await $('.tfx-portal').evaluate(el => el.click());
+      if (book) await $(firstMoves[id]).first().evaluate(el => el.click());
+      else await $(firstMoves[id]+':enabled').first().click();
       if (scene) { await $('.hfz-sp-next').click(); await $('.hfz-page').waitFor(); }
       if (['streams','flood','maze'].includes(id)) await $('.garden-tip').first().click();
       if (id === 'slide' || id === 'pour') await $('.leisure-tip').first().click();
@@ -238,15 +248,16 @@ async function check(engine, server) {
       assert.ok(first?.state || first?.level>1,id+' should save after a move');
       // In Hafez the reading is a spread of the book, so the menu is used again.
       const viaMenu = async label => {
+        if (book) return viaBook(label);
         await $('.hfz-menu-btn').click();
         await $('.hfz-menu .hfz-pass').getByText(label,{exact:true}).click();
       };
-      if (scene) await viaMenu('فارسی'); else await $('header .language').click();
+      if (scene || book) await viaMenu('فارسی'); else await $('header .language').click();
       assert.equal(await $('html').getAttribute('dir'),'rtl');
       assert.equal(await $('header h1').innerText(),game.title[0]);
       await inspect(id+' in Farsi');
-      if (scene) await viaMenu('English'); else await $('header .language').click();
-      if (scene) { await viaMenu('Home'); await $('.hero').waitFor(); } else await home();
+      if (scene || book) await viaMenu('English'); else await $('header .language').click();
+      if (scene || book) { await viaMenu('Home'); await $('.hero').waitFor(); } else await home();
       assert.equal(await $('.tile').first().getAttribute('data-game'),id);
       if (id === 'bounce') {
         await $('.shelves').selectOption('stars');
@@ -267,12 +278,12 @@ async function check(engine, server) {
         assert.deepEqual(await progress(), first);
       } else await enter(id);
       assert.equal(await $('.favorite').getAttribute('aria-pressed'),'true');
-      if (scene) await viaMenu('Favourite'); else await $('.favorite').click();
+      if (scene || book) await viaMenu('Favourite'); else await $('.favorite').click();
       if (rooms.has(id)) {
         // A reading has no level to choose and nothing to restart.
         assert.equal(await $('.game-tools .level, .game-tools .restart').count(),0,id);
         assert.match(await $('.room-note').innerText(),/does not foretell/);
-        if (scene) { await viaMenu('Home'); await $('.hero').waitFor(); } else await home();
+        if (scene || book) { await viaMenu('Home'); await $('.hero').waitFor(); } else await home();
         continue;
       }
       await $('.level').click();

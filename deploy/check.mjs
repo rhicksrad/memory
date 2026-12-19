@@ -166,8 +166,14 @@ for (const engine of process.argv.includes('--chromium-only') ? [chromium] : [ch
 
     for (const { id, help } of games) {
       await game(id);
-      // Hafez opens as a full-screen scene; the page's controls sit in its menu.
+      // Hafez and the other reading rooms open as a full-screen scene; the
+      // page's controls sit in the scene's menu.
+      const book = await $('.fg-op-menu').count() > 0;
       const pass = async (selector, label) => {
+        if (book) {
+          if (!await $('.fg-menu').count()) await $('.fg-op-menu').evaluate(el => el.click());
+          return $('.fg-menu .fg-menu-row').filter({ hasText: label }).first().evaluate(el => el.click());
+        }
         if (id !== 'hafez') return $(selector).click();
         await $('.hfz-menu-btn').click();
         await $('.hfz-menu .hfz-pass').getByText(label, { exact: true }).click();
@@ -175,7 +181,7 @@ for (const engine of process.argv.includes('--chromium-only') ? [chromium] : [ch
       await pass('.game-tools .help', 'How to play');
       await george($('.game-dialog .listen'), help[1]);
       await $('.game-dialog .primary').click();
-      if (id === 'hafez') { await pass('header .home', 'Home'); await $('.hero').waitFor(); }
+      if (id === 'hafez' || book) { await pass('header .home', 'Home'); await $('.hero').waitFor(); }
       else await home();
     }
 
