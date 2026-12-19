@@ -1,7 +1,7 @@
 import { audioFile } from './js/voice-files.js';
 import clips from './js/george-index.js?packed';
 import { publicFiles, optionalFile } from './js/site-files.js';
-const VERSION = 'kim-v45';
+const VERSION = 'kim-v46';
 const checks = /* SHA256 */ {};
 const FILES = ['./', ...publicFiles, 'js/george-index.js']
   .filter(path => !path.startsWith('assets/music/travels/'));
