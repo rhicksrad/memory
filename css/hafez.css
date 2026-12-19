@@ -1070,3 +1070,12 @@
   color: #10284a;
   font-weight: 700;
 }
+
+/* No iOS long-press callout (share / save image) while holding the book. */
+.hfz-divan-book,
+.hfz-divan-book * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}

@@ -1032,6 +1032,8 @@ export function hafez(ctx) {
     const ribbon = h('span', { class: 'hfz-ribbon', 'aria-hidden': 'true' });
     bookEl.append(spine, cover, leaves, edge, ribbon);
     // The whole book is held, not just its edge, so there is one thing to do.
+    // iOS long-press on the book art opens Safari's share sheet; keep the hold ours.
+    bookEl.addEventListener('contextmenu', (e) => e.preventDefault());
     bookEl.addEventListener('pointerdown', (e) => { bookEl.setPointerCapture?.(e.pointerId); startRiffle(e); });
     bookEl.addEventListener('pointermove', moveRiffle);
     bookEl.addEventListener('pointerup', endRiffle);
