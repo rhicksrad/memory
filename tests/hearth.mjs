@@ -7,10 +7,10 @@ import { serve } from '../tools/serve.mjs';
 process.env.MEMORY_HOST = '127.0.0.1';
 const server = await serve(0);
 // Steps to a finished reading: the room's marked button, pressed this many times.
-const readings = { hafez: 1, khayyam: 1, rumi: 1, iching: 7, tarot: 5, avalon: 5 };
+const readings = { hafez: 2, khayyam: 1, rumi: 1, iching: 7, tarot: 5, avalon: 5 };
 const marked = { hafez: '.hfz-first', khayyam: '.khy-first', rumi: '.rum-first', iching: '.ich-first', tarot: '.trt-first', avalon: '.avl-first' };
 const stage = { hafez: '.hfz-book-stage', khayyam: '.khy-dial-stage', rumi: '.rum-dial-stage', iching: '.ich-coin-stage', tarot: '.trt-prompt', avalon: '.avl-prompt' };
-const art = { hafez: '.hfz-hero-art', khayyam: '.khy-portrait-cycle', rumi: '.rum-portrait-cycle', iching: '.ich-hero-art', tarot: '.trt-reader-art', avalon: '.avl-keeper-art' };
+const art = { hafez: '.hfz-op-scene', khayyam: '.khy-portrait-cycle', rumi: '.rum-portrait-cycle', iching: '.ich-hero-art', tarot: '.trt-reader-art', avalon: '.avl-keeper-art' };
 try {
   for (const engine of process.env.WEBKIT === '1' ? [chromium, webkit] : [chromium]) {
     const browser = await engine.launch({ executablePath: engine === chromium ? process.env.CHROMIUM_PATH : undefined });
@@ -115,7 +115,8 @@ try {
         const portrait = await page.locator(art[id]).first().evaluate(el => el.getBoundingClientRect().top);
         // At the card tables the reader's painting heads the table instead,
         // with their words as a caption right beneath it.
-        if (id === 'tarot' || id === 'avalon') assert.ok(portrait < top, id + ' reader heads the table');
+        // Hafez sits in the painting behind the closed book, one landscape scene.
+        if (id === 'tarot' || id === 'avalon' || id === 'hafez') assert.ok(portrait < top, id + ' reader heads the table');
         else assert.ok(portrait > top, id + ' portrait follows the action');
         // The card readers ask how many cards, then shuffle, even with reduced motion.
         if (id === 'tarot' || id === 'avalon') {
