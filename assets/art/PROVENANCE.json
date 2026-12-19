@@ -944,5 +944,59 @@
     "tries": 1,
     "date": "2026-12-19",
     "sha256": "269878023b4352a060d9f6d4f94e96f4f2d5b507a91eff9f37aa51d4c31ef02d"
+  },
+  {
+    "id": "hafez-poet-01-wide",
+    "path": "assets/art/hafez/poet-01-wide.webp",
+    "prompt": "Outpaint of poet-01.webp to 2304x960 (384px each side): continue the same architecture, garden, carpet and light in the same hand-painted style; no new figures, no text, no frames. The original 1536x960 is pasted back in the centre unchanged. Copied from Ketâb (rhicksrad/farsi-personal public/hafez/poet-01-wide.webp).",
+    "model": "gemini-3-pro-image",
+    "tries": 1,
+    "date": "2026-12-19",
+    "sha256": "f8832c6480f7114ba0cbbfb5a88a3925b0d24f96afd19ae9df3968c7a4ccabf7"
+  },
+  {
+    "id": "hafez-poet-02-wide",
+    "path": "assets/art/hafez/poet-02-wide.webp",
+    "prompt": "Outpaint of poet-02.webp to 2304x960 (384px each side): continue the same architecture, garden, carpet and light in the same hand-painted style; no new figures, no text, no frames. The original 1536x960 is pasted back in the centre unchanged. Copied from Ketâb (rhicksrad/farsi-personal public/hafez/poet-02-wide.webp).",
+    "model": "gemini-3-pro-image",
+    "tries": 1,
+    "date": "2026-12-19",
+    "sha256": "ffdf070cbdfc3b797d87fbae319a2f8eee3d7d2b42ec8d3f0646930ce07aea2b"
+  },
+  {
+    "id": "hafez-poet-03-wide",
+    "path": "assets/art/hafez/poet-03-wide.webp",
+    "prompt": "Outpaint of poet-03.webp to 2304x960 (384px each side): continue the same architecture, garden, carpet and light in the same hand-painted style; no new figures, no text, no frames. The original 1536x960 is pasted back in the centre unchanged. Copied from Ketâb (rhicksrad/farsi-personal public/hafez/poet-03-wide.webp).",
+    "model": "gemini-3-pro-image",
+    "tries": 1,
+    "date": "2026-12-19",
+    "sha256": "18b2db397d76112b0c704c885a7ffbc0024e050dff3c3a43c8e783dae92f34a5"
+  },
+  {
+    "id": "hafez-poet-04-wide",
+    "path": "assets/art/hafez/poet-04-wide.webp",
+    "prompt": "Outpaint of poet-04.webp to 2304x960 (384px each side): continue the same architecture, garden, carpet and light in the same hand-painted style; no new figures, no text, no frames. The original 1536x960 is pasted back in the centre unchanged. Copied from Ketâb (rhicksrad/farsi-personal public/hafez/poet-04-wide.webp).",
+    "model": "gemini-3-pro-image",
+    "tries": 1,
+    "date": "2026-12-19",
+    "sha256": "1a7d0163d59f1b640a5e29d4528c06fd4e3ea38ecdb4e50fbdb5f91a066d1f61"
+  },
+  {
+    "id": "hafez-poet-05-wide",
+    "path": "assets/art/hafez/poet-05-wide.webp",
+    "prompt": "Outpaint of poet-05.webp to 2304x960 (384px each side): continue the same architecture, garden, carpet and light in the same hand-painted style; no new figures, no text, no frames. The original 1536x960 is pasted back in the centre unchanged. Copied from Ketâb (rhicksrad/farsi-personal public/hafez/poet-05-wide.webp).",
+    "model": "gemini-3-pro-image",
+    "tries": 1,
+    "date": "2026-12-19",
+    "sha256": "dfcf277985f9a4f6a8e5710611eb4e21f2214485e945c87ced8df6a9186d4d29"
+  },
+  {
+    "id": "hafez-poet-09-wide",
+    "path": "assets/art/hafez/poet-09-wide.webp",
+    "prompt": "Outpaint of poet-09.webp to 2304x960 (384px each side): continue the same architecture, garden, carpet and light in the same hand-painted style; no new figures, no text, no frames. The original 1536x960 is pasted back in the centre unchanged. Copied from Ketâb (rhicksrad/farsi-personal public/hafez/poet-09-wide.webp).",
+    "model": "gemini-3-pro-image",
+    "tries": 1,
+    "date": "2026-12-19",
+    "sha256": "065ddb3e3a05b26b112e9e4c5abf7610dd6adc6ccbb416c6530d865cc7463f66"
   }
 ]
