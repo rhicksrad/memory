@@ -1025,12 +1025,27 @@ export function hafez(ctx) {
       onClick: () => document.querySelector('header.bar .home, header.bar button')?.click(),
     }, h('span', { 'aria-hidden': 'true' }, '‹'));
 
+    // One gilt word in the other language flips the whole book, as the
+    // page's own language button does (the scene covers the page header).
+    const langMark = document.querySelector('header .language') && h('button', {
+      type: 'button',
+      class: 'hfz-op-lang',
+      lang: t(['en', 'fa']),
+      dir: t(['ltr', 'rtl']),
+      'aria-label': t(['Read in English', 'Read in Persian']),
+      onClick: () => {
+        stopTimers();
+        // The room mounts again in the new language; keep the same painting.
+        try { localStorage.setItem(POET_KEY, String((poetIdx + POET_PORTRAITS.length - 1) % POET_PORTRAITS.length)); } catch {}
+        document.querySelector('header .language')?.click();
+      },
+    }, t(['English', 'فارسی']));
     const stageEl = h('div', { class: 'hfz-sp-stage hfz-op', role: 'dialog', 'aria-label': t(['فال حافظ', 'Fāl-e Hāfez']) },
       h('div', { class: 'hfz-op-main' },
         canvas,
         h('div', { class: 'hfz-op-book', 'aria-hidden': 'true' }, h('div', { class: 'hfz-book-stage' }, bookEl), status)),
       // A shadow along the bottom holds the cue, the intention and the marks.
-      h('div', { class: 'hfz-op-bar' }, home, cue, form, renderTopBar()),
+      h('div', { class: 'hfz-op-bar' }, home, cue, form, langMark, renderTopBar()),
       renderCircleBanner(),
     );
     return stageEl;
