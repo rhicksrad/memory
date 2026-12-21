@@ -93,7 +93,8 @@ function openBook(b) {
     clearTimeout(el.hide);
     el.hide = setTimeout(() => { el.className = 'sr-only'; el.textContent = ''; }, 4000);
   });
-  state = { lang:1, large:false, art:true, contrast:false, sound:true, effects:true, ...load(key(),{}) };
+  // Persian first (Ryan, 2026-12-20); English stays one tap away.
+  state = { lang:0, large:false, art:true, contrast:false, sound:true, effects:true, ...load(key(),{}) };
   state.lang = state.lang === 0 ? 0 : 1;
   music?.destroy();
   music = soundtrack({t,button,state,save});
